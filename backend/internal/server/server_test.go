@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/Jagadeeswaran27/splode.io/backend/internal/server"
@@ -30,13 +31,16 @@ func (f *fakeSupabase) GetUser(ctx context.Context, accessToken string) (*supaba
 	return f.user, nil
 }
 
-func discardLogger() *slog.Logger {
-	return slog.New(slog.DiscardHandler)
+func testOptions(enableDocs bool) server.Options {
+	return server.Options{
+		Logger:     slog.New(slog.DiscardHandler),
+		EnableDocs: enableDocs,
+	}
 }
 
 func TestHealthEndpoint(t *testing.T) {
 	t.Parallel()
-	handler := server.New(&fakeSupabase{}, discardLogger())
+	handler := server.New(&fakeSupabase{}, testOptions(false))
 
 	t.Run("GET /healthz returns ok with nosniff header", func(t *testing.T) {
 		t.Parallel()
@@ -105,7 +109,7 @@ func TestReadyEndpoint(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			handler := server.New(tt.sb, discardLogger())
+			handler := server.New(tt.sb, testOptions(false))
 			req := httptest.NewRequest(http.MethodGet, "/readyz", nil)
 			rec := httptest.NewRecorder()
 
@@ -168,7 +172,7 @@ func TestMeEndpoint(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			handler := server.New(tt.sb, discardLogger())
+			handler := server.New(tt.sb, testOptions(false))
 			req := httptest.NewRequest(http.MethodGet, "/me", nil)
 			if tt.authHeader != "" {
 				req.Header.Set("Authorization", tt.authHeader)
@@ -194,4 +198,60 @@ func TestMeEndpoint(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestDocsEndpoints(t *testing.T) {
+	t.Parallel()
+
+	t.Run("disabled by default returns 404", func(t *testing.T) {
+		t.Parallel()
+		handler := server.New(&fakeSupabase{}, testOptions(false))
+
+		for _, path := range []string{"/docs", "/openapi.yaml"} {
+			req := httptest.NewRequest(http.MethodGet, path, nil)
+			rec := httptest.NewRecorder()
+			handler.ServeHTTP(rec, req)
+			if rec.Code != http.StatusNotFound {
+				t.Fatalf("%s: expected status 404, got %d", path, rec.Code)
+			}
+		}
+	})
+
+	t.Run("serves OpenAPI YAML when enabled", func(t *testing.T) {
+		t.Parallel()
+		handler := server.New(&fakeSupabase{}, testOptions(true))
+		req := httptest.NewRequest(http.MethodGet, "/openapi.yaml", nil)
+		rec := httptest.NewRecorder()
+
+		handler.ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusOK {
+			t.Fatalf("expected status 200, got %d", rec.Code)
+		}
+		if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "application/yaml") {
+			t.Fatalf("expected application/yaml Content-Type, got %q", ct)
+		}
+		if !strings.Contains(rec.Body.String(), "openapi: 3.1.0") {
+			t.Fatal("expected embedded OpenAPI 3.1 spec")
+		}
+	})
+
+	t.Run("serves Scalar UI HTML when enabled", func(t *testing.T) {
+		t.Parallel()
+		handler := server.New(&fakeSupabase{}, testOptions(true))
+		req := httptest.NewRequest(http.MethodGet, "/docs", nil)
+		rec := httptest.NewRecorder()
+
+		handler.ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusOK {
+			t.Fatalf("expected status 200, got %d", rec.Code)
+		}
+		if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "text/html") {
+			t.Fatalf("expected text/html Content-Type, got %q", ct)
+		}
+		if !strings.Contains(rec.Body.String(), "data-url=\"/openapi.yaml\"") {
+			t.Fatal("expected docs page to reference /openapi.yaml")
+		}
+	})
 }

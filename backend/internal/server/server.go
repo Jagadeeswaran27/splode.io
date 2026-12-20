@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Jagadeeswaran27/splode.io/backend/api"
 	"github.com/Jagadeeswaran27/splode.io/backend/internal/supabase"
 )
 
@@ -18,13 +19,57 @@ type SupabaseClient interface {
 	GetUser(ctx context.Context, accessToken string) (*supabase.User, error)
 }
 
+// Options configures optional server behavior.
+type Options struct {
+	Logger     *slog.Logger
+	EnableDocs bool
+}
+
 type server struct {
 	supabase SupabaseClient
 	logger   *slog.Logger
 }
 
+type healthResponse struct {
+	Status string `json:"status"`
+}
+
+type readyResponse struct {
+	Status   string `json:"status"`
+	Supabase string `json:"supabase"`
+}
+
+type meResponse struct {
+	ID          string `json:"id"`
+	Role        string `json:"role"`
+	IsAnonymous bool   `json:"is_anonymous"`
+}
+
+type errorResponse struct {
+	Error string `json:"error"`
+}
+
+const docsHTML = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Splode.io Backend API Docs</title>
+  </head>
+  <body>
+    <script
+      id="api-reference"
+      data-url="/openapi.yaml"
+      data-configuration='{"theme":"kepler","darkMode":true}'
+    ></script>
+    <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"></script>
+  </body>
+</html>
+`
+
 // New returns the root HTTP handler with all routes and middleware registered.
-func New(sb SupabaseClient, logger *slog.Logger) http.Handler {
+func New(sb SupabaseClient, opts Options) http.Handler {
+	logger := opts.Logger
 	if logger == nil {
 		logger = slog.Default()
 	}
@@ -38,36 +83,41 @@ func New(sb SupabaseClient, logger *slog.Logger) http.Handler {
 	mux.HandleFunc("GET /readyz", s.handleReady)
 	mux.HandleFunc("GET /me", s.handleMe)
 
+	if opts.EnableDocs {
+		mux.HandleFunc("GET /openapi.yaml", s.handleOpenAPISpec)
+		mux.HandleFunc("GET /docs", s.handleDocsUI)
+	}
+
 	return s.logRequests(securityHeaders(mux))
 }
 
 func (s *server) handleHealth(w http.ResponseWriter, r *http.Request) {
-	s.writeJSON(w, http.StatusOK, map[string]string{
-		"status": "ok",
+	s.writeJSON(w, http.StatusOK, healthResponse{
+		Status: "ok",
 	})
 }
 
 func (s *server) handleReady(w http.ResponseWriter, r *http.Request) {
 	if s.supabase == nil {
-		s.writeJSON(w, http.StatusServiceUnavailable, map[string]string{
-			"status":   "error",
-			"supabase": "not_configured",
+		s.writeJSON(w, http.StatusServiceUnavailable, readyResponse{
+			Status:   "error",
+			Supabase: "not_configured",
 		})
 		return
 	}
 
 	if err := s.supabase.HealthCheck(r.Context()); err != nil {
 		s.logger.WarnContext(r.Context(), "supabase readiness check failed", "err", err)
-		s.writeJSON(w, http.StatusServiceUnavailable, map[string]string{
-			"status":   "error",
-			"supabase": "unreachable",
+		s.writeJSON(w, http.StatusServiceUnavailable, readyResponse{
+			Status:   "error",
+			Supabase: "unreachable",
 		})
 		return
 	}
 
-	s.writeJSON(w, http.StatusOK, map[string]string{
-		"status":   "ok",
-		"supabase": "ok",
+	s.writeJSON(w, http.StatusOK, readyResponse{
+		Status:   "ok",
+		Supabase: "ok",
 	})
 }
 
@@ -75,16 +125,16 @@ func (s *server) handleMe(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 
 	if s.supabase == nil {
-		s.writeJSON(w, http.StatusServiceUnavailable, map[string]string{
-			"error": "supabase not configured",
+		s.writeJSON(w, http.StatusServiceUnavailable, errorResponse{
+			Error: "supabase not configured",
 		})
 		return
 	}
 
 	token, ok := bearerToken(r.Header.Get("Authorization"))
 	if !ok {
-		s.writeJSON(w, http.StatusUnauthorized, map[string]string{
-			"error": "missing or invalid Authorization header",
+		s.writeJSON(w, http.StatusUnauthorized, errorResponse{
+			Error: "missing or invalid Authorization header",
 		})
 		return
 	}
@@ -92,23 +142,39 @@ func (s *server) handleMe(w http.ResponseWriter, r *http.Request) {
 	user, err := s.supabase.GetUser(r.Context(), token)
 	if err != nil {
 		if errors.Is(err, supabase.ErrUnauthorized) {
-			s.writeJSON(w, http.StatusUnauthorized, map[string]string{
-				"error": "unauthorized",
+			s.writeJSON(w, http.StatusUnauthorized, errorResponse{
+				Error: "unauthorized",
 			})
 			return
 		}
 		s.logger.ErrorContext(r.Context(), "supabase get user failed", "err", err)
-		s.writeJSON(w, http.StatusBadGateway, map[string]string{
-			"error": "failed to verify user",
+		s.writeJSON(w, http.StatusBadGateway, errorResponse{
+			Error: "failed to verify user",
 		})
 		return
 	}
 
-	s.writeJSON(w, http.StatusOK, map[string]any{
-		"id":           user.ID,
-		"role":         user.Role,
-		"is_anonymous": user.IsAnonymous,
+	s.writeJSON(w, http.StatusOK, meResponse{
+		ID:          user.ID,
+		Role:        user.Role,
+		IsAnonymous: user.IsAnonymous,
 	})
+}
+
+func (s *server) handleOpenAPISpec(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/yaml; charset=utf-8")
+	w.WriteHeader(http.StatusOK)
+	if _, err := w.Write(api.OpenAPISpec); err != nil {
+		s.logger.Warn("failed to write openapi spec", "err", err)
+	}
+}
+
+func (s *server) handleDocsUI(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(http.StatusOK)
+	if _, err := w.Write([]byte(docsHTML)); err != nil {
+		s.logger.Warn("failed to write docs page", "err", err)
+	}
 }
 
 func (s *server) writeJSON(w http.ResponseWriter, status int, v any) {

@@ -39,9 +39,16 @@ func run(logger *slog.Logger) error {
 	}
 	logger.Info("supabase client configured", "url", cfg.SupabaseURL)
 
+	if cfg.EnableDocs {
+		logger.Info("openapi docs enabled", "docs_path", "/docs", "spec_path", "/openapi.yaml")
+	}
+
 	srv := &http.Server{
-		Addr:              ":" + cfg.Port,
-		Handler:           server.New(sb, logger),
+		Addr: ":" + cfg.Port,
+		Handler: server.New(sb, server.Options{
+			Logger:     logger,
+			EnableDocs: cfg.EnableDocs,
+		}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"strconv"
 	"strings"
 )
 
@@ -14,6 +15,7 @@ type Config struct {
 	Port              string
 	SupabaseURL       string
 	SupabaseSecretKey string
+	EnableDocs        bool
 }
 
 // LogValue implements slog.LogValuer to prevent leaking secrets in structured logs.
@@ -22,6 +24,7 @@ func (c Config) LogValue() slog.Value {
 		slog.String("port", c.Port),
 		slog.String("supabase_url", c.SupabaseURL),
 		slog.String("supabase_secret_key", "[REDACTED]"),
+		slog.Bool("enable_docs", c.EnableDocs),
 	)
 }
 
@@ -47,10 +50,20 @@ func Load() (Config, error) {
 		return Config{}, errors.New("SUPABASE_SECRET_KEY is required")
 	}
 
+	enableDocs := false
+	if raw := strings.TrimSpace(os.Getenv("ENABLE_DOCS")); raw != "" {
+		parsed, err := strconv.ParseBool(raw)
+		if err != nil {
+			return Config{}, fmt.Errorf("invalid ENABLE_DOCS value %q: %w", raw, err)
+		}
+		enableDocs = parsed
+	}
+
 	return Config{
 		Port:              port,
 		SupabaseURL:       supabaseURL,
 		SupabaseSecretKey: supabaseSecretKey,
+		EnableDocs:        enableDocs,
 	}, nil
 }
 

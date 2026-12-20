@@ -14,6 +14,7 @@ func TestLoad(t *testing.T) {
 	t.Run("loads required fields with default port", func(t *testing.T) {
 		t.Chdir(t.TempDir())
 		t.Setenv("PORT", "")
+		t.Setenv("ENABLE_DOCS", "")
 		t.Setenv("SUPABASE_URL", "https://example.supabase.co/")
 		t.Setenv("SUPABASE_SECRET_KEY", "sb_secret_test")
 
@@ -23,6 +24,9 @@ func TestLoad(t *testing.T) {
 		}
 		if cfg.Port != "8080" {
 			t.Fatalf("expected default port 8080, got %q", cfg.Port)
+		}
+		if cfg.EnableDocs {
+			t.Fatal("expected EnableDocs to default to false")
 		}
 		if cfg.SupabaseURL != "https://example.supabase.co" {
 			t.Fatalf("expected trailing slash trimmed, got %q", cfg.SupabaseURL)
@@ -116,6 +120,26 @@ SUPABASE_SECRET_KEY='sb_secret_from_file=with=equals'
 
 		if _, err := config.Load(); err == nil {
 			t.Fatal("expected error for malformed .env line")
+		}
+	})
+
+	t.Run("parses ENABLE_DOCS and rejects invalid bool", func(t *testing.T) {
+		t.Chdir(t.TempDir())
+		t.Setenv("SUPABASE_URL", "https://example.supabase.co")
+		t.Setenv("SUPABASE_SECRET_KEY", "sb_secret_test")
+		t.Setenv("ENABLE_DOCS", "true")
+
+		cfg, err := config.Load()
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if !cfg.EnableDocs {
+			t.Fatal("expected EnableDocs to be true")
+		}
+
+		t.Setenv("ENABLE_DOCS", "not-a-bool")
+		if _, err := config.Load(); err == nil {
+			t.Fatal("expected error for invalid ENABLE_DOCS value")
 		}
 	})
 }
