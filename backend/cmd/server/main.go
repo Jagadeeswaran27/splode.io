@@ -11,7 +11,10 @@ import (
 	"time"
 
 	"github.com/Jagadeeswaran27/splode.io/backend/internal/config"
+	"github.com/Jagadeeswaran27/splode.io/backend/internal/matchmaker"
+	"github.com/Jagadeeswaran27/splode.io/backend/internal/room"
 	"github.com/Jagadeeswaran27/splode.io/backend/internal/server"
+	"github.com/Jagadeeswaran27/splode.io/backend/internal/store"
 	"github.com/Jagadeeswaran27/splode.io/backend/internal/supabase"
 )
 
@@ -43,12 +46,21 @@ func run(logger *slog.Logger) error {
 		logger.Info("openapi docs enabled", "docs_path", "/docs", "spec_path", "/openapi.yaml")
 	}
 
+	matchStore := store.NewSupabaseStore(sb)
+	mm := matchmaker.New()
+	rooms := room.NewManager(matchStore)
+
+	app := server.NewServer(sb, server.Options{
+		Logger:     logger,
+		EnableDocs: cfg.EnableDocs,
+		Matchmaker: mm,
+		Rooms:      rooms,
+		Store:      matchStore,
+	})
+
 	srv := &http.Server{
-		Addr: ":" + cfg.Port,
-		Handler: server.New(sb, server.Options{
-			Logger:     logger,
-			EnableDocs: cfg.EnableDocs,
-		}),
+		Addr:              ":" + cfg.Port,
+		Handler:           app.Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,
@@ -58,6 +70,9 @@ func run(logger *slog.Logger) error {
 	// Listen for Ctrl+C (SIGINT) and container stop (SIGTERM).
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+
+	// Background matchmaker ticker pairs waiting players as BP windows expand.
+	go app.RunMatchmaker(ctx)
 
 	errCh := make(chan error, 1)
 	go func() {

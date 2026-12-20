@@ -1,0 +1,106 @@
+package store
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/Jagadeeswaran27/splode.io/backend/internal/room"
+	"github.com/Jagadeeswaran27/splode.io/backend/internal/supabase"
+)
+
+// SupabaseStore persists multiplayer match milestones to Supabase Postgres.
+type SupabaseStore struct {
+	client *supabase.Client
+}
+
+// NewSupabaseStore returns a new Supabase-backed match store.
+func NewSupabaseStore(client *supabase.Client) *SupabaseStore {
+	return &SupabaseStore{client: client}
+}
+
+// GetProfileRating returns the player's authoritative blast_points from public.profiles.
+func (s *SupabaseStore) GetProfileRating(ctx context.Context, userID string) (int, error) {
+	profile, err := s.client.GetProfile(ctx, userID)
+	if err != nil {
+		return 0, fmt.Errorf("store: fetch profile rating: %w", err)
+	}
+	return profile.BlastPoints, nil
+}
+
+// CreateMatch inserts the initial matches and match_players rows in Postgres.
+func (s *SupabaseStore) CreateMatch(ctx context.Context, cfg room.Config) error {
+	matchRow := map[string]any{
+		"id":           cfg.MatchID,
+		"mode":         cfg.Mode,
+		"rows":         cfg.Rows,
+		"cols":         cfg.Cols,
+		"turn_seconds": cfg.TurnSeconds,
+		"status":       "in_progress",
+	}
+	if err := s.client.RestPost(ctx, supabase.RestPostRequest{
+		Table: "matches",
+		Body:  matchRow,
+	}, nil); err != nil {
+		return fmt.Errorf("store: insert match: %w", err)
+	}
+
+	playerRows := make([]map[string]any, len(cfg.Players))
+	for i, p := range cfg.Players {
+		playerRows[i] = map[string]any{
+			"match_id":      cfg.MatchID,
+			"user_id":       p.UserID,
+			"seat_index":    p.SeatIndex,
+			"color":         p.Color,
+			"rating_before": p.Rating,
+		}
+	}
+	if err := s.client.RestPost(ctx, supabase.RestPostRequest{
+		Table: "match_players",
+		Body:  playerRows,
+	}, nil); err != nil {
+		return fmt.Errorf("store: insert match players: %w", err)
+	}
+	return nil
+}
+
+// RecordMatchResult atomically persists match completion, moves, and BP deltas via RPC.
+func (s *SupabaseStore) RecordMatchResult(ctx context.Context, res room.Result) error {
+	players := make([]map[string]any, len(res.Players))
+	for i, p := range res.Players {
+		players[i] = map[string]any{
+			"user_id":      p.UserID,
+			"rating_delta": p.RatingDelta,
+			"result":       p.Result,
+		}
+	}
+
+	moves := make([]map[string]any, len(res.Moves))
+	for i, m := range res.Moves {
+		moves[i] = map[string]any{
+			"turn_number":      m.TurnNumber,
+			"user_id":          m.UserID,
+			"row":              m.Row,
+			"col":              m.Col,
+			"caused_explosion": m.CausedExplosion,
+			"played_at":        m.PlayedAt,
+		}
+	}
+
+	var winner any
+	if res.WinnerID != "" {
+		winner = res.WinnerID
+	}
+
+	params := map[string]any{
+		"p_match_id":   res.MatchID,
+		"p_winner_id":  winner,
+		"p_end_reason": res.EndReason,
+		"p_turn_count": res.TurnCount,
+		"p_players":    players,
+		"p_moves":      moves,
+	}
+	if err := s.client.CallRPC(ctx, "record_match_result", params, nil); err != nil {
+		return fmt.Errorf("store: record_match_result rpc: %w", err)
+	}
+	return nil
+}

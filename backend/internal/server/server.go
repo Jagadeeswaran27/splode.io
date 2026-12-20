@@ -3,13 +3,14 @@ package server
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"log/slog"
 	"net/http"
 	"strings"
 	"time"
 
 	"github.com/Jagadeeswaran27/splode.io/backend/api"
+	"github.com/Jagadeeswaran27/splode.io/backend/internal/matchmaker"
+	"github.com/Jagadeeswaran27/splode.io/backend/internal/room"
 	"github.com/Jagadeeswaran27/splode.io/backend/internal/supabase"
 )
 
@@ -23,12 +24,22 @@ type SupabaseClient interface {
 type Options struct {
 	Logger     *slog.Logger
 	EnableDocs bool
+	Matchmaker *matchmaker.Matchmaker
+	Rooms      *room.Manager
+	Store      MatchStore
 }
 
-type server struct {
-	supabase SupabaseClient
-	logger   *slog.Logger
+// Server owns the HTTP handler and background matchmaker coordinator.
+type Server struct {
+	supabase   SupabaseClient
+	logger     *slog.Logger
+	matchmaker *matchmaker.Matchmaker
+	rooms      *room.Manager
+	store      MatchStore
+	handler    http.Handler
 }
+
+type server = Server
 
 type healthResponse struct {
 	Status string `json:"status"`
@@ -69,13 +80,30 @@ const docsHTML = `<!doctype html>
 
 // New returns the root HTTP handler with all routes and middleware registered.
 func New(sb SupabaseClient, opts Options) http.Handler {
+	return NewServer(sb, opts).Handler()
+}
+
+// NewServer constructs a Server exposing both its HTTP handler and RunMatchmaker loop.
+func NewServer(sb SupabaseClient, opts Options) *Server {
 	logger := opts.Logger
 	if logger == nil {
 		logger = slog.Default()
 	}
-	s := &server{
-		supabase: sb,
-		logger:   logger,
+	mm := opts.Matchmaker
+	if mm == nil {
+		mm = matchmaker.New()
+	}
+	rooms := opts.Rooms
+	if rooms == nil {
+		rooms = room.NewManager(nil)
+	}
+
+	s := &Server{
+		supabase:   sb,
+		logger:     logger,
+		matchmaker: mm,
+		rooms:      rooms,
+		store:      opts.Store,
 	}
 
 	mux := http.NewServeMux()
@@ -83,12 +111,27 @@ func New(sb SupabaseClient, opts Options) http.Handler {
 	mux.HandleFunc("GET /readyz", s.handleReady)
 	mux.HandleFunc("GET /me", s.handleMe)
 
+	// Multiplayer REST API (testable directly via Scalar /docs or curl)
+	mux.HandleFunc("POST /v1/queue/join", s.handleQueueJoin)
+	mux.HandleFunc("DELETE /v1/queue", s.handleQueueCancel)
+	mux.HandleFunc("GET /v1/queue/status", s.handleQueueStatus)
+	mux.HandleFunc("GET /v1/matches/active", s.handleActiveMatch)
+	mux.HandleFunc("GET /v1/matches/{id}", s.handleGetMatch)
+	mux.HandleFunc("POST /v1/matches/{id}/moves", s.handleSubmitMove)
+	mux.HandleFunc("POST /v1/matches/{id}/resign", s.handleResign)
+
 	if opts.EnableDocs {
 		mux.HandleFunc("GET /openapi.yaml", s.handleOpenAPISpec)
 		mux.HandleFunc("GET /docs", s.handleDocsUI)
 	}
 
-	return s.logRequests(securityHeaders(mux))
+	s.handler = s.logRequests(securityHeaders(mux))
+	return s
+}
+
+// Handler returns the configured root http.Handler.
+func (s *Server) Handler() http.Handler {
+	return s.handler
 }
 
 func (s *server) handleHealth(w http.ResponseWriter, r *http.Request) {
@@ -124,33 +167,8 @@ func (s *server) handleReady(w http.ResponseWriter, r *http.Request) {
 func (s *server) handleMe(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 
-	if s.supabase == nil {
-		s.writeJSON(w, http.StatusServiceUnavailable, errorResponse{
-			Error: "supabase not configured",
-		})
-		return
-	}
-
-	token, ok := bearerToken(r.Header.Get("Authorization"))
+	user, ok := s.requireUser(w, r)
 	if !ok {
-		s.writeJSON(w, http.StatusUnauthorized, errorResponse{
-			Error: "missing or invalid Authorization header",
-		})
-		return
-	}
-
-	user, err := s.supabase.GetUser(r.Context(), token)
-	if err != nil {
-		if errors.Is(err, supabase.ErrUnauthorized) {
-			s.writeJSON(w, http.StatusUnauthorized, errorResponse{
-				Error: "unauthorized",
-			})
-			return
-		}
-		s.logger.ErrorContext(r.Context(), "supabase get user failed", "err", err)
-		s.writeJSON(w, http.StatusBadGateway, errorResponse{
-			Error: "failed to verify user",
-		})
 		return
 	}
 

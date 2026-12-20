@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Splode.io Backend API
-  version: 0.1.0
+  version: 0.2.0
   description: |
     HTTP API for Splode.io, backed by Supabase Auth and PostgREST.
 
@@ -15,11 +15,14 @@ tags:
     description: Liveness and readiness probes
   - name: Auth
     description: Authenticated player identity endpoints
+  - name: Matchmaking
+    description: Rating-aware queue endpoints
+  - name: Matches
+    description: Active match gameplay, state sync, and resignation
 paths:
   /healthz:
     get:
-      tags:
-        - System
+      tags: [System]
       summary: Liveness probe
       description: Confirms the Go HTTP server is running. Does not call Supabase.
       operationId: getHealth
@@ -30,14 +33,11 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthResponse"
-              example:
-                status: ok
         "405":
           description: Method not allowed
   /readyz:
     get:
-      tags:
-        - System
+      tags: [System]
       summary: Readiness probe
       description: Verifies connectivity to Supabase Auth (`/auth/v1/health`).
       operationId: getReady
@@ -48,32 +48,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ReadyResponse"
-              example:
-                status: ok
-                supabase: ok
         "503":
           description: Supabase is not configured or unreachable
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ReadyResponse"
-              examples:
-                unreachable:
-                  value:
-                    status: error
-                    supabase: unreachable
-                notConfigured:
-                  value:
-                    status: error
-                    supabase: not_configured
   /me:
     get:
-      tags:
-        - Auth
+      tags: [Auth]
       summary: Get current authenticated user
-      description: |
-        Validates the caller's Supabase Auth JWT via `/auth/v1/user` and returns
-        basic identity fields. Responses include `Cache-Control: no-store`.
+      description: Validates the caller's Supabase Auth JWT via `/auth/v1/user`.
       operationId: getMe
       security:
         - bearerAuth: []
@@ -89,34 +74,270 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MeResponse"
-              example:
-                id: 550e8400-e29b-41d4-a716-446655440000
-                role: authenticated
-                is_anonymous: false
         "401":
           description: Missing, malformed, or rejected Bearer token
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-              example:
-                error: unauthorized
         "502":
           description: Upstream failure while verifying the token with Supabase
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-              example:
-                error: failed to verify user
         "503":
           description: Supabase client is not configured
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-              example:
-                error: supabase not configured
+  /v1/queue/join:
+    post:
+      tags: [Matchmaking]
+      summary: Join matchmaking queue
+      description: |
+        Fetches the caller's authoritative `blast_points` from Supabase and
+        places them in the matching pool. Returns `200` with the match snapshot
+        if paired immediately, or `202` while queued.
+      operationId: joinQueue
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QueueJoinRequest"
+            example:
+              mode: ranked
+              rows: 9
+              cols: 6
+              turn_seconds: 30
+      responses:
+        "200":
+          description: Matched immediately
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueueStatusResponse"
+        "202":
+          description: Added to queue and waiting for an opponent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueueStatusResponse"
+        "400":
+          description: Invalid pool parameters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Already queued or already in an active match
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueueStatusResponse"
+  /v1/queue:
+    delete:
+      tags: [Matchmaking]
+      summary: Cancel matchmaking queue
+      operationId: cancelQueue
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Removed from queue
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueueStatusResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /v1/queue/status:
+    get:
+      tags: [Matchmaking]
+      summary: Check queue status
+      description: Returns `idle`, `queued`, or `matched` (with match snapshot).
+      operationId: getQueueStatus
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current queue status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueueStatusResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /v1/matches/active:
+    get:
+      tags: [Matches]
+      summary: Get caller's active match
+      description: Used for reconnecting/resuming an in-progress match.
+      operationId: getActiveMatch
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Active match snapshot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MatchSnapshot"
+        "404":
+          description: No active match
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /v1/matches/{id}:
+    get:
+      tags: [Matches]
+      summary: Get match snapshot by ID
+      operationId: getMatch
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Match snapshot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MatchSnapshot"
+        "403":
+          description: Caller is not a participant
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Match not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /v1/matches/{id}/moves:
+    post:
+      tags: [Matches]
+      summary: Submit a move
+      description: |
+        Validates turn ownership, idempotency (`turn_number`), and cell legality,
+        runs the deterministic chain-reaction engine, and persists results
+        atomically when the match finishes.
+      operationId: submitMove
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MoveRequest"
+            example:
+              row: 0
+              col: 0
+              turn_number: 0
+      responses:
+        "200":
+          description: Move applied
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MoveResponse"
+        "400":
+          description: Invalid body or illegal cell
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Not a participant
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Match not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Wrong turn, stale turn_number, or match already finished
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /v1/matches/{id}/resign:
+    post:
+      tags: [Matches]
+      summary: Resign from match
+      operationId: resignMatch
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Match finalized as resign
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MatchResult"
+        "403":
+          description: Not a participant
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Match not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Match already finished
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 components:
   securitySchemes:
     bearerAuth:
@@ -127,50 +348,88 @@ components:
   schemas:
     HealthResponse:
       type: object
-      required:
-        - status
+      required: [status]
       properties:
-        status:
-          type: string
-          example: ok
+        status: { type: string, example: ok }
     ReadyResponse:
       type: object
-      required:
-        - status
-        - supabase
+      required: [status, supabase]
       properties:
-        status:
-          type: string
-          example: ok
+        status: { type: string, example: ok }
         supabase:
           type: string
-          enum:
-            - ok
-            - unreachable
-            - not_configured
-          example: ok
+          enum: [ok, unreachable, not_configured]
     MeResponse:
       type: object
-      required:
-        - id
-        - role
-        - is_anonymous
+      required: [id, role, is_anonymous]
       properties:
-        id:
-          type: string
-          description: Supabase Auth user UUID
-          example: 550e8400-e29b-41d4-a716-446655440000
-        role:
-          type: string
-          example: authenticated
-        is_anonymous:
-          type: boolean
-          example: false
+        id: { type: string }
+        role: { type: string, example: authenticated }
+        is_anonymous: { type: boolean }
     ErrorResponse:
       type: object
-      required:
-        - error
+      required: [error]
       properties:
-        error:
-          type: string
-          example: unauthorized
+        error: { type: string }
+    QueueJoinRequest:
+      type: object
+      properties:
+        mode: { type: string, enum: [ranked, casual], default: ranked }
+        rows: { type: integer, enum: [6, 9, 12], default: 9 }
+        cols: { type: integer, enum: [4, 6, 8], default: 6 }
+        turn_seconds: { type: integer, minimum: 5, maximum: 300, default: 30 }
+    QueueStatusResponse:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [idle, queued, matched] }
+        queue_size: { type: integer }
+        match_id: { type: string }
+        match:
+          $ref: "#/components/schemas/MatchSnapshot"
+    MoveRequest:
+      type: object
+      required: [row, col, turn_number]
+      properties:
+        row: { type: integer, minimum: 0 }
+        col: { type: integer, minimum: 0 }
+        turn_number: { type: integer, minimum: 0 }
+    MoveResponse:
+      type: object
+      required: [frames, snapshot]
+      properties:
+        frames:
+          type: array
+          items: { type: object }
+        snapshot:
+          $ref: "#/components/schemas/MatchSnapshot"
+        result:
+          $ref: "#/components/schemas/MatchResult"
+    MatchSnapshot:
+      type: object
+      required: [match_id, mode, turn_seconds, turn_deadline_ms, players, state]
+      properties:
+        match_id: { type: string }
+        mode: { type: string, enum: [ranked, casual] }
+        turn_seconds: { type: integer }
+        turn_deadline_ms: { type: integer }
+        players:
+          type: array
+          items: { type: object }
+        state: { type: object }
+        end_reason: { type: string }
+    MatchResult:
+      type: object
+      required: [match_id, mode, end_reason, turn_count, players, moves]
+      properties:
+        match_id: { type: string }
+        mode: { type: string }
+        winner_id: { type: string }
+        end_reason: { type: string }
+        turn_count: { type: integer }
+        players:
+          type: array
+          items: { type: object }
+        moves:
+          type: array
+          items: { type: object }
