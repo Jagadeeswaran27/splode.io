@@ -1,7 +1,6 @@
 import 'dart:ui' as dart_ui;
 
-import 'package:flutter/material.dart';
-
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:client/presentation/game/widgets/lumi_continue_button.dart';

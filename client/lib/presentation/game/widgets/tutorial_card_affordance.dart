@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Action affordance circle for [TutorialCard].
 /// Displays an animated rotating chevron for unlocked modules,

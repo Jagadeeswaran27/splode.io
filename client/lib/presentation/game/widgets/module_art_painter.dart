@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Custom painter rendering distinct tactical emblem graphics for each tutorial module.
 class ModuleArtPainter extends CustomPainter {

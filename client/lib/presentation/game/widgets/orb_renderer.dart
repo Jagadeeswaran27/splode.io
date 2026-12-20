@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shared utility that paints a single 3D orb with glow halo,
 /// drop shadow, spherical gradient, and specular highlight.

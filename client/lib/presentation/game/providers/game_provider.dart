@@ -1,8 +1,9 @@
 import 'dart:isolate';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 
 import 'package:client/application/ai/ai_isolate_worker.dart';
 import 'package:client/domain/engine/game_engine.dart';

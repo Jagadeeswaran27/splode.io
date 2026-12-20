@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Reusable glowing Lumi mascot orb widget matching the How-to-Play tutorial design.
 /// Features a radiant amber radial gradient, glowing white core, and pulsating shadow.

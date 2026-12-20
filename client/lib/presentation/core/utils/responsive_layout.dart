@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Semantic viewport size breakpoints used throughout Splode.
 enum ResponsiveBreakpoint {
