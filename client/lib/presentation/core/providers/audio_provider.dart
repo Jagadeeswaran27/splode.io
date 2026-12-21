@@ -8,6 +8,7 @@ final audioProvider = ChangeNotifierProvider<AudioController>((ref) {
 
 class AudioController extends ChangeNotifier with WidgetsBindingObserver {
   final AudioPlayer _bgmPlayer = AudioPlayer();
+  final AudioPlayer _sfxPlayer = AudioPlayer();
   bool _isPlaying = false;
   bool _isDisposed = false;
   bool _isMuted = false;
@@ -16,6 +17,7 @@ class AudioController extends ChangeNotifier with WidgetsBindingObserver {
 
   AudioController() {
     _bgmPlayer.setReleaseMode(ReleaseMode.loop);
+    _sfxPlayer.setReleaseMode(ReleaseMode.stop);
     WidgetsBinding.instance.addObserver(this);
   }
 
@@ -38,6 +40,7 @@ class AudioController extends ChangeNotifier with WidgetsBindingObserver {
   void toggleMute() {
     _isMuted = !_isMuted;
     _bgmPlayer.setVolume(_isMuted ? 0.0 : 0.5);
+    _sfxPlayer.setVolume(_isMuted ? 0.0 : 0.8);
     notifyListeners();
   }
 
@@ -53,6 +56,33 @@ class AudioController extends ChangeNotifier with WidgetsBindingObserver {
       _isPlaying = true;
     } catch (e) {
       debugPrint('Failed to play menu BGM: $e');
+    }
+  }
+
+  Future<void> pauseMusic() async {
+    if (!_isPlaying || _isDisposed) return;
+
+    try {
+      await _bgmPlayer.pause();
+      _isPlaying = false;
+    } catch (e) {
+      debugPrint('Failed to pause BGM: $e');
+    }
+  }
+
+  /// Pauses the menu theme and plays the one-shot match-found cue.
+  Future<void> playMatchFoundSfx() async {
+    if (_isDisposed) return;
+
+    await pauseMusic();
+    try {
+      await _sfxPlayer.stop();
+      await _sfxPlayer.play(
+        AssetSource('audio/match-making.mp3'),
+        volume: _isMuted ? 0.0 : 0.8,
+      );
+    } catch (e) {
+      debugPrint('Failed to play match-making SFX: $e');
     }
   }
 
@@ -84,6 +114,7 @@ class AudioController extends ChangeNotifier with WidgetsBindingObserver {
     _isDisposed = true;
     WidgetsBinding.instance.removeObserver(this);
     _bgmPlayer.dispose();
+    _sfxPlayer.dispose();
     super.dispose();
   }
 }

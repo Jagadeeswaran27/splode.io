@@ -22,6 +22,7 @@ type PoolKey struct {
 // Entry represents a player waiting inside a matchmaking pool.
 type Entry struct {
 	UserID   string
+	Username string
 	Rating   int
 	Pool     PoolKey
 	JoinedAt time.Time
@@ -81,7 +82,7 @@ func SearchWindow(d time.Duration) int {
 }
 
 // Enqueue adds a player to their target pool.
-func (m *Matchmaker) Enqueue(userID string, rating int, pool PoolKey) error {
+func (m *Matchmaker) Enqueue(userID string, rating int, pool PoolKey, username ...string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -89,8 +90,14 @@ func (m *Matchmaker) Enqueue(userID string, rating int, pool PoolKey) error {
 		return ErrAlreadyQueued
 	}
 
+	name := "Player"
+	if len(username) > 0 && username[0] != "" {
+		name = username[0]
+	}
+
 	entry := Entry{
 		UserID:   userID,
+		Username: name,
 		Rating:   rating,
 		Pool:     pool,
 		JoinedAt: m.nowFunc(),

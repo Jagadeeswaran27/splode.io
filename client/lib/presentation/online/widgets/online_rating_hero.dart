@@ -1,0 +1,97 @@
+import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Clean centerpiece displaying the player's competitive Blast Points (BP).
+class OnlineRatingHero extends StatelessWidget {
+  final String username;
+  final int blastPoints;
+  final bool isOnline;
+  final Color accentColor;
+
+  const OnlineRatingHero({
+    super.key,
+    required this.username,
+    required this.blastPoints,
+    required this.isOnline,
+    this.accentColor = const Color(0xFFD4A44C),
+  });
+
+  static const _emerald = Color(0xFF10B981);
+  static const _rose = Color(0xFFF43F5E);
+
+  @override
+  Widget build(BuildContext context) {
+    final statusColor = isOnline ? _emerald : _rose;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: statusColor,
+                  boxShadow: [
+                    BoxShadow(
+                      color: statusColor.withValues(alpha: 0.55),
+                      blurRadius: 8,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  username.toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.outfit(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white60,
+                    letterSpacing: 2.2,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                '$blastPoints',
+                style: GoogleFonts.outfit(
+                  fontSize: 52,
+                  fontWeight: FontWeight.w900,
+                  color: Colors.white,
+                  height: 1.0,
+                  letterSpacing: -1.0,
+                ),
+              ),
+              const SizedBox(width: 8),
+              AnimatedDefaultTextStyle(
+                duration: const Duration(milliseconds: 220),
+                style: GoogleFonts.outfit(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: accentColor,
+                  letterSpacing: 1.5,
+                ),
+                child: const Text('BP'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -316,29 +316,43 @@ func (s *server) pairWaitingPlayers(ctx context.Context) error {
 			return fmt.Errorf("generate match id: %w", err)
 		}
 
+		playerA, playerB := m.PlayerA, m.PlayerB
+		if coinFlip() {
+			playerA, playerB = playerB, playerA
+		}
+
+		// Give Player 1 their full turn clock after the client's 5s VS reveal.
+		const matchStartDelay = 5 * time.Second
+
 		cfg := room.Config{
 			MatchID:     matchID,
 			Mode:        m.Pool.Mode,
 			Rows:        m.Pool.Rows,
 			Cols:        m.Pool.Cols,
 			TurnSeconds: m.Pool.TurnSeconds,
+			StartDelay:  matchStartDelay,
 			Players: []room.Player{
-				{UserID: m.PlayerA.UserID, SeatIndex: 0, Color: colorPlayerOne, Rating: m.PlayerA.Rating},
-				{UserID: m.PlayerB.UserID, SeatIndex: 1, Color: colorPlayerTwo, Rating: m.PlayerB.Rating},
+				{UserID: playerA.UserID, Username: playerA.Username, SeatIndex: 0, Color: colorPlayerOne, Rating: playerA.Rating},
+				{UserID: playerB.UserID, Username: playerB.Username, SeatIndex: 1, Color: colorPlayerTwo, Rating: playerB.Rating},
 			},
 		}
 
 		if s.store != nil {
 			if err := s.store.CreateMatch(ctx, cfg); err != nil {
 				// Put players back if DB creation fails so they aren't silently dropped.
-				_ = s.matchmaker.Enqueue(m.PlayerA.UserID, m.PlayerA.Rating, m.Pool)
-				_ = s.matchmaker.Enqueue(m.PlayerB.UserID, m.PlayerB.Rating, m.Pool)
+				_ = s.matchmaker.Enqueue(m.PlayerA.UserID, m.PlayerA.Rating, m.Pool, m.PlayerA.Username)
+				_ = s.matchmaker.Enqueue(m.PlayerB.UserID, m.PlayerB.Rating, m.Pool, m.PlayerB.Username)
 				return fmt.Errorf("persist new match %s: %w", matchID, err)
 			}
 		}
 
-		if _, err := s.rooms.Create(cfg); err != nil {
+		r, err := s.rooms.Create(cfg)
+		if err != nil {
 			return fmt.Errorf("create room %s: %w", matchID, err)
+		}
+
+		if s.onMatchCreated != nil {
+			s.onMatchCreated(r)
 		}
 
 		s.logger.InfoContext(
@@ -346,14 +360,15 @@ func (s *server) pairWaitingPlayers(ctx context.Context) error {
 			"match created",
 			"match_id", matchID,
 			"mode", cfg.Mode,
-			"player_a", m.PlayerA.UserID,
-			"player_b", m.PlayerB.UserID,
+			"player_a", playerA.UserID,
+			"player_b", playerB.UserID,
 		)
 	}
 	return nil
 }
 
-// RunMatchmaker ticks every second to pair waiting players as BP search windows expand.
+// RunMatchmaker ticks every second to pair waiting players as BP search windows expand
+// and to finalize matches whose turn clock or disconnect grace window has expired.
 func (s *server) RunMatchmaker(ctx context.Context) {
 	ticker := time.NewTicker(time.Second)
 	defer ticker.Stop()
@@ -366,8 +381,31 @@ func (s *server) RunMatchmaker(ctx context.Context) {
 			if err := s.pairWaitingPlayers(ctx); err != nil {
 				s.logger.ErrorContext(ctx, "matchmaker tick failed", "err", err)
 			}
+			s.sweepExpiredRooms(ctx)
 		}
 	}
+}
+
+func (s *server) sweepExpiredRooms(ctx context.Context) {
+	for _, r := range s.rooms.ActiveRooms() {
+		res, expired := r.CheckExpired()
+		if !expired {
+			continue
+		}
+		snap := r.Snapshot()
+		if err := s.rooms.Finish(ctx, r.MatchID(), *res); err != nil {
+			s.logger.ErrorContext(ctx, "failed to persist expired match", "match_id", r.MatchID(), "reason", res.EndReason, "err", err)
+		}
+		s.broadcastMatchOver(r.PlayerIDs(), *res, snap)
+	}
+}
+
+func coinFlip() bool {
+	var b [1]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return false
+	}
+	return b[0]&1 == 1
 }
 
 func normalizePool(req queueJoinRequest) (matchmaker.PoolKey, error) {

@@ -145,6 +145,35 @@ func TestProcessMove(t *testing.T) {
 			t.Fatalf("expected ErrGameOver, got %v", err)
 		}
 	})
+
+	t.Run("finishes remaining blasts after capturing last opponent orb", func(t *testing.T) {
+		t.Parallel()
+		// p1 at (0,0) has 1 orb; p2 at (0,1) has 2 orbs (critical mass 3).
+		// p2 plays (0,1) -> explodes, captures (0,0) making it 2 orbs (corner critical mass 2).
+		// The cascade must keep going and explode (0,0) too so no unstable cell remains.
+		state, _ := game.NewState(3, 3, []string{"p1", "p2"})
+		state.Board[0][0] = game.Cell{OwnerID: "p1", OrbCount: 1}
+		state.Board[0][1] = game.Cell{OwnerID: "p2", OrbCount: 2}
+		state.TurnCount = 4
+		state.CurrentPlayerIndex = 1 // p2's turn
+
+		steps, err := game.ProcessMove(state, 0, 1, "p2")
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		final := steps[len(steps)-1]
+		if !final.IsGameOver || final.Winner != "p2" {
+			t.Fatalf("expected p2 win, got over=%v winner=%q", final.IsGameOver, final.Winner)
+		}
+		// (0,0) should have exploded instead of staying stuck at 2 orbs.
+		if final.Board[0][0].OrbCount >= game.CriticalMass(0, 0, 3, 3) {
+			t.Fatalf("expected corner (0,0) to finish exploding, got %+v", final.Board[0][0])
+		}
+		// Should emit more than 3 frames (initial + wave1 explode/land + wave2 explode/land).
+		if len(steps) < 5 {
+			t.Fatalf("expected full post-win cascade frames (>=5), got %d", len(steps))
+		}
+	})
 }
 
 func mustMove(t *testing.T, state game.State, row, col int, playerID string) game.State {

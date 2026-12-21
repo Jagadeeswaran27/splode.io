@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Debug builds only: allows local LAN http:// and ws:// backend testing.
+         Release builds continue to enforce HTTPS/WSS. -->
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

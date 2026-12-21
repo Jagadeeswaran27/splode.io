@@ -92,9 +92,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          SizedBox(
-                            height: context.isShortScreen ? 20.0 : 50.0,
-                          ),
+                          SizedBox(height: context.isShortScreen ? 20.0 : 50.0),
 
                           // Logo mark — a simple decorative accent
                           Container(
@@ -118,9 +116,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               ),
                             ),
                           ),
-                          SizedBox(
-                            height: context.isShortScreen ? 16.0 : 28.0,
-                          ),
+                          SizedBox(height: context.isShortScreen ? 16.0 : 28.0),
 
                           // Title
                           Text(
@@ -143,9 +139,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                             ),
                           ),
 
-                          SizedBox(
-                            height: context.isShortScreen ? 24.0 : 48.0,
-                          ),
+                          SizedBox(height: context.isShortScreen ? 24.0 : 48.0),
 
                           // Divider line
                           Container(
@@ -154,205 +148,195 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                             color: _amber.withValues(alpha: 0.3),
                           ),
 
-                          SizedBox(
-                            height: context.isShortScreen ? 24.0 : 40.0,
-                          ),
+                          SizedBox(height: context.isShortScreen ? 24.0 : 40.0),
 
-                        // Auth Buttons
-                        Column(
-                          children: [
-                            AuthButton(
-                              text: 'Play as Guest',
-                              icon: const Icon(Icons.person_outline_rounded),
-                              style: AuthButtonStyle.primary,
-                              isLoading: _loadingAction == 'guest',
-                              onPressed: () async {
-                                if (_loadingAction != null) return;
-                                setState(() => _loadingAction = 'guest');
-                                try {
-                                  await ref
-                                      .read(authLogicProvider)
-                                      .signInAnonymously();
-                                } catch (e) {
-                                  if (context.mounted) {
-                                    setState(() => _loadingAction = null);
-                                    SplodeSnackbar.show(
-                                      context: context,
-                                      message: 'Error signing in: $e',
-                                      type: SnackbarType.error,
-                                    );
-                                  }
-                                }
-                              },
-                            ),
-                            SizedBox(
-                              height: context.isShortScreen ? 20.0 : 28.0,
-                            ),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Container(
-                                    height: 1,
-                                    color: _amber.withValues(alpha: 0.2),
-                                  ),
-                                ),
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                  ),
-                                  child: Text(
-                                    'OR CONTINUE WITH',
-                                    style: GoogleFonts.inter(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w600,
-                                      letterSpacing: 1.5,
-                                      color: _amberLight.withValues(alpha: 0.5),
-                                    ),
-                                  ),
-                                ),
-                                Expanded(
-                                  child: Container(
-                                    height: 1,
-                                    color: _amber.withValues(alpha: 0.2),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            SizedBox(
-                              height: context.isShortScreen ? 20.0 : 28.0,
-                            ),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: AuthButton(
-                                    text: 'Google',
-                                    icon: Image.asset(
-                                      'assets/icons/google.png',
-                                      width: 20,
-                                      height: 20,
-                                    ),
-                                    style: AuthButtonStyle.secondary,
-                                    isLoading: _loadingAction == 'google',
-                                    onPressed: () async {
-                                      if (_loadingAction != null) return;
-                                      setState(() => _loadingAction = 'google');
-                                      try {
-                                        await ref
-                                            .read(authLogicProvider)
-                                            .signInWithGoogle(
-                                              webClientId:
-                                                  EnvConfig.googleWebClientId,
-                                            );
-                                      } catch (e) {
-                                        if (context.mounted) {
-                                          setState(() => _loadingAction = null);
-                                          SplodeSnackbar.show(
-                                            context: context,
-                                            message: 'Google Sign-In failed: $e',
-                                            type: SnackbarType.error,
-                                          );
-                                        }
-                                      }
-                                    },
-                                  ),
-                                ),
-                                const SizedBox(width: 16),
-                                Expanded(
-                                  child: AuthButton(
-                                    text: 'Email',
-                                    icon: const Icon(Icons.email_outlined),
-                                    style: AuthButtonStyle.outline,
-                                    onPressed: () {
-                                      if (_loadingAction != null) return;
+                          // Auth Buttons
+                          Column(
+                            children: [
+                              AuthButton(
+                                text: 'Play as Guest',
+                                icon: const Icon(Icons.person_outline_rounded),
+                                style: AuthButtonStyle.primary,
+                                isLoading: _loadingAction == 'guest',
+                                onPressed: () async {
+                                  if (_loadingAction != null) return;
+                                  setState(() => _loadingAction = 'guest');
+                                  try {
+                                    await ref
+                                        .read(authLogicProvider)
+                                        .signInAnonymously();
+                                  } catch (e) {
+                                    if (context.mounted) {
+                                      setState(() => _loadingAction = null);
                                       SplodeSnackbar.show(
                                         context: context,
-                                        message: 'Email login coming soon!',
-                                        type: SnackbarType.info,
+                                        message: 'Error signing in: $e',
+                                        type: SnackbarType.error,
                                       );
-                                    },
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-
-                        SizedBox(
-                          height: context.isShortScreen ? 20.0 : 36.0,
-                        ),
-
-                        // Footer
-                        Text(
-                          'By continuing, you agree to our',
-                          style: GoogleFonts.inter(
-                            fontSize: 11,
-                            color: Colors.white.withValues(alpha: 0.3),
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              GestureDetector(
-                                onTap: () {},
-                                child: Text(
-                                  'Terms of Service',
-                                  style: GoogleFonts.inter(
-                                    fontSize: 11,
-                                    color: _amberLight.withValues(alpha: 0.5),
-                                    decoration: TextDecoration.underline,
-                                    decorationColor: _amberLight.withValues(
-                                      alpha: 0.3,
+                                    }
+                                  }
+                                },
+                              ),
+                              SizedBox(
+                                height: context.isShortScreen ? 20.0 : 28.0,
+                              ),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Container(
+                                      height: 1,
+                                      color: _amber.withValues(alpha: 0.2),
                                     ),
                                   ),
-                                ),
-                              ),
-                              Text(
-                                '  &  ',
-                                style: GoogleFonts.inter(
-                                  fontSize: 11,
-                                  color: Colors.white.withValues(alpha: 0.2),
-                                ),
-                              ),
-                              GestureDetector(
-                                onTap: () {},
-                                child: Text(
-                                  'Privacy Policy',
-                                  style: GoogleFonts.inter(
-                                    fontSize: 11,
-                                    color: _amberLight.withValues(alpha: 0.5),
-                                    decoration: TextDecoration.underline,
-                                    decorationColor: _amberLight.withValues(
-                                      alpha: 0.3,
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                    ),
+                                    child: Text(
+                                      'OR CONTINUE WITH',
+                                      style: GoogleFonts.inter(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w600,
+                                        letterSpacing: 1.5,
+                                        color: _amberLight.withValues(
+                                          alpha: 0.5,
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                ),
+                                  Expanded(
+                                    child: Container(
+                                      height: 1,
+                                      color: _amber.withValues(alpha: 0.2),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              SizedBox(
+                                height: context.isShortScreen ? 20.0 : 28.0,
+                              ),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: AuthButton(
+                                      text: 'Google',
+                                      icon: Image.asset(
+                                        'assets/icons/google.png',
+                                        width: 20,
+                                        height: 20,
+                                      ),
+                                      style: AuthButtonStyle.secondary,
+                                      isLoading: _loadingAction == 'google',
+                                      onPressed: () async {
+                                        if (_loadingAction != null) return;
+                                        setState(
+                                          () => _loadingAction = 'google',
+                                        );
+                                        try {
+                                          await ref
+                                              .read(authLogicProvider)
+                                              .signInWithGoogle(
+                                                webClientId:
+                                                    EnvConfig.googleWebClientId,
+                                              );
+                                        } catch (e) {
+                                          if (context.mounted) {
+                                            setState(
+                                              () => _loadingAction = null,
+                                            );
+                                            SplodeSnackbar.show(
+                                              context: context,
+                                              message:
+                                                  'Google Sign-In failed: $e',
+                                              type: SnackbarType.error,
+                                            );
+                                          }
+                                        }
+                                      },
+                                    ),
+                                  ),
+                                  const SizedBox(width: 16),
+                                  Expanded(
+                                    child: AuthButton(
+                                      text: 'Email',
+                                      icon: const Icon(Icons.email_outlined),
+                                      style: AuthButtonStyle.outline,
+                                      onPressed: () {
+                                        if (_loadingAction != null) return;
+                                        SplodeSnackbar.show(
+                                          context: context,
+                                          message: 'Email login coming soon!',
+                                          type: SnackbarType.info,
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
-                        ),
 
-                        const SizedBox(height: 16),
-                        Text(
-                          'v0.1.0 (build 3)',
-                          style: GoogleFonts.inter(
-                            fontSize: 12,
-                            color: _amberLight.withValues(alpha: 0.6),
-                            letterSpacing: 1.0,
-                            fontWeight: FontWeight.w600,
+                          SizedBox(height: context.isShortScreen ? 20.0 : 36.0),
+
+                          // Footer
+                          Text(
+                            'By continuing, you agree to our',
+                            style: GoogleFonts.inter(
+                              fontSize: 11,
+                              color: Colors.white.withValues(alpha: 0.3),
+                            ),
                           ),
-                        ),
-
-                        const SizedBox(height: 24),
-                      ],
+                          const SizedBox(height: 4),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                GestureDetector(
+                                  onTap: () {},
+                                  child: Text(
+                                    'Terms of Service',
+                                    style: GoogleFonts.inter(
+                                      fontSize: 11,
+                                      color: _amberLight.withValues(alpha: 0.5),
+                                      decoration: TextDecoration.underline,
+                                      decorationColor: _amberLight.withValues(
+                                        alpha: 0.3,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  '  &  ',
+                                  style: GoogleFonts.inter(
+                                    fontSize: 11,
+                                    color: Colors.white.withValues(alpha: 0.2),
+                                  ),
+                                ),
+                                GestureDetector(
+                                  onTap: () {},
+                                  child: Text(
+                                    'Privacy Policy',
+                                    style: GoogleFonts.inter(
+                                      fontSize: 11,
+                                      color: _amberLight.withValues(alpha: 0.5),
+                                      decoration: TextDecoration.underline,
+                                      decorationColor: _amberLight.withValues(
+                                        alpha: 0.3,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
 
-              // Mute Button
+                // Mute Button
                 Positioned(
                   top: 16,
                   right: 16,

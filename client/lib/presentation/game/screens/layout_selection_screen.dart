@@ -6,7 +6,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:client/presentation/core/providers/audio_provider.dart';
 import 'package:client/presentation/core/providers/connectivity_provider.dart';
 import 'package:client/presentation/core/utils/responsive_layout.dart';
-import 'package:client/presentation/core/utils/splode_snackbar.dart';
 import 'package:client/presentation/core/widgets/constellation_background.dart';
 import 'package:client/presentation/core/widgets/responsive_content_container.dart';
 import 'package:client/presentation/game/providers/bot_history_provider.dart';
@@ -18,6 +17,7 @@ import 'package:client/presentation/game/widgets/hub_online_banner.dart';
 import 'package:client/presentation/game/widgets/hub_profile_header.dart';
 import 'package:client/presentation/game/widgets/hub_secondary_mode_tile.dart';
 import 'package:client/presentation/game/widgets/resume_game_dialog.dart';
+import 'package:client/presentation/online/providers/online_match_provider.dart';
 
 /// The central Tactical Command Hub screen for Splode.
 ///
@@ -35,13 +35,49 @@ class LayoutSelectionScreen extends ConsumerStatefulWidget {
 }
 
 class _LayoutSelectionScreenState extends ConsumerState<LayoutSelectionScreen> {
+  bool _isNavigating = false;
+
+  Future<void> _pushOnce(String route) async {
+    if (_isNavigating) return;
+    _isNavigating = true;
+    try {
+      await context.push(route);
+    } finally {
+      _isNavigating = false;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      ref.read(audioProvider).playMenuMusic();
+      _initHubAudioAndMatchCheck();
     });
+  }
+
+  Future<void> _initHubAudioAndMatchCheck() async {
+    final rejoined = await _checkActiveOnlineMatch();
+    if (!rejoined && mounted) {
+      ref.read(audioProvider).playMenuMusic();
+    }
+  }
+
+  Future<bool> _checkActiveOnlineMatch() async {
+    final isOnline = ref.read(connectivityProvider).value ?? true;
+    if (!isOnline) return false;
+    final rejoined =
+        await ref.read(onlineMatchProvider.notifier).rejoinActiveMatch();
+    if (rejoined && mounted) {
+      await ref.read(audioProvider).pauseMusic();
+      if (!mounted) return true;
+      await context.push('/online/match');
+      if (mounted) {
+        ref.read(audioProvider).playMenuMusic();
+      }
+      return true;
+    }
+    return false;
   }
 
   Future<void> _handleGameModeSelection(bool isBotMatch) async {
@@ -123,16 +159,11 @@ class _LayoutSelectionScreenState extends ConsumerState<LayoutSelectionScreen> {
                         height: context.isShortScreen ? 20.0 : 28.0,
                       ),
 
-                      // 1. Online Multiplayer (Coming Soon)
+                      // 1. Online Multiplayer
                       HubOnlineBanner(
                         isOnline: isOnline,
-                        onTap: () {
-                          SplodeSnackbar.show(
-                            context: context,
-                            message: 'Online Multiplayer coming soon!',
-                            type: SnackbarType.info,
-                          );
-                        },
+                        badgeLabel: 'BETA',
+                        onTap: () => _pushOnce('/online'),
                       ),
 
                       const SizedBox(height: 12),
@@ -166,7 +197,7 @@ class _LayoutSelectionScreenState extends ConsumerState<LayoutSelectionScreen> {
                               accentColor: isAcademyMastered
                                   ? const Color(0xFFFFDF7D)
                                   : const Color(0xFFD4A44C),
-                              onTap: () => context.push('/tutorial'),
+                              onTap: () => _pushOnce('/tutorial'),
                             ),
                           ),
                         ],

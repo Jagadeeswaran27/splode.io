@@ -26,6 +26,7 @@ const DefaultDisconnectGrace = 45 * time.Second
 // Player describes a seated participant in a match room.
 type Player struct {
 	UserID    string `json:"user_id"`
+	Username  string `json:"username,omitempty"`
 	SeatIndex int    `json:"seat_index"`
 	Color     string `json:"color"`
 	Rating    int    `json:"rating"`
@@ -38,6 +39,7 @@ type Config struct {
 	Rows            int
 	Cols            int
 	TurnSeconds     int
+	StartDelay      time.Duration
 	DisconnectGrace time.Duration
 	Players         []Player
 }
@@ -80,6 +82,7 @@ type Snapshot struct {
 	Mode           string     `json:"mode"`
 	TurnSeconds    int        `json:"turn_seconds"`
 	TurnDeadlineMS int64      `json:"turn_deadline_ms"`
+	ServerNowMS    int64      `json:"server_now_ms"`
 	Players        []Player   `json:"players"`
 	State          game.State `json:"state"`
 	EndReason      string     `json:"end_reason,omitempty"`
@@ -154,13 +157,14 @@ func (m *Manager) Create(cfg Config) (*Room, error) {
 		grace = DefaultDisconnectGrace
 	}
 	now := m.nowFunc()
+	startDelay := max(cfg.StartDelay, 0)
 	r := &Room{
 		cfg:             cfg,
 		state:           state,
 		moves:           []PlayedMove{},
 		disconnectedAt:  make(map[string]time.Time),
 		startedAt:       now,
-		turnDeadline:    now.Add(time.Duration(cfg.TurnSeconds) * time.Second),
+		turnDeadline:    now.Add(startDelay + time.Duration(cfg.TurnSeconds)*time.Second),
 		disconnectGrace: grace,
 		nowFunc:         m.nowFunc,
 	}
@@ -186,6 +190,60 @@ func (m *Manager) GetByUser(userID string) (*Room, bool) {
 	defer m.mu.Unlock()
 	r, ok := m.byUser[userID]
 	return r, ok
+}
+
+// ActiveRooms returns a snapshot slice of all currently tracked active rooms.
+func (m *Manager) ActiveRooms() []*Room {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	list := make([]*Room, 0, len(m.byMatch))
+	for _, r := range m.byMatch {
+		list = append(list, r)
+	}
+	return list
+}
+
+// MatchID returns the room's immutable match identifier.
+func (r *Room) MatchID() string {
+	return r.cfg.MatchID
+}
+
+// DisconnectGraceSeconds returns the reconnect grace window in whole seconds.
+func (r *Room) DisconnectGraceSeconds() int {
+	return int(r.disconnectGrace.Seconds())
+}
+
+// PlayerIDs returns a copy of all seated player user IDs.
+func (r *Room) PlayerIDs() []string {
+	ids := make([]string, len(r.cfg.Players))
+	for i, p := range r.cfg.Players {
+		ids[i] = p.UserID
+	}
+	return ids
+}
+
+// CheckExpired finalizes the room if either a disconnect grace window or the
+// active turn clock has expired. Returns (result, true) if finalized by this call.
+func (r *Room) CheckExpired() (*Result, bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.finished {
+		return nil, false
+	}
+
+	now := r.nowFunc()
+	for userID, droppedAt := range r.disconnectedAt {
+		if now.Sub(droppedAt) >= r.disconnectGrace {
+			res := r.finalizeLocked(r.opponentOf(userID), "abandon", now)
+			return &res, true
+		}
+	}
+	if !now.Before(r.turnDeadline) {
+		timedOut := r.state.CurrentPlayer()
+		res := r.finalizeLocked(r.opponentOf(timedOut), "timeout", now)
+		return &res, true
+	}
+	return nil, false
 }
 
 // Finish removes a completed match from active tracking and persists the result.
@@ -219,6 +277,7 @@ func (r *Room) Snapshot() Snapshot {
 		Mode:           r.cfg.Mode,
 		TurnSeconds:    r.cfg.TurnSeconds,
 		TurnDeadlineMS: r.turnDeadline.UnixMilli(),
+		ServerNowMS:    r.nowFunc().UnixMilli(),
 		Players:        slices.Clone(r.cfg.Players),
 		State:          r.state.Clone(),
 		EndReason:      r.endReason,

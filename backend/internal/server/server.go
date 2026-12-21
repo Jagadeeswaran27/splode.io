@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/Jagadeeswaran27/splode.io/backend/api"
@@ -31,12 +32,16 @@ type Options struct {
 
 // Server owns the HTTP handler and background matchmaker coordinator.
 type Server struct {
-	supabase   SupabaseClient
-	logger     *slog.Logger
-	matchmaker *matchmaker.Matchmaker
-	rooms      *room.Manager
-	store      MatchStore
-	handler    http.Handler
+	supabase       SupabaseClient
+	logger         *slog.Logger
+	matchmaker     *matchmaker.Matchmaker
+	rooms          *room.Manager
+	store          MatchStore
+	handler        http.Handler
+	onMatchCreated func(*room.Room)
+
+	wsMu      sync.Mutex
+	wsClients map[string]*wsConn
 }
 
 type server = Server
@@ -104,12 +109,15 @@ func NewServer(sb SupabaseClient, opts Options) *Server {
 		matchmaker: mm,
 		rooms:      rooms,
 		store:      opts.Store,
+		wsClients:  make(map[string]*wsConn),
 	}
+	s.onMatchCreated = s.broadcastMatchFound
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", s.handleHealth)
 	mux.HandleFunc("GET /readyz", s.handleReady)
 	mux.HandleFunc("GET /me", s.handleMe)
+	mux.HandleFunc("GET /ws", s.handleWS)
 
 	// Multiplayer REST API (testable directly via Scalar /docs or curl)
 	mux.HandleFunc("POST /v1/queue/join", s.handleQueueJoin)
@@ -227,6 +235,10 @@ type statusRecorder struct {
 func (r *statusRecorder) WriteHeader(code int) {
 	r.status = code
 	r.ResponseWriter.WriteHeader(code)
+}
+
+func (r *statusRecorder) Unwrap() http.ResponseWriter {
+	return r.ResponseWriter
 }
 
 func (s *server) logRequests(next http.Handler) http.Handler {

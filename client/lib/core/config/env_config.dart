@@ -44,4 +44,11 @@ class EnvConfig {
     }
     return 'http://localhost:8080';
   }
+
+  /// WebSocket URL derived automatically from [backendUrl].
+  static String get backendWsUrl {
+    final uri = Uri.parse(backendUrl);
+    final wsScheme = uri.scheme == 'https' ? 'wss' : 'ws';
+    return uri.replace(scheme: wsScheme, path: '${uri.path}/ws').toString();
+  }
 }

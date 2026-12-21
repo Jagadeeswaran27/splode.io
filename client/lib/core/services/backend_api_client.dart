@@ -68,6 +68,30 @@ class BackendApiClient {
     return _decodeObject(response);
   }
 
+  /// Returns the signed-in player's active online match snapshot, or `null`
+  /// when they are not currently in a match.
+  Future<Map<String, dynamic>?> fetchActiveMatch() async {
+    final token = accessTokenProvider();
+    if (token == null || token.isEmpty) {
+      return null;
+    }
+
+    final response = await _httpClient
+        .get(
+          _uri('/v1/matches/active'),
+          headers: {
+            'Accept': 'application/json',
+            'Authorization': 'Bearer $token',
+          },
+        )
+        .timeout(const Duration(seconds: 6));
+
+    if (response.statusCode == 404) {
+      return null;
+    }
+    return _decodeObject(response);
+  }
+
   Map<String, dynamic> _decodeObject(http.Response response) {
     final Map<String, dynamic> body;
     try {

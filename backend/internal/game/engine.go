@@ -159,7 +159,14 @@ func ProcessMove(initial State, row, col int, playerID string) ([]State, error) 
 	}
 	emit()
 
-	// 2. Chain reaction propagation
+	// Chain reaction propagation. After one player dominates the board, continue
+	// exploding remaining unstable cells up to a safe cap so final blasts play
+	// out completely without risking an infinite loop on saturated boards.
+	const maxPostWinCascades = 12
+	var winner string
+	won := false
+	postWinWaves := 0
+
 	for len(unstable) > 0 {
 		// Phase 1: explode (remove critical mass from unstable cells)
 		for _, pos := range unstable {
@@ -198,17 +205,26 @@ func ProcessMove(initial State, row, col int, playerID string) ([]State, error) 
 		}
 		emit()
 
-		if winner, over := checkWinner(current); over {
-			current.IsGameOver = true
-			current.Winner = winner
-			steps[len(steps)-1] = current.Clone()
-			break
+		if !won {
+			if w, over := checkWinner(current); over {
+				won = true
+				winner = w
+			}
+		} else {
+			postWinWaves++
+			if postWinWaves >= maxPostWinCascades {
+				break
+			}
 		}
 
 		unstable = unstableCells(current.Board, current.Rows, current.Cols)
 	}
 
-	if !current.IsGameOver {
+	if won {
+		current.IsGameOver = true
+		current.Winner = winner
+		steps[len(steps)-1] = current.Clone()
+	} else {
 		current.CurrentPlayerIndex = (current.CurrentPlayerIndex + 1) % len(current.Players)
 		steps[len(steps)-1] = current.Clone()
 	}

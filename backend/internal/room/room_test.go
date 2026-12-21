@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/Jagadeeswaran27/splode.io/backend/internal/room"
 )
@@ -125,5 +126,28 @@ func TestRoomResignAndDisconnect(t *testing.T) {
 	}
 	if _, err := r.Resign("u2"); !errors.Is(err, room.ErrMatchFinished) {
 		t.Fatalf("expected ErrMatchFinished, got %v", err)
+	}
+}
+
+func TestRoomStartDelay(t *testing.T) {
+	t.Parallel()
+
+	mgr := room.NewManager(nil)
+	cfg := newTestConfig("m-delay", "ranked", 6, 4)
+	cfg.TurnSeconds = 15
+	cfg.StartDelay = 10 * time.Second
+
+	r, err := mgr.Create(cfg)
+	if err != nil {
+		t.Fatalf("create room: %v", err)
+	}
+
+	snap := r.Snapshot()
+	if snap.ServerNowMS == 0 {
+		t.Fatal("expected ServerNowMS to be populated")
+	}
+	remaining := snap.TurnDeadlineMS - snap.ServerNowMS
+	if remaining < 24500 || remaining > 25500 {
+		t.Fatalf("expected ~25000ms initial deadline (10s delay + 15s turn), got %dms", remaining)
 	}
 }

@@ -103,6 +103,12 @@ class GameEngine {
     );
     emitState();
 
+    // Continue exploding remaining unstable cells after a player dominates
+    // the board (up to a safe cap) so final blasts play out completely.
+    const maxPostWinCascades = 12;
+    bool won = false;
+    int postWinWaves = 0;
+
     while (unstableCells.isNotEmpty) {
       // Phase 1: Explode (remove orbs from unstable cells)
       for (final cellPos in unstableCells) {
@@ -158,11 +164,15 @@ class GameEngine {
 
       emitState(); // Settled state: Orbs have landed
 
-      if (_checkWinCondition(currentState)) {
-        currentState = _applyWinCondition(currentState);
-        steps[steps.length - 1] =
-            currentState; // Update last step to include win state
-        break;
+      if (!won) {
+        if (_checkWinCondition(currentState)) {
+          won = true;
+        }
+      } else {
+        postWinWaves++;
+        if (postWinWaves >= maxPostWinCascades) {
+          break;
+        }
       }
 
       unstableCells = _getUnstableCells(
@@ -172,8 +182,11 @@ class GameEngine {
       );
     }
 
-    // Switch turn
-    if (!currentState.isGameOver) {
+    if (won) {
+      currentState = _applyWinCondition(currentState);
+      steps[steps.length - 1] = currentState;
+    } else {
+      // Switch turn
       final finalState = currentState.copyWith(
         currentPlayerIndex:
             (currentState.currentPlayerIndex + 1) % currentState.players.length,

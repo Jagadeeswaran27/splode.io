@@ -3,20 +3,22 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// The bottom banner for "ONLINE MULTIPLAYER" (Coming Soon).
+/// The bottom banner for "ONLINE MULTIPLAYER".
 ///
 /// Designed with a minimal, uncluttered layout:
 /// - Single globe icon.
 /// - Clear title.
-/// - Subtle "SOON" status badge.
+/// - Configurable status badge (defaults to "SOON").
 class HubOnlineBanner extends StatefulWidget {
   final VoidCallback onTap;
   final bool isOnline;
+  final String badgeLabel;
 
   const HubOnlineBanner({
     super.key,
     required this.onTap,
     this.isOnline = true,
+    this.badgeLabel = 'SOON',
   });
 
   @override
@@ -52,6 +54,9 @@ class _HubOnlineBannerState extends State<HubOnlineBanner>
 
   @override
   Widget build(BuildContext context) {
+    final isLive = widget.badgeLabel != 'SOON';
+    const amber = Color(0xFFD4A44C);
+
     return AnimatedBuilder(
       animation: _scaleAnimation,
       builder: (context, child) =>
@@ -70,7 +75,9 @@ class _HubOnlineBannerState extends State<HubOnlineBanner>
             color: const Color(0xFF161616).withValues(alpha: 0.85),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: Colors.white.withValues(alpha: 0.08),
+              color: isLive
+                  ? amber.withValues(alpha: 0.35)
+                  : Colors.white.withValues(alpha: 0.08),
               width: 1.2,
             ),
             boxShadow: [
@@ -89,9 +96,13 @@ class _HubOnlineBannerState extends State<HubOnlineBanner>
                 height: 36,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Colors.white.withValues(alpha: 0.05),
+                  color: isLive
+                      ? amber.withValues(alpha: 0.14)
+                      : Colors.white.withValues(alpha: 0.05),
                   border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.10),
+                    color: isLive
+                        ? amber.withValues(alpha: 0.35)
+                        : Colors.white.withValues(alpha: 0.10),
                   ),
                 ),
                 child: Center(
@@ -99,7 +110,7 @@ class _HubOnlineBannerState extends State<HubOnlineBanner>
                     widget.isOnline
                         ? Icons.public_rounded
                         : Icons.wifi_off_rounded,
-                    color: Colors.white54,
+                    color: isLive ? amber : Colors.white54,
                     size: 19,
                   ),
                 ),
@@ -114,7 +125,7 @@ class _HubOnlineBannerState extends State<HubOnlineBanner>
                   style: GoogleFonts.outfit(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: Colors.white70,
+                    color: isLive ? Colors.white : Colors.white70,
                     letterSpacing: 0.5,
                   ),
                 ),
@@ -122,19 +133,21 @@ class _HubOnlineBannerState extends State<HubOnlineBanner>
 
               const SizedBox(width: 8),
 
-              // Locked Pill
+              // Status Pill
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.05),
+                  color: isLive
+                      ? amber.withValues(alpha: 0.18)
+                      : Colors.white.withValues(alpha: 0.05),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
-                  'SOON',
+                  widget.badgeLabel,
                   style: GoogleFonts.inter(
                     fontSize: 9.5,
                     fontWeight: FontWeight.w700,
-                    color: Colors.white38,
+                    color: isLive ? amber : Colors.white38,
                     letterSpacing: 0.8,
                   ),
                 ),

@@ -92,16 +92,16 @@ class TutorialCardPill extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
               decoration: BoxDecoration(
                 color: isCompleted
-                    ? const Color(0xFF4ADE80).withValues(alpha: 0.15)
+                    ? brightAmber.withValues(alpha: 0.22)
                     : (isUnlocked
-                          ? amberGold.withValues(alpha: 0.12)
+                          ? amberGold.withValues(alpha: 0.10)
                           : Colors.white.withValues(alpha: 0.04)),
                 borderRadius: BorderRadius.circular(5),
                 border: Border.all(
                   color: isCompleted
-                      ? const Color(0xFF4ADE80).withValues(alpha: 0.30)
+                      ? brightAmber.withValues(alpha: 0.50)
                       : (isUnlocked
-                            ? amberGold.withValues(alpha: 0.25)
+                            ? amberGold.withValues(alpha: 0.24)
                             : Colors.white.withValues(alpha: 0.06)),
                   width: 0.8,
                 ),
@@ -112,8 +112,10 @@ class TutorialCardPill extends StatelessWidget {
                   fontSize: 9.5,
                   fontWeight: FontWeight.w700,
                   color: isCompleted
-                      ? const Color(0xFF4ADE80)
-                      : (isUnlocked ? brightAmber : Colors.white38),
+                      ? brightAmber
+                      : (isUnlocked
+                            ? amberGold.withValues(alpha: 0.90)
+                            : Colors.white38),
                   letterSpacing: 0.8,
                 ),
               ),

@@ -1,0 +1,121 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:web_socket_channel/web_socket_channel.dart';
+
+/// Parsed JSON envelope received from the Go WebSocket server.
+class OnlineWsEvent {
+  final String type;
+  final Map<String, dynamic> payload;
+
+  const OnlineWsEvent({required this.type, required this.payload});
+}
+
+/// Manages a single authenticated WebSocket connection to the Splode Go backend.
+class OnlineWsService {
+  WebSocketChannel? _channel;
+  StreamSubscription<dynamic>? _subscription;
+  final _eventsController = StreamController<OnlineWsEvent>.broadcast();
+
+  Stream<OnlineWsEvent> get events => _eventsController.stream;
+  bool get isConnected => _channel != null;
+
+  Future<void> connect({
+    required String wsBaseUrl,
+    required String accessToken,
+    void Function(Object error)? onError,
+    void Function()? onDone,
+  }) async {
+    await disconnect();
+
+    final baseUri = Uri.parse(wsBaseUrl);
+    final uri = baseUri.replace(
+      queryParameters: {
+        ...baseUri.queryParameters,
+        'token': accessToken,
+      },
+    );
+
+    final channel = WebSocketChannel.connect(uri);
+    await channel.ready;
+    _channel = channel;
+
+    _subscription = channel.stream.listen(
+      (raw) {
+        if (raw is! String) return;
+        try {
+          final decoded = jsonDecode(raw) as Map<String, dynamic>;
+          final type = decoded['type'] as String? ?? '';
+          final payload = decoded['payload'] is Map<String, dynamic>
+              ? decoded['payload'] as Map<String, dynamic>
+              : <String, dynamic>{};
+          _eventsController.add(OnlineWsEvent(type: type, payload: payload));
+        } catch (_) {
+          // Ignore malformed frames rather than crashing the stream.
+        }
+      },
+      onError: (Object err) {
+        onError?.call(err);
+      },
+      onDone: () {
+        _channel = null;
+        _subscription = null;
+        onDone?.call();
+      },
+    );
+  }
+
+  void send(String type, [Map<String, dynamic>? payload]) {
+    final channel = _channel;
+    if (channel == null) return;
+    final envelope = <String, dynamic>{
+      'type': type,
+      'payload': ?payload,
+    };
+    channel.sink.add(jsonEncode(envelope));
+  }
+
+  void joinQueue({
+    required String mode,
+    required int rows,
+    required int cols,
+    required int turnSeconds,
+  }) {
+    send('queue.join', {
+      'mode': mode,
+      'rows': rows,
+      'cols': cols,
+      'turn_seconds': turnSeconds,
+    });
+  }
+
+  void cancelQueue() => send('queue.cancel');
+
+  void sendMove({
+    required String matchId,
+    required int row,
+    required int col,
+    required int turnNumber,
+  }) {
+    send('match.move', {
+      'match_id': matchId,
+      'row': row,
+      'col': col,
+      'turn_number': turnNumber,
+    });
+  }
+
+  void resign(String matchId) => send('match.resign', {'match_id': matchId});
+
+  Future<void> disconnect() async {
+    await _subscription?.cancel();
+    _subscription = null;
+    await _channel?.sink.close();
+    _channel = null;
+  }
+
+  Future<void> dispose() async {
+    await disconnect();
+    await _eventsController.close();
+  }
+}

@@ -20,11 +20,21 @@ func NewSupabaseStore(client *supabase.Client) *SupabaseStore {
 
 // GetProfileRating returns the player's authoritative blast_points from public.profiles.
 func (s *SupabaseStore) GetProfileRating(ctx context.Context, userID string) (int, error) {
+	_, bp, err := s.GetProfileSummary(ctx, userID)
+	return bp, err
+}
+
+// GetProfileSummary returns the player's display username and authoritative blast_points.
+func (s *SupabaseStore) GetProfileSummary(ctx context.Context, userID string) (string, int, error) {
 	profile, err := s.client.GetProfile(ctx, userID)
 	if err != nil {
-		return 0, fmt.Errorf("store: fetch profile rating: %w", err)
+		return "", 0, fmt.Errorf("store: fetch profile: %w", err)
 	}
-	return profile.BlastPoints, nil
+	username := profile.Username
+	if username == "" {
+		username = "Player"
+	}
+	return username, profile.BlastPoints, nil
 }
 
 // CreateMatch inserts the initial matches and match_players rows in Postgres.

@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:client/core/router/router_refresh_stream.dart';
 import 'package:client/domain/models/tutorial_module.dart';
 import 'package:client/presentation/auth/screens/auth_screen.dart';
+import 'package:client/presentation/core/providers/connectivity_provider.dart';
 import 'package:client/presentation/game/providers/tutorial_progress_provider.dart';
 import 'package:client/presentation/game/screens/ai_difficulty_selection_screen.dart';
 import 'package:client/presentation/game/screens/profile_screen.dart';
@@ -14,6 +15,8 @@ import 'package:client/presentation/game/screens/local_match_screen.dart';
 import 'package:client/presentation/game/screens/offline_match_setup_screen.dart';
 import 'package:client/presentation/game/screens/tutorial_list_screen.dart';
 import 'package:client/presentation/game/screens/tutorial_screen.dart';
+import 'package:client/presentation/online/screens/online_match_screen.dart';
+import 'package:client/presentation/online/screens/online_matchmaking_screen.dart';
 
 /// Provider for the application's GoRouter instance.
 /// It uses a refreshListenable to handle auth redirects dynamically.
@@ -28,8 +31,10 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       final isAuth = session != null;
       final isGoingToAuth = state.matchedLocation == '/';
 
-      // Check if we have internet access
-      final isOnline = await InternetConnection().hasInternetAccess;
+      // Reuse cached connectivity state so taps navigate instantly; only probe
+      // directly if the stream has not emitted yet (e.g., cold start).
+      final isOnline = ref.read(connectivityProvider).value ??
+          await InternetConnection().hasInternetAccess;
 
       // If offline and trying to go to Auth, bypass to Menu
       if (!isOnline && isGoingToAuth) {
@@ -84,6 +89,18 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         path: '/profile',
         name: 'profile',
         builder: (context, state) => const ProfileScreen(),
+      ),
+      GoRoute(
+        path: '/online',
+        name: 'online',
+        builder: (context, state) => const OnlineMatchmakingScreen(),
+        routes: [
+          GoRoute(
+            path: 'match',
+            name: 'online_match',
+            builder: (context, state) => const OnlineMatchScreen(),
+          ),
+        ],
       ),
       GoRoute(
         path: '/tutorial',

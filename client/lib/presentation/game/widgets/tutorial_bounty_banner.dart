@@ -26,11 +26,23 @@ class TutorialBountyBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        color: const Color(0xFF181824).withValues(alpha: 0.85),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: isAllClaimed
+              ? [
+                  amberGold.withValues(alpha: 0.14),
+                  const Color(0xFF18171E).withValues(alpha: 0.86),
+                ]
+              : [
+                  const Color(0xFF181824).withValues(alpha: 0.85),
+                  const Color(0xFF14141D).withValues(alpha: 0.82),
+                ],
+        ),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isAllClaimed
-              ? const Color(0xFF4ADE80).withValues(alpha: 0.45)
+              ? brightAmber.withValues(alpha: 0.52)
               : amberGold.withValues(alpha: 0.35),
           width: 1.2,
         ),
@@ -40,12 +52,11 @@ class TutorialBountyBanner extends StatelessWidget {
             blurRadius: 18,
             offset: const Offset(0, 6),
           ),
-          if (!isAllClaimed)
-            BoxShadow(
-              color: amberGold.withValues(alpha: 0.10),
-              blurRadius: 16,
-              spreadRadius: 1,
-            ),
+          BoxShadow(
+            color: amberGold.withValues(alpha: isAllClaimed ? 0.16 : 0.10),
+            blurRadius: isAllClaimed ? 20 : 16,
+            spreadRadius: isAllClaimed ? 1.5 : 1,
+          ),
         ],
       ),
       child: Column(
@@ -61,15 +72,13 @@ class TutorialBountyBanner extends StatelessWidget {
                 height: 38,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: (isAllClaimed
-                          ? const Color(0xFF4ADE80)
-                          : amberGold)
-                      .withValues(alpha: 0.15),
+                  color: (isAllClaimed ? brightAmber : amberGold).withValues(
+                    alpha: isAllClaimed ? 0.20 : 0.15,
+                  ),
                   border: Border.all(
-                    color: (isAllClaimed
-                            ? const Color(0xFF4ADE80)
-                            : brightAmber)
-                        .withValues(alpha: 0.40),
+                    color: brightAmber.withValues(
+                      alpha: isAllClaimed ? 0.60 : 0.40,
+                    ),
                     width: 1.0,
                   ),
                 ),
@@ -78,9 +87,7 @@ class TutorialBountyBanner extends StatelessWidget {
                     isAllClaimed
                         ? Icons.check_circle_rounded
                         : Icons.emoji_events_rounded,
-                    color: isAllClaimed
-                        ? const Color(0xFF4ADE80)
-                        : brightAmber,
+                    color: brightAmber,
                     size: 20,
                   ),
                 ),
@@ -102,9 +109,7 @@ class TutorialBountyBanner extends StatelessWidget {
                             style: GoogleFonts.outfit(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w800,
-                              color: isAllClaimed
-                                  ? const Color(0xFF4ADE80)
-                                  : brightAmber,
+                              color: brightAmber,
                               letterSpacing: 1.5,
                             ),
                             maxLines: 1,
@@ -118,20 +123,22 @@ class TutorialBountyBanner extends StatelessWidget {
                             vertical: 1.5,
                           ),
                           decoration: BoxDecoration(
-                            color: (isAllClaimed
-                                    ? const Color(0xFF4ADE80)
-                                    : amberGold)
-                                .withValues(alpha: 0.15),
+                            color: (isAllClaimed ? brightAmber : amberGold)
+                                .withValues(alpha: isAllClaimed ? 0.22 : 0.15),
                             borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                              color: brightAmber.withValues(
+                                alpha: isAllClaimed ? 0.48 : 0.22,
+                              ),
+                              width: 0.8,
+                            ),
                           ),
                           child: Text(
                             isAllClaimed ? '✓ 50 BP' : '+50 BP',
                             style: GoogleFonts.outfit(
                               fontSize: 10,
                               fontWeight: FontWeight.w800,
-                              color: isAllClaimed
-                                  ? const Color(0xFF4ADE80)
-                                  : brightAmber,
+                              color: brightAmber,
                               letterSpacing: 0.8,
                             ),
                           ),
@@ -175,7 +182,11 @@ class TutorialBountyBanner extends StatelessWidget {
                     borderRadius: BorderRadius.circular(3),
                     gradient: LinearGradient(
                       colors: isAllClaimed
-                          ? const [Color(0xFF22C55E), Color(0xFF4ADE80)]
+                          ? [
+                              amberGold,
+                              brightAmber,
+                              Colors.white.withValues(alpha: 0.9),
+                            ]
                           : const [amberGold, brightAmber],
                     ),
                   ),
