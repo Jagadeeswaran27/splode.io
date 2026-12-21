@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "client/**"
+      - "testdata/**"
       - ".github/workflows/**"
   workflow_dispatch:
 

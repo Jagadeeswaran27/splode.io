@@ -130,19 +130,23 @@ splode/
 ├── docs/                       # Product and technical specifications
 ├── backend/                    # Authoritative Go HTTP + WebSocket server
 │   ├── api/                    # OpenAPI 3.1 specification (openapi.yaml)
-│   ├── cmd/server/             # Server entrypoint
+│   ├── cmd/
+│   │   ├── server/             # Server entrypoint
+│   │   └── loadtest/           # Manual WebSocket load test CLI
 │   ├── docs/                   # Backend architecture documentation
 │   ├── migrations/             # Supabase SQL migrations (001_multiplayer.sql)
 │   ├── .air.toml               # Live reload configuration for local dev
 │   └── internal/
 │       ├── config/             # Environment config loader
-│       ├── game/               # Authoritative Go chain reaction engine
-│       ├── matchmaker/         # Expanding-window BP queue matcher
+│       ├── game/               # Authoritative Go engine + parity & bench tests
+│       ├── matchmaker/         # Expanding-window BP matcher + concurrency & bench tests
 │       ├── rating/             # 1v1 Elo Blast Points (BP) calculator
-│       ├── room/               # Active match rooms, clocks, disconnect grace
-│       ├── server/             # REST handlers, WebSocket gateway, middleware
+│       ├── room/               # Active match rooms, clocks, grace, concurrency tests
+│       ├── server/             # REST handlers, WS gateway, middleware, WS concurrency tests
 │       ├── store/              # Supabase persistence adapter
 │       └── supabase/           # Supabase Auth & PostgREST client
+├── testdata/
+│   └── parity_scenarios.json   # Shared golden fixture for Dart & Go engine parity tests
 └── client/                     # Flutter application root
     ├── lib/
     │   ├── core/               # Cross-cutting foundational modules
@@ -258,23 +262,37 @@ EOF
 Run both the Go backend (with race detector) and Flutter test suites:
 
 ```bash
-# Backend
+# Backend (includes cross-engine parity + concurrency tests)
 cd backend && go vet ./... && go test -race -cover ./...
 
-# Client
+# Client (includes cross-engine parity tests)
 cd client && dart analyze && flutter test
+
+# Backend micro-benchmarks & manual load test
+cd backend && go test -bench=. -benchmem -run=^$ ./internal/game/... ./internal/matchmaker/...
+cd backend && go run ./cmd/loadtest -matches 250 -moves 6 -move-interval 150ms
 ```
+
+**Verification Layers:**
+- **Cross-Engine Parity:** `testdata/parity_scenarios.json` is executed by both `backend/internal/game/parity_test.go` and `client/test/domain/engine/parity_test.dart` to guarantee identical rules, cascades, and post-win caps across Go and Dart.
+- **Concurrency (`-race`):** Stress tests verify single-winner same-turn moves, single-finalization resign/move/expiry races, safe concurrent matchmaking, and non-blocking WebSocket session replacement.
+- **Load Testing (Apple M5, stubbed Supabase):** `250` concurrent matches (`500` WS connections) sustain `1,604.7 moves/sec` at `209µs` `p50` / `3.10ms` `p95` move RTT with `27 MB` heap and `0` errors.
+
+See [docs/TESTING.md](docs/TESTING.md) for the full testing guide (parity scenarios, concurrency races, benchmarks, load-test sweep, and CI wiring).
 
 ---
 
 ## Continuous Integration and Deployment
 
-The repository uses GitHub Actions for continuous delivery via `.github/workflows/nightly.yml`:
+The repository uses two GitHub Actions workflows:
 
-- **Execution Trigger:** Automatically initiated on every push to `main` containing modifications inside `client/**`, or manually via `workflow_dispatch`.
-- **Validation:** Executes code validation and test suites (`flutter test`).
-- **Caching:** Multi-tier dependency caching covering the Flutter SDK, Dart packages (`~/.pub-cache` hashed against `client/pubspec.lock`), and Gradle build dependencies in `client/android/`.
-- **Artifact Generation:** Compiles an optimized release APK and publishes it to the rolling [nightly release tag](https://github.com/Jagadeeswaran27/splode.io/releases/tag/nightly).
+- **Backend CI (`.github/workflows/backend-ci.yml`):**
+  - Triggers on pushes and pull requests to `main` touching `backend/**` or `testdata/**`, or manually via `workflow_dispatch`.
+  - Runs `gofmt`, `go vet ./...`, and `go test -race -cover ./...` (including parity and concurrency tests).
+- **Client Build & Release (`.github/workflows/nightly.yml`):**
+  - Triggers on pushes to `main` touching `client/**` or `testdata/**`, or manually via `workflow_dispatch`.
+  - Runs `dart analyze`, `flutter test` (including parity tests), caches Flutter/Dart/Gradle dependencies, and publishes the signed release APK to the [nightly release tag](https://github.com/Jagadeeswaran27/splode.io/releases/tag/nightly).
+- Load testing (`backend/cmd/loadtest`) is intentionally kept manual to avoid flaky latency thresholds on shared CI runners.
 
 ---
 

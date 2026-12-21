@@ -1,0 +1,171 @@
+{
+  "description": "Shared golden parity scenarios executed by both the Go backend engine and the Dart client engine.",
+  "scenarios": [
+    {
+      "name": "simple_placement_and_turn_switch",
+      "rows": 3,
+      "cols": 3,
+      "players": ["p1", "p2"],
+      "initial_turn_count": 0,
+      "initial_player_index": 0,
+      "moves": [
+        { "player_id": "p1", "row": 0, "col": 0 }
+      ],
+      "expected_frame_count": 1,
+      "expected_final": {
+        "current_player_index": 1,
+        "turn_count": 1,
+        "is_game_over": false,
+        "winner": null,
+        "caused_explosion": false,
+        "cells": [
+          { "row": 0, "col": 0, "owner_id": "p1", "orb_count": 1 }
+        ]
+      }
+    },
+    {
+      "name": "corner_explosion",
+      "rows": 3,
+      "cols": 3,
+      "players": ["p1", "p2"],
+      "initial_turn_count": 2,
+      "initial_player_index": 0,
+      "initial_cells": [
+        { "row": 0, "col": 0, "owner_id": "p1", "orb_count": 1 },
+        { "row": 2, "col": 2, "owner_id": "p2", "orb_count": 1 }
+      ],
+      "moves": [
+        { "player_id": "p1", "row": 0, "col": 0 }
+      ],
+      "expected_frame_count": 3,
+      "expected_final": {
+        "current_player_index": 1,
+        "turn_count": 3,
+        "is_game_over": false,
+        "winner": null,
+        "caused_explosion": true,
+        "cells": [
+          { "row": 0, "col": 1, "owner_id": "p1", "orb_count": 1 },
+          { "row": 1, "col": 0, "owner_id": "p1", "orb_count": 1 },
+          { "row": 2, "col": 2, "owner_id": "p2", "orb_count": 1 }
+        ]
+      }
+    },
+    {
+      "name": "edge_explosion",
+      "rows": 3,
+      "cols": 3,
+      "players": ["p1", "p2"],
+      "initial_turn_count": 4,
+      "initial_player_index": 0,
+      "initial_cells": [
+        { "row": 0, "col": 1, "owner_id": "p1", "orb_count": 2 },
+        { "row": 2, "col": 2, "owner_id": "p2", "orb_count": 1 }
+      ],
+      "moves": [
+        { "player_id": "p1", "row": 0, "col": 1 }
+      ],
+      "expected_frame_count": 3,
+      "expected_final": {
+        "current_player_index": 1,
+        "turn_count": 5,
+        "is_game_over": false,
+        "winner": null,
+        "caused_explosion": true,
+        "cells": [
+          { "row": 0, "col": 0, "owner_id": "p1", "orb_count": 1 },
+          { "row": 0, "col": 2, "owner_id": "p1", "orb_count": 1 },
+          { "row": 1, "col": 1, "owner_id": "p1", "orb_count": 1 },
+          { "row": 2, "col": 2, "owner_id": "p2", "orb_count": 1 }
+        ]
+      }
+    },
+    {
+      "name": "interior_explosion_captures_opponent",
+      "rows": 3,
+      "cols": 3,
+      "players": ["p1", "p2"],
+      "initial_turn_count": 6,
+      "initial_player_index": 0,
+      "initial_cells": [
+        { "row": 1, "col": 1, "owner_id": "p1", "orb_count": 3 },
+        { "row": 0, "col": 1, "owner_id": "p2", "orb_count": 1 },
+        { "row": 2, "col": 2, "owner_id": "p2", "orb_count": 1 }
+      ],
+      "moves": [
+        { "player_id": "p1", "row": 1, "col": 1 }
+      ],
+      "expected_frame_count": 3,
+      "expected_final": {
+        "current_player_index": 1,
+        "turn_count": 7,
+        "is_game_over": false,
+        "winner": null,
+        "caused_explosion": true,
+        "cells": [
+          { "row": 0, "col": 1, "owner_id": "p1", "orb_count": 2 },
+          { "row": 1, "col": 0, "owner_id": "p1", "orb_count": 1 },
+          { "row": 1, "col": 2, "owner_id": "p1", "orb_count": 1 },
+          { "row": 2, "col": 1, "owner_id": "p1", "orb_count": 1 },
+          { "row": 2, "col": 2, "owner_id": "p2", "orb_count": 1 }
+        ]
+      }
+    },
+    {
+      "name": "multi_wave_post_win_cascade",
+      "rows": 3,
+      "cols": 3,
+      "players": ["p1", "p2"],
+      "initial_turn_count": 4,
+      "initial_player_index": 1,
+      "initial_cells": [
+        { "row": 0, "col": 0, "owner_id": "p1", "orb_count": 1 },
+        { "row": 0, "col": 1, "owner_id": "p2", "orb_count": 2 }
+      ],
+      "moves": [
+        { "player_id": "p2", "row": 0, "col": 1 }
+      ],
+      "expected_frame_count": 5,
+      "expected_final": {
+        "current_player_index": 1,
+        "turn_count": 5,
+        "is_game_over": true,
+        "winner": "p2",
+        "caused_explosion": true,
+        "cells": [
+          { "row": 0, "col": 1, "owner_id": "p2", "orb_count": 1 },
+          { "row": 0, "col": 2, "owner_id": "p2", "orb_count": 1 },
+          { "row": 1, "col": 0, "owner_id": "p2", "orb_count": 1 },
+          { "row": 1, "col": 1, "owner_id": "p2", "orb_count": 1 }
+        ]
+      }
+    },
+    {
+      "name": "saturated_2x2_stops_at_post_win_cap",
+      "rows": 2,
+      "cols": 2,
+      "players": ["p1", "p2"],
+      "initial_turn_count": 0,
+      "initial_player_index": 0,
+      "moves": [
+        { "player_id": "p1", "row": 0, "col": 0 },
+        { "player_id": "p2", "row": 1, "col": 1 },
+        { "player_id": "p1", "row": 0, "col": 1 },
+        { "player_id": "p2", "row": 1, "col": 1 }
+      ],
+      "expected_frame_count": 29,
+      "expected_final": {
+        "current_player_index": 1,
+        "turn_count": 4,
+        "is_game_over": true,
+        "winner": "p2",
+        "caused_explosion": true,
+        "cells": [
+          { "row": 0, "col": 0, "owner_id": "p2", "orb_count": 2 },
+          { "row": 1, "col": 0, "owner_id": "p2", "orb_count": 1 },
+          { "row": 1, "col": 1, "owner_id": "p2", "orb_count": 1 }
+        ]
+      }
+    }
+  ]
+}

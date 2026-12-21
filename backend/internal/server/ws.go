@@ -372,7 +372,11 @@ func (s *Server) registerWSClient(client *wsConn) {
 	s.wsMu.Unlock()
 
 	if exists {
-		_ = old.conn.Close(websocket.StatusNormalClosure, "replaced by new session")
+		// Close asynchronously so a half-open stale socket can never stall the
+		// replacement connection's initial match.state resync.
+		go func() {
+			_ = old.conn.Close(websocket.StatusNormalClosure, "replaced by new session")
+		}()
 	}
 }
 
