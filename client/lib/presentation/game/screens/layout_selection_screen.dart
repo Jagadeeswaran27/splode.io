@@ -35,16 +35,16 @@ class LayoutSelectionScreen extends ConsumerStatefulWidget {
 }
 
 class _LayoutSelectionScreenState extends ConsumerState<LayoutSelectionScreen> {
-  bool _isNavigating = false;
+  static const _navDebounce = Duration(milliseconds: 500);
+  DateTime? _lastPushAt;
 
-  Future<void> _pushOnce(String route) async {
-    if (_isNavigating) return;
-    _isNavigating = true;
-    try {
-      await context.push(route);
-    } finally {
-      _isNavigating = false;
+  void _pushOnce(String route) {
+    final now = DateTime.now();
+    if (_lastPushAt != null && now.difference(_lastPushAt!) < _navDebounce) {
+      return;
     }
+    _lastPushAt = now;
+    context.push(route);
   }
 
   @override

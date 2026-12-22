@@ -16,10 +16,9 @@ import 'package:client/presentation/core/widgets/responsive_content_container.da
 import 'package:client/presentation/core/widgets/splode_app_bar.dart';
 import 'package:client/presentation/online/models/online_queue_options.dart';
 import 'package:client/presentation/online/providers/online_match_provider.dart';
-import 'package:client/presentation/online/widgets/online_match_found_view.dart';
+import 'package:client/presentation/online/widgets/online_match_arena_card.dart';
 import 'package:client/presentation/online/widgets/online_match_options_card.dart';
 import 'package:client/presentation/online/widgets/online_rating_hero.dart';
-import 'package:client/presentation/online/widgets/online_searching_view.dart';
 
 /// Clean, focused online matchmaking screen wired to the Go WebSocket server.
 class OnlineMatchmakingScreen extends ConsumerStatefulWidget {
@@ -72,10 +71,8 @@ class _OnlineMatchmakingScreenState
     _stopTimer();
     _revealTimer?.cancel();
     ref.read(audioProvider).playMatchFoundSfx();
-    setState(() {
-      _showMatchFound = true;
-      _switchEpoch++;
-    });
+    // Keep _switchEpoch unchanged so OnlineMatchArenaCard morphs in-place.
+    setState(() => _showMatchFound = true);
     _revealTimer = Timer(_matchFoundRevealDuration, () async {
       if (!mounted) return;
       final currentPhase = ref.read(onlineMatchProvider).phase;
@@ -87,7 +84,7 @@ class _OnlineMatchmakingScreenState
           _showMatchFound = false;
           _switchEpoch++;
         });
-        ref.read(audioProvider).resumeMenuMusic();
+        ref.read(audioProvider).playMenuMusic();
       }
     });
   }
@@ -131,11 +128,16 @@ class _OnlineMatchmakingScreenState
     ref.listen<OnlineMatchState>(onlineMatchProvider, (prev, next) {
       final wasSearching = prev != null && _isSearchingPhase(prev.phase);
       final nowSearching = _isSearchingPhase(next.phase);
-      if (wasSearching != nowSearching) {
+      final enteringMatchFromSearch =
+          wasSearching && next.phase == OnlineMatchPhase.playing;
+      if (wasSearching != nowSearching && !enteringMatchFromSearch) {
         _switchEpoch++;
-        if (nowSearching && _searchTimer == null) {
+      }
+      if (wasSearching != nowSearching && nowSearching) {
+        if (_searchTimer == null) {
           _startTimer();
         }
+        ref.read(audioProvider).playSearchMusic();
       }
       if (next.errorMessage != null && next.errorMessage != prev?.errorMessage) {
         SplodeSnackbar.show(
@@ -161,6 +163,7 @@ class _OnlineMatchmakingScreenState
           (prev?.phase == OnlineMatchPhase.queued ||
               prev?.phase == OnlineMatchPhase.connecting)) {
         _stopTimer();
+        ref.read(audioProvider).playMenuMusic();
       }
     });
 
@@ -174,6 +177,7 @@ class _OnlineMatchmakingScreenState
           _revealTimer?.cancel();
           if (isSearching) {
             _stopTimer();
+            ref.read(audioProvider).playMenuMusic();
             ref.read(onlineMatchProvider.notifier).cancelQueue();
           }
         }
@@ -200,27 +204,35 @@ class _OnlineMatchmakingScreenState
                   child: ResponsiveContentContainer(
                     maxWidth: SplodeBreakpoints.maxMenuWidth,
                     child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 260),
-                      child: showReveal
-                          ? OnlineMatchFoundView(
-                              key: ValueKey('found_$_switchEpoch'),
+                      duration: const Duration(milliseconds: 360),
+                      switchInCurve: Curves.easeOutCubic,
+                      switchOutCurve: Curves.easeInCubic,
+                      transitionBuilder: (child, animation) => FadeTransition(
+                        opacity: animation,
+                        child: ScaleTransition(
+                          scale: Tween<double>(begin: 0.94, end: 1.0).animate(
+                            animation,
+                          ),
+                          child: child,
+                        ),
+                      ),
+                      child: (isSearching || showReveal)
+                          ? OnlineMatchArenaCard(
+                              key: ValueKey('arena_$_switchEpoch'),
+                              isMatched: showReveal,
+                              username: username,
+                              blastPoints: blastPoints,
+                              mode: _selectedMode,
+                              grid: _selectedGrid,
+                              timeControl: _selectedTime,
+                              elapsedSeconds: _elapsedSeconds,
+                              onCancel: _cancelSearch,
                               snapshot: snapshot,
                               myUserId: matchState.myUserId,
                               revealDuration: _matchFoundRevealDuration,
                             )
-                          : isSearching
-                              ? OnlineSearchingView(
-                                  key: ValueKey('searching_$_switchEpoch'),
-                                  username: username,
-                                  blastPoints: blastPoints,
-                                  mode: _selectedMode,
-                                  grid: _selectedGrid,
-                                  timeControl: _selectedTime,
-                                  elapsedSeconds: _elapsedSeconds,
-                                  onCancel: _cancelSearch,
-                                )
-                              : Column(
-                                  key: ValueKey('setup_$_switchEpoch'),
+                          : Column(
+                              key: ValueKey('setup_$_switchEpoch'),
                               mainAxisSize: MainAxisSize.min,
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [

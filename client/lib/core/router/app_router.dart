@@ -17,6 +17,7 @@ import 'package:client/presentation/game/screens/tutorial_list_screen.dart';
 import 'package:client/presentation/game/screens/tutorial_screen.dart';
 import 'package:client/presentation/online/screens/online_match_screen.dart';
 import 'package:client/presentation/online/screens/online_matchmaking_screen.dart';
+import 'package:client/presentation/online/screens/online_mode_hub_screen.dart';
 
 /// Provider for the application's GoRouter instance.
 /// It uses a refreshListenable to handle auth redirects dynamically.
@@ -93,8 +94,13 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/online',
         name: 'online',
-        builder: (context, state) => const OnlineMatchmakingScreen(),
+        builder: (context, state) => const OnlineModeHubScreen(),
         routes: [
+          GoRoute(
+            path: '1v1',
+            name: 'online_1v1',
+            builder: (context, state) => const OnlineMatchmakingScreen(),
+          ),
           GoRoute(
             path: 'match',
             name: 'online_match',

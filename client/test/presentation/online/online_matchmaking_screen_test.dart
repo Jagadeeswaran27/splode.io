@@ -152,7 +152,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
       fake?.cancelQueue();
       await tester.pump(const Duration(milliseconds: 50));
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 420));
 
       expect(find.text('Play'), findsOneWidget);
       expect(tester.takeException(), isNull);

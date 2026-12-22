@@ -4,7 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:client/domain/models/cell.dart';
 import 'package:client/domain/models/game_state.dart';
 import 'package:client/presentation/online/models/online_match_models.dart';
-import 'package:client/presentation/online/widgets/online_match_found_view.dart';
+import 'package:client/presentation/online/models/online_queue_options.dart';
+import 'package:client/presentation/online/widgets/online_match_arena_card.dart';
 
 OnlineMatchSnapshot _sampleSnapshot() => OnlineMatchSnapshot(
   matchId: 'm-1',
@@ -42,41 +43,82 @@ OnlineMatchSnapshot _sampleSnapshot() => OnlineMatchSnapshot(
 );
 
 void main() {
-  testWidgets('OnlineMatchFoundView shows YOU vs OPPONENT and MOVES FIRST', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          backgroundColor: const Color(0xFF111111),
-          body: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(22),
-              child: OnlineMatchFoundView(
-                snapshot: _sampleSnapshot(),
-                myUserId: 'u-1',
+  testWidgets(
+    'OnlineMatchArenaCard morphs in-place from Searching to Match Found',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            backgroundColor: const Color(0xFF111111),
+            body: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(22),
+                child: OnlineMatchArenaCard(
+                  isMatched: false,
+                  username: 'Arun',
+                  blastPoints: 1240,
+                  mode: OnlineMode.ranked,
+                  grid: OnlineGridOption.small,
+                  timeControl: OnlineTimeControl.rapid,
+                  elapsedSeconds: 4,
+                  onCancel: () {},
+                ),
               ),
             ),
           ),
         ),
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 700));
+      );
+      await tester.pump(const Duration(milliseconds: 200));
 
-    expect(find.text('MATCH FOUND'), findsOneWidget);
-    expect(find.text('YOU'), findsOneWidget);
-    expect(find.text('OPPONENT'), findsOneWidget);
-    expect(find.text('Arun'), findsOneWidget);
-    expect(find.text('1240 BP'), findsOneWidget);
-    expect(find.text('Maya'), findsOneWidget);
-    expect(find.text('1280 BP'), findsOneWidget);
-    expect(find.text('MOVES FIRST'), findsOneWidget);
-    expect(find.text('RANKED · 6×4 · 30s'), findsOneWidget);
-    expect(find.text('Starting in 5s…'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+      expect(find.text('FINDING MATCH'), findsOneWidget);
+      expect(find.text('Searching…'), findsOneWidget);
+      expect(find.text('0:04'), findsOneWidget);
+      expect(find.text('Cancel'), findsOneWidget);
 
-  testWidgets('OnlineMatchFoundView renders cleanly on narrow mobile (320px)', (
+      // Flip the SAME mounted card to matched state.
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            backgroundColor: const Color(0xFF111111),
+            body: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(22),
+                child: OnlineMatchArenaCard(
+                  isMatched: true,
+                  username: 'Arun',
+                  blastPoints: 1240,
+                  mode: OnlineMode.ranked,
+                  grid: OnlineGridOption.small,
+                  timeControl: OnlineTimeControl.rapid,
+                  elapsedSeconds: 4,
+                  onCancel: () {},
+                  snapshot: _sampleSnapshot(),
+                  myUserId: 'u-1',
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 1050));
+
+      expect(find.text('MATCH FOUND'), findsOneWidget);
+      expect(find.text('YOU'), findsOneWidget);
+      expect(find.text('OPPONENT'), findsOneWidget);
+      expect(find.text('Arun'), findsOneWidget);
+      expect(find.text('1240 BP'), findsOneWidget);
+      expect(find.text('Maya'), findsOneWidget);
+      expect(find.text('1280 BP'), findsOneWidget);
+      expect(find.text('MOVES FIRST'), findsOneWidget);
+      expect(find.text('RANKED · 6×4 · 30s'), findsOneWidget);
+      expect(find.text('4'), findsOneWidget);
+      expect(find.text('ENTERING ARENA'), findsOneWidget);
+      expect(find.text('Cancel'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('OnlineMatchArenaCard renders cleanly on narrow mobile (320px)', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(320, 568);
@@ -91,7 +133,15 @@ void main() {
           body: Center(
             child: Padding(
               padding: const EdgeInsets.all(22),
-              child: OnlineMatchFoundView(
+              child: OnlineMatchArenaCard(
+                isMatched: true,
+                username: 'Arun',
+                blastPoints: 1240,
+                mode: OnlineMode.ranked,
+                grid: OnlineGridOption.small,
+                timeControl: OnlineTimeControl.rapid,
+                elapsedSeconds: 4,
+                onCancel: () {},
                 snapshot: _sampleSnapshot(),
                 myUserId: 'u-1',
               ),
@@ -100,7 +150,7 @@ void main() {
         ),
       ),
     );
-    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pump(const Duration(milliseconds: 1050));
 
     expect(tester.takeException(), isNull);
   });
