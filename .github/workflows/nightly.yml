@@ -44,11 +44,13 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+          BACKEND_URL: ${{ secrets.BACKEND_URL }}
         run: |
           cat <<EOF > .env
           SUPABASE_URL=${SUPABASE_URL}
           SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY}
           GOOGLE_WEB_CLIENT_ID=${GOOGLE_WEB_CLIENT_ID}
+          BACKEND_URL=${BACKEND_URL}
           EOF
 
       - name: Install Dependencies
@@ -92,6 +94,7 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+          BACKEND_URL: ${{ vars.BACKEND_URL }}
         run: |
           # 1. Decode Keystore
           mkdir -p client/android/app
@@ -110,6 +113,7 @@ jobs:
           SUPABASE_URL=${SUPABASE_URL}
           SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY}
           GOOGLE_WEB_CLIENT_ID=${GOOGLE_WEB_CLIENT_ID}
+          BACKEND_URL=${BACKEND_URL}
           EOF
 
       - name: Install Dependencies
