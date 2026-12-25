@@ -301,6 +301,7 @@ class TutorialState {
 
 class TutorialNotifier extends StateNotifier<TutorialState> {
   final Ref _ref;
+  int _sessionToken = 0;
 
   TutorialNotifier(this._ref)
       : super(const TutorialState(
@@ -310,7 +311,12 @@ class TutorialNotifier extends StateNotifier<TutorialState> {
           isTutorialComplete: false,
         ));
 
+  void cancelPendingMove() {
+    _sessionToken++;
+  }
+
   void loadModule(dynamic moduleOrId) {
+    _sessionToken++;
     final module = moduleOrId is TutorialModule
         ? moduleOrId
         : TutorialModule.fromId(moduleOrId as String?);
@@ -605,14 +611,24 @@ class TutorialNotifier extends StateNotifier<TutorialState> {
   }
 
   Future<void> _simulateOpponentTurn() async {
+    final token = _sessionToken;
     final stepIdx = state.stepIndex;
     final steps = getStepsForModule(state.moduleId);
-    
+
+    bool isBotTurnActive() {
+      if (!mounted || token != _sessionToken || state.stepIndex != stepIdx) {
+        return false;
+      }
+      final current = _ref.read(gameStateProvider);
+      return !current.isGameOver && current.currentPlayer == 'p2';
+    }
+
     if (state.moduleId == 'chain_reactions') {
       if (stepIdx > 0 && stepIdx < 4) {
         setProcessing(true);
         try {
           await Future.delayed(const Duration(milliseconds: 1000));
+          if (!isBotTurnActive()) return;
           if (stepIdx == 1) {
             await _ref.read(gameStateProvider.notifier).processMove(6, 1);
           } else if (stepIdx == 2) {
@@ -621,19 +637,24 @@ class TutorialNotifier extends StateNotifier<TutorialState> {
             await _ref.read(gameStateProvider.notifier).processMove(0, 5); // Safe spot that gets destroyed at the very end
           }
         } finally {
-          setProcessing(false);
+          if (mounted && token == _sessionToken && state.stepIndex == stepIdx) {
+            setProcessing(false);
+          }
         }
       } else if (stepIdx > 4 && stepIdx < 7) {
         setProcessing(true);
         try {
           await Future.delayed(const Duration(milliseconds: 1000));
+          if (!isBotTurnActive()) return;
           if (stepIdx == 5) {
             await _ref.read(gameStateProvider.notifier).processMove(4, 2);
           } else if (stepIdx == 6) {
             await _ref.read(gameStateProvider.notifier).processMove(3, 2);
           }
         } finally {
-          setProcessing(false);
+          if (mounted && token == _sessionToken && state.stepIndex == stepIdx) {
+            setProcessing(false);
+          }
         }
       }
       return;
@@ -646,6 +667,7 @@ class TutorialNotifier extends StateNotifier<TutorialState> {
         setProcessing(true);
         try {
           await Future.delayed(const Duration(milliseconds: 1000));
+          if (!isBotTurnActive()) return;
           if (stepIdx == 1) {
             await _ref.read(gameStateProvider.notifier).processMove(1, 2);
           } else if (stepIdx == 2) {
@@ -656,7 +678,9 @@ class TutorialNotifier extends StateNotifier<TutorialState> {
             await _ref.read(gameStateProvider.notifier).processMove(2, 3);
           }
         } finally {
-          setProcessing(false);
+          if (mounted && token == _sessionToken && state.stepIndex == stepIdx) {
+            setProcessing(false);
+          }
         }
       }
       return;
@@ -667,7 +691,8 @@ class TutorialNotifier extends StateNotifier<TutorialState> {
         setProcessing(true);
         try {
           await Future.delayed(const Duration(milliseconds: 1000));
-          
+          if (!isBotTurnActive()) return;
+
           if (stepIdx == 1) {
             await _ref.read(gameStateProvider.notifier).processMove(3, 5);
           } else if (stepIdx == 2) {
@@ -682,7 +707,9 @@ class TutorialNotifier extends StateNotifier<TutorialState> {
             await _ref.read(gameStateProvider.notifier).processMove(6, 4);
           }
         } finally {
-          setProcessing(false);
+          if (mounted && token == _sessionToken && state.stepIndex == stepIdx) {
+            setProcessing(false);
+          }
         }
       }
       return;
@@ -693,18 +720,19 @@ class TutorialNotifier extends StateNotifier<TutorialState> {
       setProcessing(true);
       try {
         await Future.delayed(const Duration(milliseconds: 350));
-        
+        if (!isBotTurnActive()) return;
+
         final gameState = _ref.read(gameStateProvider);
         final random = math.Random();
         int row = -1;
         int col = -1;
         int attempts = 0;
-        
+
         while (attempts < 50) {
           final r = 6 + random.nextInt(3); // Rows 6, 7, 8
           final c = random.nextInt(6);     // Cols 0 to 5
           final cell = gameState.board[r][c];
-          
+
           if ((cell.ownerId == null || cell.ownerId == 'p2') && cell.orbCount < 2) {
             row = r;
             col = c;
@@ -712,7 +740,7 @@ class TutorialNotifier extends StateNotifier<TutorialState> {
           }
           attempts++;
         }
-        
+
         if (row == -1 || col == -1) {
           row = 8;
           col = 5;
@@ -720,7 +748,9 @@ class TutorialNotifier extends StateNotifier<TutorialState> {
 
         await _ref.read(gameStateProvider.notifier).processMove(row, col);
       } finally {
-        setProcessing(false);
+        if (mounted && token == _sessionToken && state.stepIndex == stepIdx) {
+          setProcessing(false);
+        }
       }
     }
   }
@@ -733,6 +763,7 @@ class TutorialNotifier extends StateNotifier<TutorialState> {
   }
 
   void reset() {
+    _sessionToken++;
     state = const TutorialState(
       module: TutorialModule.basics,
       stepIndex: 0,

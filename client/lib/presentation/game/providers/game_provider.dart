@@ -54,8 +54,11 @@ class GameStateNotifier extends StateNotifier<GameState> {
     : super(GameEngine.createInitialState(9, 6, ['p1', 'p2']));
 
   bool _isProcessing = false;
+  int _sessionToken = 0;
 
   void initialize(MatchConfig config) {
+    _sessionToken++;
+    _isProcessing = false;
     ref.read(bpChangeProvider.notifier).state = null;
     final initialState = GameEngine.createInitialState(
       config.rows,
@@ -65,11 +68,15 @@ class GameStateNotifier extends StateNotifier<GameState> {
     state = initialState;
     ref.read(gameHistoryProvider.notifier).state = [initialState];
     ref.read(viewIndexProvider.notifier).state = 0;
-    _saveState();
+    if (!config.isTutorial) {
+      _saveState();
+    }
     _checkAiTurn();
   }
 
   void restoreState(GameState savedState) {
+    _sessionToken++;
+    _isProcessing = false;
     ref.read(bpChangeProvider.notifier).state = null;
     state = savedState;
     ref.read(gameHistoryProvider.notifier).state = [savedState];
@@ -105,6 +112,7 @@ class GameStateNotifier extends StateNotifier<GameState> {
 
   Future<void> _saveState() async {
     final config = ref.read(matchConfigProvider);
+    if (config.isTutorial) return;
     await ref.read(gamePersistenceServiceProvider).saveGame(state, config);
   }
 
@@ -134,9 +142,11 @@ class GameStateNotifier extends StateNotifier<GameState> {
     final valid = GameEngine.isValidMove(state, row, col, state.currentPlayer);
     if (!valid) return false;
 
+    final session = _sessionToken;
     _isProcessing = true;
     final steps = GameEngine.processMove(state, row, col, state.currentPlayer);
     for (int i = 0; i < steps.length; i++) {
+      if (!mounted || session != _sessionToken) return false;
       state = steps[i];
 
       if (i == 0) {
@@ -151,6 +161,7 @@ class GameStateNotifier extends StateNotifier<GameState> {
         // Brief pause so the player sees the result before the next explosion
         await Future.delayed(const Duration(milliseconds: 100));
       }
+      if (!mounted || session != _sessionToken) return false;
       _saveState();
     }
     _isProcessing = false;
@@ -207,10 +218,12 @@ class GameStateNotifier extends StateNotifier<GameState> {
     if (_isProcessing || state.isGameOver) return;
 
     final config = ref.read(matchConfigProvider);
+    if (config.isTutorial) return;
     final currentPlayerConfig = config.players[state.currentPlayerIndex];
 
     if (!currentPlayerConfig.isAi) return;
 
+    final session = _sessionToken;
     _isProcessing = true;
 
     // Simulate thinking time and let UI settle
@@ -246,6 +259,7 @@ class GameStateNotifier extends StateNotifier<GameState> {
 
     await minimumThinkingTime; // Ensure we waited at least 600ms
 
+    if (!mounted || session != _sessionToken || state.isGameOver) return;
     _isProcessing = false;
     processMove(result.row, result.col);
   }
