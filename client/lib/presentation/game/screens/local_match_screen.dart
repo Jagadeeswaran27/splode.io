@@ -763,17 +763,31 @@ class _PlaybackControls extends ConsumerWidget {
                     : null,
               ),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Text(
-                  lastMove != null
-                      ? 'T${lastMove.turnNumber}: ${lastMove.toAlgebraic()}'
-                      : 'Start',
-                  style: GoogleFonts.outfit(
-                    color: isLatest ? Colors.white : const Color(0xFFD4A44C),
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                    letterSpacing: 1,
-                  ),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      lastMove != null
+                          ? 'Move ${lastMove.turnNumber} · ${lastMove.toGridLabel()}'
+                          : 'Start',
+                      style: GoogleFonts.outfit(
+                        color:
+                            isLatest ? Colors.white : const Color(0xFFD4A44C),
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14.5,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                    if (lastMove != null && lastMove.causedExplosion) ...[
+                      const SizedBox(width: 4),
+                      const Icon(
+                        Icons.bolt_rounded,
+                        size: 15,
+                        color: Color(0xFFFFDF7D),
+                      ),
+                    ],
+                  ],
                 ),
               ),
               IconButton(

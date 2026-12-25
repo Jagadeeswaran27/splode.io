@@ -1,0 +1,204 @@
+import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:client/presentation/online/models/online_history_models.dart';
+
+/// Refined Minimal Compact match row: two crisp typographic lines, subtle
+/// tapered accent bar, opponent orb dot, tabular BP delta, and hairline chevron.
+class OnlineHistoryCard extends StatelessWidget {
+  final OnlineHistoryMatch match;
+  final String? currentUserId;
+  final VoidCallback onTap;
+
+  const OnlineHistoryCard({
+    super.key,
+    required this.match,
+    required this.currentUserId,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final result = match.resultFor(currentUserId);
+    final isWin = result == 'win';
+    final isDraw = result == 'draw';
+
+    final accent = isWin
+        ? const Color(0xFFD4A44C)
+        : (isDraw ? Colors.white54 : const Color(0xFFEF5A6F));
+    final outcomeLabel = isWin ? 'Victory' : (isDraw ? 'Draw' : 'Defeat');
+
+    final mine = match.playerFor(currentUserId);
+    final opponent = match.opponentOf(currentUserId);
+    final opponentName = opponent?.username ?? 'Opponent';
+    final opponentColor = opponent?.color ?? const Color(0xFFF5F0E8);
+
+    final delta = mine?.ratingDelta ?? 0;
+    final bpText = match.isRanked
+        ? '${delta >= 0 ? '+' : ''}$delta BP'
+        : 'UNRATED';
+    final bpColor = !match.isRanked
+        ? Colors.white38
+        : (delta > 0
+              ? const Color(0xFFFFDF7D)
+              : (delta < 0 ? const Color(0xFFEF5A6F) : Colors.white60));
+
+    final moveLabel = match.turnCount == 1
+        ? '1 move'
+        : '${match.turnCount} moves';
+    final dateLabel = DateFormat(
+      'MMM d, h:mm a',
+    ).format(match.completedAt.toLocal());
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      splashColor: accent.withValues(alpha: 0.10),
+      highlightColor: accent.withValues(alpha: 0.05),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 14),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Subtle tapered accent bar
+              Container(
+                width: 3,
+                margin: const EdgeInsets.symmetric(vertical: 2),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(999),
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      accent.withValues(alpha: 0.35),
+                      accent,
+                      accent.withValues(alpha: 0.35),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Line 1: orb dot + vs Opponent | BP delta + subtle chevron
+                    Row(
+                      children: [
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: opponentColor,
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: opponentColor.withValues(alpha: 0.45),
+                                blurRadius: 5,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'vs $opponentName',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.outfit(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                              letterSpacing: 0.1,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          bpText,
+                          style: GoogleFonts.outfit(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            color: bpColor,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          size: 16,
+                          color: Colors.white24,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 5),
+                    // Line 2: colored outcome · reason · moves · mode | date
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    outcomeLabel,
+                                    style: GoogleFonts.inter(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: accent.withValues(alpha: 0.92),
+                                    ),
+                                  ),
+                                  Text(
+                                    ' · ${match.endReasonLabel} · $moveLabel · ',
+                                    style: GoogleFonts.inter(
+                                      fontSize: 11.5,
+                                      color: Colors.white.withValues(
+                                        alpha: 0.48,
+                                      ),
+                                    ),
+                                  ),
+                                  Text(
+                                    match.isRanked ? 'RANKED' : 'CASUAL',
+                                    style: GoogleFonts.inter(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      color: match.isRanked
+                                          ? const Color(
+                                              0xFFD4A44C,
+                                            ).withValues(alpha: 0.78)
+                                          : Colors.white38,
+                                      letterSpacing: 0.7,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          dateLabel,
+                          style: GoogleFonts.inter(
+                            fontSize: 11,
+                            color: Colors.white38,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

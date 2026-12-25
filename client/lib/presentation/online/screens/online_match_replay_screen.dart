@@ -1,0 +1,195 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:client/domain/models/game_state.dart';
+import 'package:client/presentation/auth/providers/auth_provider.dart';
+import 'package:client/presentation/core/widgets/constellation_background.dart';
+import 'package:client/presentation/core/widgets/match_replay_sheet.dart';
+import 'package:client/presentation/core/widgets/splode_app_bar.dart';
+import 'package:client/presentation/game/widgets/game_board_widget.dart';
+import 'package:client/presentation/online/models/online_history_models.dart';
+import 'package:client/presentation/online/providers/online_history_provider.dart';
+import 'package:client/presentation/online/widgets/online_replay_bar.dart';
+import 'package:client/presentation/online/widgets/online_replay_summary_header.dart';
+
+/// Read-only replay screen for a completed online multiplayer match fetched
+/// from Supabase and reconstructed deterministically with [GameEngine].
+class OnlineMatchReplayScreen extends ConsumerStatefulWidget {
+  final OnlineHistoryMatch? match;
+
+  const OnlineMatchReplayScreen({super.key, required this.match});
+
+  @override
+  ConsumerState<OnlineMatchReplayScreen> createState() =>
+      _OnlineMatchReplayScreenState();
+}
+
+class _OnlineMatchReplayScreenState
+    extends ConsumerState<OnlineMatchReplayScreen> {
+  int? _viewIndex;
+
+  void _selectIndex(int index, int length) {
+    if (length <= 0) return;
+    setState(() => _viewIndex = index.clamp(0, length - 1));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final match = widget.match;
+    if (match == null) {
+      return Scaffold(
+        backgroundColor: const Color(0xFF111111),
+        appBar: const SplodeAppBar(title: 'MATCH REPLAY'),
+        body: Center(
+          child: Text(
+            'Match data unavailable.',
+            style: GoogleFonts.inter(color: Colors.white60),
+          ),
+        ),
+      );
+    }
+
+    final replayAsync = ref.watch(onlineMatchReplayProvider(match));
+    final currentUserId = ref.watch(currentUserProvider)?.id;
+    final matchConfig = match.toMatchConfig();
+
+    return Scaffold(
+      backgroundColor: const Color(0xFF111111),
+      appBar: SplodeAppBar(
+        title: match.isRanked ? 'RANKED REPLAY' : 'CASUAL REPLAY',
+        actions: [
+          if (replayAsync.value != null)
+            IconButton(
+              tooltip: 'Move list',
+              icon: const Icon(Icons.history_rounded, color: Colors.white),
+              onPressed: () {
+                final history = replayAsync.value!;
+                final effectiveIndex = (_viewIndex ?? (history.length - 1))
+                    .clamp(0, history.length - 1);
+                showModalBottomSheet(
+                  context: context,
+                  backgroundColor: Colors.transparent,
+                  builder: (_) => MatchReplaySheet(
+                    history: history,
+                    viewIndex: effectiveIndex,
+                    matchConfig: matchConfig,
+                    onSelectIndex: (idx) => _selectIndex(idx, history.length),
+                  ),
+                );
+              },
+            ),
+        ],
+      ),
+      body: Stack(
+        children: [
+          const ConstellationBackground(),
+          SafeArea(
+            top: false,
+            child: replayAsync.when(
+              loading: () => const Center(
+                child: CircularProgressIndicator(color: Color(0xFFD4A44C)),
+              ),
+              error: (_, _) => Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.error_outline_rounded,
+                        size: 48,
+                        color: Colors.white.withValues(alpha: 0.25),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Failed to load replay moves.',
+                        style: GoogleFonts.inter(color: Colors.white70),
+                      ),
+                      const SizedBox(height: 12),
+                      TextButton(
+                        onPressed: () =>
+                            ref.invalidate(onlineMatchReplayProvider(match)),
+                        child: Text(
+                          'RETRY',
+                          style: GoogleFonts.outfit(
+                            color: const Color(0xFFD4A44C),
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.4,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              data: (history) => _buildReplayBody(
+                match: match,
+                history: history,
+                currentUserId: currentUserId,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildReplayBody({
+    required OnlineHistoryMatch match,
+    required List<GameState> history,
+    required String? currentUserId,
+  }) {
+    final safeIndex = (_viewIndex ?? (history.length - 1)).clamp(
+      0,
+      history.length - 1,
+    );
+    final viewedState = history[safeIndex];
+    final isAtEnd = safeIndex == history.length - 1;
+    final hasMoves = history.length > 1;
+
+    return Column(
+      children: [
+        OnlineReplaySummaryHeader(match: match, currentUserId: currentUserId),
+        if (!hasMoves)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+            child: Text(
+              'No moves were recorded for this match.',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.inter(fontSize: 12, color: Colors.white54),
+            ),
+          ),
+        Expanded(
+          child: GameBoardWidget(
+            gameState: viewedState,
+            matchConfig: match.toMatchConfig(),
+            onCellTapped: (_, _) {},
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+            isAtEnd ? 'FINAL POSITION' : 'VIEWING REPLAY',
+            style: GoogleFonts.outfit(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 2.4,
+              color: isAtEnd ? Colors.white38 : const Color(0xFFD4A44C),
+            ),
+          ),
+        ),
+        OnlineReplayBar(
+          viewedState: viewedState,
+          viewIndex: safeIndex,
+          totalEntries: history.length,
+          isLive: isAtEnd,
+          onStart: () => _selectIndex(0, history.length),
+          onBack: () => _selectIndex(safeIndex - 1, history.length),
+          onForward: () => _selectIndex(safeIndex + 1, history.length),
+          onLive: () => _selectIndex(history.length - 1, history.length),
+        ),
+      ],
+    );
+  }
+}

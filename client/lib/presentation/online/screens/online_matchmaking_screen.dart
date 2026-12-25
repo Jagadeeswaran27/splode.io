@@ -186,7 +186,7 @@ class _OnlineMatchmakingScreenState
         extendBodyBehindAppBar: true,
         backgroundColor: const Color(0xFF111111),
         appBar: SplodeAppBar(
-          title: 'PLAY ONLINE',
+          title: 'DUEL',
           showLeading: !isSearching && !showReveal,
         ),
         body: Stack(

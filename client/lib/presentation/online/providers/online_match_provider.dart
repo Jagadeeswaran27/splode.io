@@ -26,6 +26,8 @@ class OnlineMatchState {
   final int opponentDisconnectDeadlineMs;
   final bool isReconnecting;
   final bool isAnimating;
+  final List<GameState> history;
+  final int? viewIndex;
   final String? errorMessage;
 
   const OnlineMatchState({
@@ -40,6 +42,8 @@ class OnlineMatchState {
     this.opponentDisconnectDeadlineMs = 0,
     this.isReconnecting = false,
     this.isAnimating = false,
+    this.history = const [],
+    this.viewIndex,
     this.errorMessage,
   });
 
@@ -55,6 +59,8 @@ class OnlineMatchState {
     int? opponentDisconnectDeadlineMs,
     bool? isReconnecting,
     bool? isAnimating,
+    List<GameState>? history,
+    int? Function()? viewIndex,
     String? Function()? errorMessage,
   }) {
     return OnlineMatchState(
@@ -71,14 +77,32 @@ class OnlineMatchState {
           opponentDisconnectDeadlineMs ?? this.opponentDisconnectDeadlineMs,
       isReconnecting: isReconnecting ?? this.isReconnecting,
       isAnimating: isAnimating ?? this.isAnimating,
+      history: history ?? this.history,
+      viewIndex: viewIndex != null ? viewIndex() : this.viewIndex,
       errorMessage: errorMessage != null ? errorMessage() : this.errorMessage,
     );
+  }
+
+  bool get isViewingHistory =>
+      viewIndex != null && history.isNotEmpty && viewIndex! < history.length;
+
+  int get effectiveViewIndex =>
+      isViewingHistory ? viewIndex! : (history.isEmpty ? 0 : history.length - 1);
+
+  GameState? get effectiveBoardState {
+    if (isViewingHistory) {
+      return history[viewIndex!.clamp(0, history.length - 1)];
+    }
+    return displayState ?? snapshot?.state;
   }
 
   bool get isMyTurn {
     final s = snapshot;
     final myId = myUserId;
-    if (s == null || myId == null || phase != OnlineMatchPhase.playing) {
+    if (s == null ||
+        myId == null ||
+        phase != OnlineMatchPhase.playing ||
+        isViewingHistory) {
       return false;
     }
     return s.state.currentPlayer == myId;
@@ -224,6 +248,8 @@ class OnlineMatchNotifier extends StateNotifier<OnlineMatchState> {
         opponentDisconnected: false,
         opponentDisconnectDeadlineMs: 0,
         isReconnecting: false,
+        history: [snap.state],
+        viewIndex: () => null,
         errorMessage: () => null,
       );
 
@@ -317,6 +343,39 @@ class OnlineMatchNotifier extends StateNotifier<OnlineMatchState> {
     }
   }
 
+  void setViewIndex(int? index) {
+    if (index == null || state.history.isEmpty) {
+      state = state.copyWith(viewIndex: () => null);
+      return;
+    }
+    final clamped = index.clamp(0, state.history.length - 1);
+    if (clamped >= state.history.length - 1) {
+      state = state.copyWith(viewIndex: () => null);
+    } else {
+      state = state.copyWith(viewIndex: () => clamped);
+    }
+  }
+
+  void jumpToStart() => setViewIndex(0);
+
+  void stepBackward() {
+    if (state.history.isEmpty) return;
+    final current = state.effectiveViewIndex;
+    if (current > 0) setViewIndex(current - 1);
+  }
+
+  void stepForward() {
+    if (state.history.isEmpty) return;
+    final current = state.effectiveViewIndex;
+    if (current < state.history.length - 1) {
+      setViewIndex(current + 1);
+    } else {
+      jumpToLive();
+    }
+  }
+
+  void jumpToLive() => setViewIndex(null);
+
   void leaveMatch() {
     _cancelReconnect();
     _frameQueue.clear();
@@ -368,6 +427,8 @@ class OnlineMatchNotifier extends StateNotifier<OnlineMatchState> {
           opponentDisconnected: false,
           opponentDisconnectDeadlineMs: 0,
           isReconnecting: false,
+          history: [snap.state],
+          viewIndex: () => null,
           errorMessage: () => null,
         );
         break;
@@ -380,7 +441,12 @@ class OnlineMatchNotifier extends StateNotifier<OnlineMatchState> {
         final frames = rawFrames
             .map((f) => parseServerGameState(f as Map<String, dynamic>))
             .toList();
-        state = state.copyWith(snapshot: () => snap);
+        final nextHistory = List<GameState>.from(state.history);
+        if (nextHistory.isEmpty ||
+            nextHistory.last.turnCount != snap.state.turnCount) {
+          nextHistory.add(snap.state);
+        }
+        state = state.copyWith(snapshot: () => snap, history: nextHistory);
         if (frames.isNotEmpty) {
           _frameQueue.add(frames);
           _drainFrames();

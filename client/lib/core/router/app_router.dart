@@ -9,12 +9,15 @@ import 'package:client/presentation/auth/screens/auth_screen.dart';
 import 'package:client/presentation/core/providers/connectivity_provider.dart';
 import 'package:client/presentation/game/providers/tutorial_progress_provider.dart';
 import 'package:client/presentation/game/screens/ai_difficulty_selection_screen.dart';
+import 'package:client/presentation/game/screens/battle_archive_screen.dart';
 import 'package:client/presentation/game/screens/profile_screen.dart';
 import 'package:client/presentation/game/screens/layout_selection_screen.dart';
 import 'package:client/presentation/game/screens/local_match_screen.dart';
 import 'package:client/presentation/game/screens/offline_match_setup_screen.dart';
 import 'package:client/presentation/game/screens/tutorial_list_screen.dart';
 import 'package:client/presentation/game/screens/tutorial_screen.dart';
+import 'package:client/presentation/online/models/online_history_models.dart';
+import 'package:client/presentation/online/screens/online_match_replay_screen.dart';
 import 'package:client/presentation/online/screens/online_match_screen.dart';
 import 'package:client/presentation/online/screens/online_matchmaking_screen.dart';
 import 'package:client/presentation/online/screens/online_mode_hub_screen.dart';
@@ -90,6 +93,22 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         path: '/profile',
         name: 'profile',
         builder: (context, state) => const ProfileScreen(),
+        routes: [
+          GoRoute(
+            path: 'archive',
+            name: 'battle_archive',
+            builder: (context, state) => const BattleArchiveScreen(),
+          ),
+          GoRoute(
+            path: 'replay',
+            name: 'online_replay',
+            builder: (context, state) => OnlineMatchReplayScreen(
+              match: state.extra is OnlineHistoryMatch
+                  ? state.extra as OnlineHistoryMatch
+                  : null,
+            ),
+          ),
+        ],
       ),
       GoRoute(
         path: '/online',
