@@ -38,6 +38,7 @@ class TutorialScreen extends ConsumerStatefulWidget {
 
 class _TutorialScreenState extends ConsumerState<TutorialScreen> {
   late MatchConfig tutorialMatchConfig;
+  TutorialNotifier? _tutorialNotifier;
 
   @override
   void initState() {
@@ -54,9 +55,18 @@ class _TutorialScreenState extends ConsumerState<TutorialScreen> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      _tutorialNotifier = ref.read(tutorialProvider.notifier);
+      // Ensure matchConfigProvider reflects the tutorial (never a leftover bot match).
+      ref.read(matchConfigProvider.notifier).state = tutorialMatchConfig;
       ref.read(gameStateProvider.notifier).initialize(tutorialMatchConfig);
-      ref.read(tutorialProvider.notifier).loadModule(widget.moduleId);
+      _tutorialNotifier?.loadModule(widget.moduleId);
     });
+  }
+
+  @override
+  void dispose() {
+    _tutorialNotifier?.cancelPendingMove();
+    super.dispose();
   }
 
   void _handleCellTapped(int row, int col) async {
@@ -64,7 +74,12 @@ class _TutorialScreenState extends ConsumerState<TutorialScreen> {
     final tutorialState = ref.read(tutorialProvider);
     final step = tutorialState.currentStep;
 
-    if (liveState.isGameOver || step == null) return;
+    if (liveState.isGameOver ||
+        step == null ||
+        tutorialState.isProcessingMove ||
+        liveState.currentPlayer != 'p1') {
+      return;
+    }
 
     // Forced move: only the target cell is tappable
     if (row != step.targetRow || col != step.targetCol) return;
