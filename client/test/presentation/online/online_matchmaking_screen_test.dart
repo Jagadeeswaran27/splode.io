@@ -100,7 +100,7 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      expect(find.text('PLAY ONLINE'), findsOneWidget);
+      expect(find.text('DUEL'), findsOneWidget);
       expect(find.text('ARUN'), findsOneWidget);
       expect(find.text('1240'), findsOneWidget);
       expect(find.text('BP'), findsOneWidget);

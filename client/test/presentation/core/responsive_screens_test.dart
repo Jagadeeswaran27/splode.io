@@ -20,7 +20,9 @@ List<Override> _testOverrides() => [
       connectivityProvider.overrideWith((ref) => Stream.value(true)),
       currentUserProvider.overrideWithValue(null),
       userProfileProvider.overrideWith((ref) => Future.value(null)),
-      botMatchHistoryProvider.overrideWith((ref) => Future.value([])),
+      botMatchHistoryProvider.overrideWith(
+        (ref) => BotHistoryNotifier(ref),
+      ),
     ];
 
 void main() {

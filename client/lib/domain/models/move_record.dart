@@ -23,6 +23,18 @@ class MoveRecord extends Equatable {
     return '$columnLetter$rowNumber$suffix';
   }
 
+  /// Human-readable 1-indexed grid coordinate label (e.g. 0,1 -> "R1 · C2").
+  String toGridLabel() => 'R${row + 1} · C${col + 1}';
+
+  /// Tactical board zone for the move on a [rows]×[cols] grid.
+  String zoneLabel(int rows, int cols) {
+    final onRowEdge = row == 0 || row == rows - 1;
+    final onColEdge = col == 0 || col == cols - 1;
+    if (onRowEdge && onColEdge) return 'Corner';
+    if (onRowEdge || onColEdge) return 'Edge';
+    return 'Center';
+  }
+
   MoveRecord copyWith({
     String? playerId,
     int? row,

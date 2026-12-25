@@ -5,11 +5,13 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:client/presentation/core/utils/splode_snackbar.dart';
 import 'package:client/presentation/core/widgets/constellation_background.dart';
+import 'package:client/presentation/core/widgets/match_replay_sheet.dart';
 import 'package:client/presentation/core/widgets/splode_app_bar.dart';
 import 'package:client/presentation/game/widgets/game_board_widget.dart';
 import 'package:client/presentation/online/providers/online_match_provider.dart';
 import 'package:client/presentation/online/widgets/online_connection_banners.dart';
 import 'package:client/presentation/online/widgets/online_match_over_overlay.dart';
+import 'package:client/presentation/online/widgets/online_replay_bar.dart';
 import 'package:client/presentation/online/widgets/online_turn_header.dart';
 
 /// Live real-time multiplayer match screen driven by the Go WebSocket server.
@@ -64,7 +66,7 @@ class OnlineMatchScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final matchState = ref.watch(onlineMatchProvider);
     final snapshot = matchState.snapshot;
-    final boardState = matchState.displayState ?? snapshot?.state;
+    final boardState = matchState.effectiveBoardState;
 
     ref.listen<OnlineMatchState>(onlineMatchProvider, (prev, next) {
       if (next.errorMessage != null && next.errorMessage != prev?.errorMessage) {
@@ -122,6 +124,26 @@ class OnlineMatchScreen extends ConsumerWidget {
             }
           },
           actions: [
+            IconButton(
+              tooltip: 'Match replay',
+              icon: const Icon(Icons.history_rounded, color: Colors.white),
+              onPressed: () {
+                showModalBottomSheet(
+                  context: context,
+                  backgroundColor: Colors.transparent,
+                  builder: (sheetCtx) => MatchReplaySheet(
+                    history: matchState.history,
+                    viewIndex: matchState.effectiveViewIndex,
+                    matchConfig: snapshot.toMatchConfig(),
+                    onSelectIndex: (index) {
+                      ref
+                          .read(onlineMatchProvider.notifier)
+                          .setViewIndex(index);
+                    },
+                  ),
+                );
+              },
+            ),
             if (!isFinished)
               IconButton(
                 tooltip: 'Resign',
@@ -164,20 +186,37 @@ class OnlineMatchScreen extends ConsumerWidget {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 12, top: 4),
+                    padding: const EdgeInsets.only(top: 4),
                     child: Text(
-                      matchState.isMyTurn
-                          ? 'YOUR TURN'
-                          : "OPPONENT'S TURN",
+                      matchState.isViewingHistory
+                          ? 'VIEWING REPLAY'
+                          : (matchState.isMyTurn
+                                ? 'YOUR TURN'
+                                : "OPPONENT'S TURN"),
                       style: GoogleFonts.outfit(
-                        fontSize: 12,
+                        fontSize: 11.5,
                         fontWeight: FontWeight.w800,
-                        letterSpacing: 2.5,
-                        color: matchState.isMyTurn
+                        letterSpacing: 2.4,
+                        color: (matchState.isMyTurn ||
+                                matchState.isViewingHistory)
                             ? const Color(0xFFD4A44C)
                             : Colors.white38,
                       ),
                     ),
+                  ),
+                  OnlineReplayBar(
+                    viewedState: boardState,
+                    viewIndex: matchState.effectiveViewIndex,
+                    totalEntries: matchState.history.length,
+                    isLive: !matchState.isViewingHistory,
+                    onStart: () =>
+                        ref.read(onlineMatchProvider.notifier).jumpToStart(),
+                    onBack: () =>
+                        ref.read(onlineMatchProvider.notifier).stepBackward(),
+                    onForward: () =>
+                        ref.read(onlineMatchProvider.notifier).stepForward(),
+                    onLive: () =>
+                        ref.read(onlineMatchProvider.notifier).jumpToLive(),
                   ),
                 ],
               ),
