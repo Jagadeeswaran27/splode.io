@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:client/core/config/env_config.dart';
 import 'package:client/presentation/auth/providers/auth_provider.dart';
@@ -26,6 +27,21 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   static const _amber = Color(0xFFD4A44C);
   static const _amberLight = Color(0xFFE8C87A);
   static const _cream = Color(0xFFF5F0E8);
+
+  String _friendlyAuthError(Object error) {
+    if (error is AuthException) {
+      if (error.statusCode == '500' ||
+          error.message.contains('Database error saving new user')) {
+        return 'Could not finish creating your account. Please try again.';
+      }
+      final msg = error.message.trim();
+      if (msg.isNotEmpty && !msg.startsWith('{')) {
+        return msg;
+      }
+      return 'Authentication failed. Please try again.';
+    }
+    return 'Sign-in failed: $error';
+  }
 
   @override
   void initState() {
@@ -170,7 +186,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                       setState(() => _loadingAction = null);
                                       SplodeSnackbar.show(
                                         context: context,
-                                        message: 'Error signing in: $e',
+                                        message: _friendlyAuthError(e),
                                         type: SnackbarType.error,
                                       );
                                     }
@@ -246,8 +262,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                             );
                                             SplodeSnackbar.show(
                                               context: context,
-                                              message:
-                                                  'Google Sign-In failed: $e',
+                                              message: _friendlyAuthError(e),
                                               type: SnackbarType.error,
                                             );
                                           }
