@@ -195,20 +195,23 @@ class _LocalMatchScreenState extends ConsumerState<LocalMatchScreen>
               },
             ),
 
-            // Game Content
-            context.isLandscape && context.screenWidth >= 600
-                ? _buildLandscapeGameContent(
-                    liveState,
-                    viewedState,
-                    matchConfig,
-                    getPlayerConfig,
-                  )
-                : _buildPortraitGameContent(
-                    liveState,
-                    viewedState,
-                    matchConfig,
-                    getPlayerConfig,
-                  ),
+            // Game Content (respects system bottom navigation bar & gesture insets)
+            SafeArea(
+              top: false,
+              child: context.isLandscape && context.screenWidth >= 600
+                  ? _buildLandscapeGameContent(
+                      liveState,
+                      viewedState,
+                      matchConfig,
+                      getPlayerConfig,
+                    )
+                  : _buildPortraitGameContent(
+                      liveState,
+                      viewedState,
+                      matchConfig,
+                      getPlayerConfig,
+                    ),
+            ),
             if (liveState.isGameOver && viewedState.isGameOver) ...[
               Positioned.fill(
                 child: TweenAnimationBuilder<double>(
