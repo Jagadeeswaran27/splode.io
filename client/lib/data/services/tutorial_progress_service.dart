@@ -2,16 +2,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:client/core/providers/supabase_provider.dart';
 import 'package:client/core/utils/app_logger.dart';
 import 'package:client/domain/models/tutorial_module.dart';
 
 final tutorialProgressServiceProvider = Provider(
-  (ref) => TutorialProgressService(),
+  (ref) => TutorialProgressService(
+    clientProvider: () => ref.read(supabaseClientProvider),
+  ),
 );
 
 /// Service handling user-scoped local (SharedPreferences) and cloud (Supabase)
 /// persistence for training module completion and unlock progress.
 class TutorialProgressService {
+  final SupabaseClient Function()? clientProvider;
+
+  const TutorialProgressService({this.clientProvider});
+
+  SupabaseClient get _client =>
+      clientProvider != null ? clientProvider!() : Supabase.instance.client;
   static const String _storageKey = 'splode_completed_tutorials';
   static const String _metadataKey = 'completed_tutorials';
 
@@ -85,7 +94,7 @@ class TutorialProgressService {
     Set<TutorialModule> modules,
   ) async {
     try {
-      await Supabase.instance.client.auth.updateUser(
+      await _client.auth.updateUser(
         UserAttributes(
           data: {
             _metadataKey: modules.map((m) => m.id).toList(),
@@ -126,7 +135,7 @@ class TutorialProgressService {
   Future<int?> awardModuleBp(User user, int bpAmount) async {
     if (bpAmount <= 0) return null;
     try {
-      final profileResponse = await Supabase.instance.client
+      final profileResponse = await _client
           .from('profiles')
           .select('blast_points')
           .eq('id', user.id)
@@ -134,7 +143,7 @@ class TutorialProgressService {
       final currentBp = profileResponse['blast_points'] as int? ?? 1200;
       final newBp = (currentBp + bpAmount).clamp(0, 99999);
 
-      await Supabase.instance.client
+      await _client
           .from('profiles')
           .update({'blast_points': newBp})
           .eq('id', user.id);

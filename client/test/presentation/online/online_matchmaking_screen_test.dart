@@ -8,7 +8,7 @@ import 'package:client/presentation/core/providers/connectivity_provider.dart';
 import 'package:client/presentation/online/models/online_queue_options.dart';
 import 'package:client/presentation/online/providers/online_match_provider.dart';
 import 'package:client/presentation/online/screens/online_matchmaking_screen.dart';
-import 'package:client/presentation/online/services/online_ws_service.dart';
+import 'package:client/data/services/online_ws_service.dart';
 
 class _FakeOnlineMatchNotifier extends OnlineMatchNotifier {
   OnlineMode? lastMode;

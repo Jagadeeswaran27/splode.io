@@ -3,16 +3,15 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
-import 'package:supabase_flutter/supabase_flutter.dart';
-
 import 'package:client/core/config/env_config.dart';
+import 'package:client/core/providers/supabase_provider.dart';
 import 'package:client/core/utils/app_logger.dart';
 
 final backendApiClientProvider = Provider<BackendApiClient>((ref) {
   final client = BackendApiClient(
     baseUrl: EnvConfig.backendUrl,
     accessTokenProvider: () =>
-        Supabase.instance.client.auth.currentSession?.accessToken,
+        ref.read(supabaseClientProvider).auth.currentSession?.accessToken,
   );
   ref.onDispose(client.dispose);
   return client;

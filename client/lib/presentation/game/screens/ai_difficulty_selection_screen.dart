@@ -79,12 +79,12 @@ class _AiDifficultySelectionScreenState
         const PlayerConfig(
           id: 'p1',
           name: 'Player 1',
-          color: Color(0xFFD4A44C),
+          colorValue: 0xFFD4A44C,
         ),
         PlayerConfig(
           id: 'p2',
           name: data.botName,
-          color: data.color,
+          colorValue: data.color.toARGB32(),
           isAi: true,
           aiDifficulty: difficulty,
         ),

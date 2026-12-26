@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:client/presentation/online/providers/online_match_provider.dart';
-import 'package:client/presentation/online/services/online_ws_service.dart';
+import 'package:client/data/services/online_ws_service.dart';
 
 class _FakeWsService extends OnlineWsService {
   final _controller = StreamController<OnlineWsEvent>.broadcast();

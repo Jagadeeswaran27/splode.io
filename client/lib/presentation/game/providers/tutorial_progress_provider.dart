@@ -6,7 +6,7 @@ import 'package:client/domain/models/tutorial_module.dart';
 import 'package:client/presentation/auth/providers/auth_provider.dart';
 import 'package:client/presentation/auth/providers/profile_provider.dart';
 import 'package:client/presentation/core/providers/connectivity_provider.dart';
-import 'package:client/presentation/game/services/tutorial_progress_service.dart';
+import 'package:client/data/services/tutorial_progress_service.dart';
 
 /// Notifier managing completed training modules with local & cloud synchronization
 /// using strongly typed [TutorialModule] enum.

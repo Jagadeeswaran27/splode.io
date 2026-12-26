@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/presentation/online/models/online_history_models.dart';
-import 'package:client/presentation/online/services/online_history_service.dart';
+import 'package:client/data/services/online_history_service.dart';
 
 OnlineHistoryMatch _sampleMatch({
   String mode = 'ranked',

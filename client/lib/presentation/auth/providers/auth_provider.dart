@@ -3,25 +3,30 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:google_sign_in/google_sign_in.dart' as gsi;
 
+import 'package:client/core/providers/supabase_provider.dart';
+
 /// Provides a stream of AuthState changes from Supabase.
 final authStateProvider = StreamProvider<AuthState>((ref) {
-  return Supabase.instance.client.auth.onAuthStateChange;
+  return ref.watch(supabaseClientProvider).auth.onAuthStateChange;
 });
 
 /// Provides the currently authenticated Supabase User, or null if logged out.
 final currentUserProvider = Provider<User?>((ref) {
   // Watch the auth state stream to trigger rebuilds on login/logout
   final authState = ref.watch(authStateProvider).value;
-  return authState?.session?.user ?? Supabase.instance.client.auth.currentUser;
+  return authState?.session?.user ??
+      ref.read(supabaseClientProvider).auth.currentUser;
 });
 
 /// Provides access to authentication actions (signIn, signOut, etc.)
 final authLogicProvider = Provider<AuthLogic>((ref) {
-  return AuthLogic();
+  return AuthLogic(client: ref.watch(supabaseClientProvider));
 });
 
 class AuthLogic {
-  final _supabase = Supabase.instance.client;
+  final SupabaseClient _supabase;
+
+  AuthLogic({required SupabaseClient client}) : _supabase = client;
 
   /// Signs the user in using Google Auth via native sheet.
   Future<void> signInWithGoogle({required String webClientId}) async {

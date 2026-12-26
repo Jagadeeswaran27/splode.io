@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:client/presentation/auth/providers/auth_provider.dart';
 import 'package:client/presentation/game/providers/bot_history_provider.dart';
 import 'package:client/presentation/game/screens/battle_archive_screen.dart';
-import 'package:client/presentation/game/services/bot_history_service.dart';
+import 'package:client/data/services/bot_history_service.dart';
 import 'package:client/presentation/online/models/online_history_models.dart';
 import 'package:client/presentation/online/providers/online_history_provider.dart';
 

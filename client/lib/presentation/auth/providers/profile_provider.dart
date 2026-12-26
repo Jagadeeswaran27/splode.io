@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:client/core/providers/supabase_provider.dart';
 import 'package:client/presentation/auth/providers/auth_provider.dart';
 
 class UserProfile {
@@ -60,7 +61,8 @@ final userProfileProvider = FutureProvider<UserProfile?>((ref) async {
   if (user == null) return null;
 
   try {
-    final data = await Supabase.instance.client
+    final data = await ref
+        .read(supabaseClientProvider)
         .from('profiles')
         .select()
         .eq('id', user.id)

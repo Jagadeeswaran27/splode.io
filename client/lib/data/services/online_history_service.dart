@@ -10,11 +10,16 @@ import 'package:client/presentation/online/models/online_history_models.dart';
 /// reconstructs board states for replay using [GameEngine].
 class OnlineHistoryService {
   final SupabaseClient? _injectedClient;
+  final SupabaseClient Function()? clientProvider;
 
-  const OnlineHistoryService({SupabaseClient? client})
-    : _injectedClient = client;
+  const OnlineHistoryService({
+    SupabaseClient? client,
+    this.clientProvider,
+  }) : _injectedClient = client;
 
-  SupabaseClient get _client => _injectedClient ?? Supabase.instance.client;
+  SupabaseClient get _client =>
+      _injectedClient ??
+      (clientProvider != null ? clientProvider!() : Supabase.instance.client);
 
   /// Fetches a page of completed matches for [userId], newest first.
   Future<List<OnlineHistoryMatch>> fetchMatches({

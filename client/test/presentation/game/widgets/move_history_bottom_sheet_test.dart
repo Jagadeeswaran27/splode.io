@@ -14,8 +14,8 @@ void main() {
     rows: 9,
     cols: 6,
     players: [
-      PlayerConfig(id: 'p1', name: 'Player 1', color: Color(0xFFD4A44C)),
-      PlayerConfig(id: 'p2', name: 'Lumi Bot', color: Color(0xFFF5F0E8), isAi: true),
+      PlayerConfig(id: 'p1', name: 'Player 1', colorValue: 0xFFD4A44C),
+      PlayerConfig(id: 'p2', name: 'Lumi Bot', colorValue: 0xFFF5F0E8, isAi: true),
     ],
   );
 

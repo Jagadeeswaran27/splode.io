@@ -1,17 +1,20 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
+import 'package:client/core/providers/supabase_provider.dart';
 import 'package:client/core/utils/app_logger.dart';
+import 'package:client/data/services/online_history_service.dart';
 import 'package:client/domain/models/game_state.dart';
 import 'package:client/presentation/auth/providers/auth_provider.dart';
 import 'package:client/presentation/core/providers/connectivity_provider.dart';
 import 'package:client/presentation/online/models/online_history_models.dart';
-import 'package:client/presentation/online/services/online_history_service.dart';
 
 const int onlineHistoryPageSize = 20;
 
 final onlineHistoryServiceProvider = Provider<OnlineHistoryService>(
-  (ref) => const OnlineHistoryService(),
+  (ref) => OnlineHistoryService(
+    clientProvider: () => ref.read(supabaseClientProvider),
+  ),
 );
 
 /// Paginated state for the authenticated player's online match archive.

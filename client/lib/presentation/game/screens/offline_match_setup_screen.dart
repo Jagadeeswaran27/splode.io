@@ -157,7 +157,7 @@ class _OfflineMatchSetupScreenState
         name: rawName.isEmpty
             ? (seat.isAi ? 'Bot ${i + 1}' : 'Player ${i + 1}')
             : rawName,
-        color: seat.color,
+        colorValue: seat.color.toARGB32(),
         isAi: seat.isAi,
         aiDifficulty: seat.isAi ? seat.aiDifficulty : null,
       );

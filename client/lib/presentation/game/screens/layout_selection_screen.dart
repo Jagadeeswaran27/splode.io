@@ -12,7 +12,7 @@ import 'package:client/presentation/core/widgets/responsive_content_container.da
 import 'package:client/presentation/game/providers/bot_history_provider.dart';
 import 'package:client/presentation/game/providers/game_provider.dart';
 import 'package:client/presentation/game/providers/tutorial_progress_provider.dart';
-import 'package:client/presentation/game/services/game_persistence_service.dart';
+import 'package:client/data/services/game_persistence_service.dart';
 import 'package:client/presentation/game/widgets/hub_hero_bot_card.dart';
 import 'package:client/presentation/game/widgets/hub_online_banner.dart';
 import 'package:client/presentation/game/widgets/hub_profile_header.dart';

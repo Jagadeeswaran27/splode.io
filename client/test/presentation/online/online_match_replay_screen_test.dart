@@ -7,7 +7,7 @@ import 'package:client/presentation/auth/providers/auth_provider.dart';
 import 'package:client/presentation/online/models/online_history_models.dart';
 import 'package:client/presentation/online/providers/online_history_provider.dart';
 import 'package:client/presentation/online/screens/online_match_replay_screen.dart';
-import 'package:client/presentation/online/services/online_history_service.dart';
+import 'package:client/data/services/online_history_service.dart';
 
 OnlineHistoryMatch _replayMatch() {
   return OnlineHistoryMatch(

@@ -177,7 +177,7 @@ class OnlineHistoryMatch {
             (p) => PlayerConfig(
               id: p.userId,
               name: p.username,
-              color: p.color,
+              colorValue: p.color.toARGB32(),
             ),
           )
           .toList(),

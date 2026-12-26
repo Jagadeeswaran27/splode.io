@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:client/presentation/core/widgets/load_more_button.dart';
 import 'package:client/presentation/game/providers/bot_history_provider.dart';
-import 'package:client/presentation/game/services/bot_history_service.dart';
+import 'package:client/data/services/bot_history_service.dart';
 
 /// Paginated list of VS Bot match outcomes styled to match [OnlineHistoryList].
 class BotHistoryList extends ConsumerWidget {

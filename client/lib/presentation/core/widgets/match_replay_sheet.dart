@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:client/domain/models/game_state.dart';
 import 'package:client/domain/models/match_config.dart';
 import 'package:client/domain/models/move_record.dart';
+import 'package:client/presentation/core/utils/player_config_color.dart';
 import 'package:client/presentation/game/widgets/move_mini_grid.dart';
 
 /// Reusable royal match replay bottom sheet featuring mini-grid cell dots,

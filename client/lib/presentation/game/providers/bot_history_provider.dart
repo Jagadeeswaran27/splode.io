@@ -1,13 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:client/core/providers/supabase_provider.dart';
 import 'package:client/core/utils/app_logger.dart';
+import 'package:client/data/services/bot_history_service.dart';
 import 'package:client/domain/models/bot_bp_rules.dart';
 import 'package:client/presentation/auth/providers/auth_provider.dart';
 import 'package:client/presentation/auth/providers/profile_provider.dart';
 import 'package:client/presentation/core/providers/connectivity_provider.dart';
-import 'package:client/presentation/game/services/bot_history_service.dart';
 
 const int botHistoryPageSize = 20;
 
@@ -47,7 +47,7 @@ Future<void> _syncOfflineMatches(Ref ref) async {
         )
         .toList();
 
-    await Supabase.instance.client.from('bot_match_history').insert(payload);
+    await ref.read(supabaseClientProvider).from('bot_match_history').insert(payload);
 
     // Clear local storage after successful sync
     await botHistoryService.clearSyncedMatches();
@@ -79,7 +79,8 @@ class BotHistoryManager {
 
     if (isOnline && user != null) {
       try {
-        await Supabase.instance.client.from('bot_match_history').insert({
+        final supabase = ref.read(supabaseClientProvider);
+        await supabase.from('bot_match_history').insert({
           'user_id': user.id,
           'difficulty': record.difficulty,
           'result': record.result,
@@ -93,7 +94,7 @@ class BotHistoryManager {
         );
 
         if (bpChange != 0) {
-          final profileResponse = await Supabase.instance.client
+          final profileResponse = await supabase
               .from('profiles')
               .select('blast_points')
               .eq('id', user.id)
@@ -102,7 +103,7 @@ class BotHistoryManager {
 
           final newBp = (currentBp + bpChange).clamp(0, 99999);
 
-          await Supabase.instance.client
+          await supabase
               .from('profiles')
               .update({'blast_points': newBp})
               .eq('id', user.id);
@@ -189,7 +190,8 @@ class BotHistoryNotifier extends StateNotifier<BotHistoryListState> {
     }
 
     try {
-      final response = await Supabase.instance.client
+      final response = await _ref
+          .read(supabaseClientProvider)
           .from('bot_match_history')
           .select()
           .eq('user_id', user.id)
@@ -244,7 +246,8 @@ class BotHistoryNotifier extends StateNotifier<BotHistoryListState> {
     state = state.copyWith(isLoadingMore: true, error: () => null);
 
     try {
-      final response = await Supabase.instance.client
+      final response = await _ref
+          .read(supabaseClientProvider)
           .from('bot_match_history')
           .select()
           .eq('user_id', user.id)

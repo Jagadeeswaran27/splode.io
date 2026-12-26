@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:client/domain/models/cell.dart';
 import 'package:client/domain/models/match_config.dart';
+import 'package:client/presentation/core/utils/player_config_color.dart';
 import 'package:client/presentation/game/widgets/orb_renderer.dart';
 
 /// Stateless [CustomPainter] that renders a single grid cell with

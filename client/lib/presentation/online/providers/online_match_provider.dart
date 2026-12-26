@@ -2,16 +2,16 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:client/core/config/env_config.dart';
+import 'package:client/core/providers/supabase_provider.dart';
 import 'package:client/core/services/backend_api_client.dart';
 import 'package:client/core/utils/app_logger.dart';
 import 'package:client/domain/models/game_state.dart';
 import 'package:client/presentation/auth/providers/profile_provider.dart';
 import 'package:client/presentation/online/models/online_match_models.dart';
 import 'package:client/presentation/online/models/online_queue_options.dart';
-import 'package:client/presentation/online/services/online_ws_service.dart';
+import 'package:client/data/services/online_ws_service.dart';
 
 enum OnlineMatchPhase { idle, connecting, queued, playing, finished }
 
@@ -139,7 +139,7 @@ class OnlineMatchNotifier extends StateNotifier<OnlineMatchState> {
 
   String? _currentAccessToken() {
     try {
-      return Supabase.instance.client.auth.currentSession?.accessToken;
+      return _ref.read(supabaseClientProvider).auth.currentSession?.accessToken;
     } catch (e) {
       AppLogger.warn('OnlineMatchNotifier', 'Failed to read access token', error: e);
       return null;
@@ -148,7 +148,7 @@ class OnlineMatchNotifier extends StateNotifier<OnlineMatchState> {
 
   String? _currentUserId() {
     try {
-      return Supabase.instance.client.auth.currentSession?.user.id;
+      return _ref.read(supabaseClientProvider).auth.currentSession?.user.id;
     } catch (e) {
       AppLogger.warn('OnlineMatchNotifier', 'Failed to read user id', error: e);
       return null;

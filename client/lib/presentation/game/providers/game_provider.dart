@@ -1,27 +1,27 @@
 import 'dart:isolate';
 import 'dart:typed_data';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
 import 'package:client/application/ai/ai_isolate_worker.dart';
+import 'package:client/data/services/game_persistence_service.dart';
 import 'package:client/domain/engine/game_engine.dart';
 import 'package:client/domain/models/ai_difficulty.dart';
 import 'package:client/domain/models/bot_bp_rules.dart';
+import 'package:client/domain/models/cell.dart';
 import 'package:client/domain/models/fast_board.dart';
 import 'package:client/domain/models/game_state.dart';
 import 'package:client/domain/models/match_config.dart';
 import 'package:client/presentation/game/providers/bot_history_provider.dart';
-import 'package:client/presentation/game/services/game_persistence_service.dart';
 
 final matchConfigProvider = StateProvider<MatchConfig>((ref) {
   return const MatchConfig(
     rows: 9,
     cols: 6,
     players: [
-      PlayerConfig(id: 'p1', name: 'Player 1', color: Color(0xFFD4A44C)),
-      PlayerConfig(id: 'p2', name: 'Player 2', color: Color(0xFFF5F0E8)),
+      PlayerConfig(id: 'p1', name: 'Player 1', colorValue: 0xFFD4A44C),
+      PlayerConfig(id: 'p2', name: 'Player 2', colorValue: 0xFFF5F0E8),
     ],
   );
 });
@@ -83,6 +83,25 @@ class GameStateNotifier extends StateNotifier<GameState> {
     ref.read(gameHistoryProvider.notifier).state = [savedState];
     ref.read(viewIndexProvider.notifier).state = 0;
     _checkAiTurn();
+  }
+
+  /// Replaces the live board for scripted flows (e.g., Academy tutorials)
+  /// without allowing external notifiers to mutate `state` directly.
+  void applyPresetBoard(
+    List<List<Cell>> board, {
+    bool resetMeta = false,
+  }) {
+    final next = resetMeta
+        ? state.copyWith(
+            board: board,
+            currentPlayerIndex: 0,
+            isGameOver: false,
+            winner: () => null,
+            turnCount: 0,
+            lastMove: () => null,
+          )
+        : state.copyWith(board: board);
+    state = next;
   }
 
   void stepBackward() {

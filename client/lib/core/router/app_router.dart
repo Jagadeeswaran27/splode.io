@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:internet_connection_checker_plus/internet_connection_checker_plus.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:client/core/providers/supabase_provider.dart';
 import 'package:client/core/router/router_refresh_stream.dart';
 import 'package:client/domain/models/tutorial_module.dart';
 import 'package:client/presentation/auth/screens/auth_screen.dart';
@@ -25,13 +25,12 @@ import 'package:client/presentation/online/screens/online_mode_hub_screen.dart';
 /// Provider for the application's GoRouter instance.
 /// It uses a refreshListenable to handle auth redirects dynamically.
 final goRouterProvider = Provider<GoRouter>((ref) {
+  final auth = ref.read(supabaseClientProvider).auth;
   return GoRouter(
     initialLocation: '/',
-    refreshListenable: GoRouterRefreshStream(
-      Supabase.instance.client.auth.onAuthStateChange,
-    ),
+    refreshListenable: GoRouterRefreshStream(auth.onAuthStateChange),
     redirect: (context, state) async {
-      final session = Supabase.instance.client.auth.currentSession;
+      final session = auth.currentSession;
       final isAuth = session != null;
       final isGoingToAuth = state.matchedLocation == '/';
 

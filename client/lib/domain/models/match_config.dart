@@ -1,18 +1,21 @@
-import 'package:material_ui/material_ui.dart';
-
 import 'package:client/domain/models/ai_difficulty.dart';
 
+/// Pure-Dart configuration for a single player seat.
+///
+/// Colors are stored as ARGB32 integers ([colorValue]) so the domain layer
+/// stays free of Flutter UI imports. Use `PlayerConfigColorX.color` in the
+/// presentation layer.
 class PlayerConfig {
   final String id;
   final String name;
-  final Color color;
+  final int colorValue;
   final bool isAi;
   final AiDifficulty? aiDifficulty;
 
   const PlayerConfig({
     required this.id,
     required this.name,
-    required this.color,
+    required this.colorValue,
     this.isAi = false,
     this.aiDifficulty,
   });
@@ -20,14 +23,14 @@ class PlayerConfig {
   PlayerConfig copyWith({
     String? id,
     String? name,
-    Color? color,
+    int? colorValue,
     bool? isAi,
     AiDifficulty? aiDifficulty,
   }) {
     return PlayerConfig(
       id: id ?? this.id,
       name: name ?? this.name,
-      color: color ?? this.color,
+      colorValue: colorValue ?? this.colorValue,
       isAi: isAi ?? this.isAi,
       aiDifficulty: aiDifficulty ?? this.aiDifficulty,
     );
@@ -36,7 +39,7 @@ class PlayerConfig {
   Map<String, dynamic> toJson() => {
     'id': id,
     'name': name,
-    'color': color.toARGB32(),
+    'color': colorValue,
     'isAi': isAi,
     'aiDifficulty': aiDifficulty?.name,
   };
@@ -44,7 +47,7 @@ class PlayerConfig {
   factory PlayerConfig.fromJson(Map<String, dynamic> json) => PlayerConfig(
     id: json['id'] as String,
     name: json['name'] as String,
-    color: Color(json['color'] as int),
+    colorValue: json['color'] as int,
     isAi: json['isAi'] as bool? ?? false,
     aiDifficulty: json['aiDifficulty'] != null
         ? AiDifficulty.values.byName(json['aiDifficulty'] as String)

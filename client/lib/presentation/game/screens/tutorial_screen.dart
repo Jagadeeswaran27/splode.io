@@ -47,8 +47,8 @@ class _TutorialScreenState extends ConsumerState<TutorialScreen> {
       rows: 9,
       cols: 6,
       players: [
-        PlayerConfig(id: 'p1', name: 'You', color: Color(0xFFD4A44C)),
-        PlayerConfig(id: 'p2', name: 'Opponent', color: Color(0xFFF5F0E8)),
+        PlayerConfig(id: 'p1', name: 'You', colorValue: 0xFFD4A44C),
+        PlayerConfig(id: 'p2', name: 'Opponent', colorValue: 0xFFF5F0E8),
       ],
       isTutorial: true,
     );
