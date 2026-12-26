@@ -1,20 +1,45 @@
-import 'package:flutter/foundation.dart';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/legacy.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:client/core/providers/supabase_provider.dart';
+import 'package:client/core/utils/app_logger.dart';
+import 'package:client/data/services/bot_history_service.dart';
 import 'package:client/presentation/auth/providers/auth_provider.dart';
 import 'package:client/presentation/auth/providers/profile_provider.dart';
 import 'package:client/presentation/core/providers/connectivity_provider.dart';
-import 'package:client/presentation/game/services/bot_history_service.dart';
 
 const int botHistoryPageSize = 20;
 
+typedef BotHistoryRemoteFetcher = Future<List<BotMatchRecord>> Function({
+  required String userId,
+  required int limit,
+  required int offset,
+});
+
 final botHistoryServiceProvider = Provider((ref) => BotHistoryService());
 
+/// Injectable remote page fetcher for `bot_match_history` (easy to stub in tests).
+final botHistoryRemoteFetcherProvider = Provider<BotHistoryRemoteFetcher>((ref) {
+  return ({
+    required String userId,
+    required int limit,
+    required int offset,
+  }) async {
+    final response = await ref
+        .read(supabaseClientProvider)
+        .from('bot_match_history')
+        .select()
+        .eq('user_id', userId)
+        .order('played_at', ascending: false)
+        .range(offset, offset + limit - 1);
+
+    return (response as List<dynamic>)
+        .cast<Map<String, dynamic>>()
+        .map(BotMatchRecord.fromJson)
+        .toList();
+  };
+});
+
 final botHistorySyncProvider = Provider<void>((ref) {
-  // Listen to connectivity changes to trigger sync
   ref.listen<AsyncValue<bool>>(connectivityProvider, (previous, next) {
     if (next.value == true) {
       _syncOfflineMatches(ref);
@@ -24,19 +49,14 @@ final botHistorySyncProvider = Provider<void>((ref) {
 
 Future<void> _syncOfflineMatches(Ref ref) async {
   final user = ref.read(currentUserProvider);
-  if (user == null) {
-    return; // Only sync for logged-in users (including guests)
-  }
+  if (user == null) return;
 
   final botHistoryService = ref.read(botHistoryServiceProvider);
   final records = await botHistoryService.getUnsyncedMatches();
-
-  if (records.isEmpty) {
-    return;
-  }
+  if (records.isEmpty) return;
 
   try {
-    final List<Map<String, dynamic>> payload = records
+    final payload = records
         .map(
           (r) => {
             'user_id': user.id,
@@ -47,12 +67,19 @@ Future<void> _syncOfflineMatches(Ref ref) async {
         )
         .toList();
 
-    await Supabase.instance.client.from('bot_match_history').insert(payload);
+    await ref
+        .read(supabaseClientProvider)
+        .from('bot_match_history')
+        .insert(payload);
 
-    // Clear local storage after successful sync
     await botHistoryService.clearSyncedMatches();
-  } catch (e) {
-    // Keep records locally if sync fails
+  } catch (e, st) {
+    AppLogger.warn(
+      'BotHistorySync',
+      'Failed to sync offline bot matches; retaining locally',
+      error: e,
+      stackTrace: st,
+    );
   }
 }
 
@@ -75,50 +102,36 @@ class BotHistoryManager {
     final isOnline = ref.read(connectivityProvider).value ?? false;
     final user = ref.read(currentUserProvider);
 
-    int bpChange = 0;
-
     if (isOnline && user != null) {
       try {
-        await Supabase.instance.client.from('bot_match_history').insert({
-          'user_id': user.id,
-          'difficulty': record.difficulty,
-          'result': record.result,
-          'played_at': record.playedAt.toIso8601String(),
-        });
-
-        if (isRanked) {
-          if (difficulty == 'hard') {
-            bpChange = result == 'win' ? 10 : -5;
-          } else if (difficulty == 'expert') {
-            bpChange = result == 'win' ? 20 : -5;
-          }
-        }
+        final rawDelta = await ref
+            .read(supabaseClientProvider)
+            .rpc(
+              'record_bot_match',
+              params: {
+                'p_difficulty': record.difficulty,
+                'p_result': record.result,
+                'p_is_ranked': isRanked,
+                'p_played_at': record.playedAt.toIso8601String(),
+              },
+            );
+        final bpChange = (rawDelta as num?)?.toInt() ?? 0;
 
         if (bpChange != 0) {
-          final profileResponse = await Supabase.instance.client
-              .from('profiles')
-              .select('blast_points')
-              .eq('id', user.id)
-              .single();
-          final currentBp = profileResponse['blast_points'] as int? ?? 1200;
-
-          final newBp = (currentBp + bpChange).clamp(0, 99999);
-
-          await Supabase.instance.client
-              .from('profiles')
-              .update({'blast_points': newBp})
-              .eq('id', user.id);
-
           ref.invalidate(userProfileProvider);
         }
 
         return bpChange;
-      } catch (e) {
-        // Fallback to local save if network drops mid-request
+      } catch (e, st) {
+        AppLogger.warn(
+          'BotHistoryManager',
+          'Failed to record bot match remotely; saving offline',
+          error: e,
+          stackTrace: st,
+        );
       }
     }
 
-    // Save offline
     await ref.read(botHistoryServiceProvider).saveOfflineMatch(record);
     return 0;
   }
@@ -159,16 +172,28 @@ class BotHistoryListState {
   }
 }
 
-class BotHistoryNotifier extends StateNotifier<BotHistoryListState> {
-  final Ref _ref;
+/// Riverpod 3 [Notifier] managing paginated VS Bot history with separate
+/// tracking for remote offset vs. local unsynced records.
+class BotHistoryNotifier extends Notifier<BotHistoryListState> {
   int _generation = 0;
   int _remoteOffset = 0;
 
-  BotHistoryNotifier(this._ref) : super(const BotHistoryListState()) {
-    loadInitial();
+  @override
+  BotHistoryListState build() {
+    final buildGen = ++_generation;
+    _remoteOffset = 0;
+    ref.watch(currentUserProvider);
+    ref.watch(connectivityProvider.select((async) => async.value));
+    Future.microtask(() {
+      if (ref.mounted && buildGen == _generation) {
+        loadInitial();
+      }
+    });
+    return const BotHistoryListState(isLoading: true);
   }
 
   Future<void> loadInitial() async {
+    if (!ref.mounted) return;
     final gen = ++_generation;
     _remoteOffset = 0;
     state = state.copyWith(
@@ -177,12 +202,12 @@ class BotHistoryNotifier extends StateNotifier<BotHistoryListState> {
       error: () => null,
     );
 
-    final botHistoryService = _ref.read(botHistoryServiceProvider);
+    final botHistoryService = ref.read(botHistoryServiceProvider);
     final localRecords = await botHistoryService.getUnsyncedMatches();
-    if (gen != _generation) return;
+    if (!ref.mounted || gen != _generation) return;
 
-    final user = _ref.read(currentUserProvider);
-    final isOnline = _ref.read(connectivityProvider).value ?? false;
+    final user = ref.read(currentUserProvider);
+    final isOnline = ref.read(connectivityProvider).value ?? false;
 
     if (!isOnline || user == null) {
       localRecords.sort((a, b) => b.playedAt.compareTo(a.playedAt));
@@ -191,18 +216,13 @@ class BotHistoryNotifier extends StateNotifier<BotHistoryListState> {
     }
 
     try {
-      final response = await Supabase.instance.client
-          .from('bot_match_history')
-          .select()
-          .eq('user_id', user.id)
-          .order('played_at', ascending: false)
-          .range(0, botHistoryPageSize - 1);
-      if (gen != _generation) return;
-
-      final remoteRecords = (response as List<dynamic>)
-          .cast<Map<String, dynamic>>()
-          .map(BotMatchRecord.fromJson)
-          .toList();
+      final remoteRecords = await ref
+          .read(botHistoryRemoteFetcherProvider)(
+            userId: user.id,
+            limit: botHistoryPageSize,
+            offset: 0,
+          );
+      if (!ref.mounted || gen != _generation) return;
 
       _remoteOffset = remoteRecords.length;
 
@@ -214,8 +234,13 @@ class BotHistoryNotifier extends StateNotifier<BotHistoryListState> {
         hasMore: remoteRecords.length == botHistoryPageSize,
       );
     } catch (e, st) {
-      debugPrint('BotHistoryNotifier.loadInitial failed: $e\n$st');
-      if (gen != _generation) return;
+      AppLogger.error(
+        'BotHistoryNotifier',
+        'loadInitial failed',
+        error: e,
+        stackTrace: st,
+      );
+      if (!ref.mounted || gen != _generation) return;
       localRecords.sort((a, b) => b.playedAt.compareTo(a.playedAt));
       state = BotHistoryListState(
         records: localRecords,
@@ -230,10 +255,15 @@ class BotHistoryNotifier extends StateNotifier<BotHistoryListState> {
   Future<void> refresh() => loadInitial();
 
   Future<void> loadMore() async {
-    if (state.isLoading || state.isLoadingMore || !state.hasMore) return;
+    if (!ref.mounted ||
+        state.isLoading ||
+        state.isLoadingMore ||
+        !state.hasMore) {
+      return;
+    }
 
-    final user = _ref.read(currentUserProvider);
-    final isOnline = _ref.read(connectivityProvider).value ?? false;
+    final user = ref.read(currentUserProvider);
+    final isOnline = ref.read(connectivityProvider).value ?? false;
     if (!isOnline || user == null) return;
 
     final gen = _generation;
@@ -241,18 +271,13 @@ class BotHistoryNotifier extends StateNotifier<BotHistoryListState> {
     state = state.copyWith(isLoadingMore: true, error: () => null);
 
     try {
-      final response = await Supabase.instance.client
-          .from('bot_match_history')
-          .select()
-          .eq('user_id', user.id)
-          .order('played_at', ascending: false)
-          .range(offset, offset + botHistoryPageSize - 1);
-      if (gen != _generation) return;
-
-      final remoteRecords = (response as List<dynamic>)
-          .cast<Map<String, dynamic>>()
-          .map(BotMatchRecord.fromJson)
-          .toList();
+      final remoteRecords = await ref
+          .read(botHistoryRemoteFetcherProvider)(
+            userId: user.id,
+            limit: botHistoryPageSize,
+            offset: offset,
+          );
+      if (!ref.mounted || gen != _generation) return;
 
       _remoteOffset += remoteRecords.length;
 
@@ -265,8 +290,13 @@ class BotHistoryNotifier extends StateNotifier<BotHistoryListState> {
         hasMore: remoteRecords.length == botHistoryPageSize,
       );
     } catch (e, st) {
-      debugPrint('BotHistoryNotifier.loadMore failed: $e\n$st');
-      if (gen != _generation) return;
+      AppLogger.error(
+        'BotHistoryNotifier',
+        'loadMore failed',
+        error: e,
+        stackTrace: st,
+      );
+      if (!ref.mounted || gen != _generation) return;
       state = state.copyWith(
         isLoadingMore: false,
         error: () => 'Failed to load more bot matches.',
@@ -276,10 +306,6 @@ class BotHistoryNotifier extends StateNotifier<BotHistoryListState> {
 }
 
 final botMatchHistoryProvider =
-    StateNotifierProvider.autoDispose<BotHistoryNotifier, BotHistoryListState>(
-      (ref) {
-        ref.watch(currentUserProvider);
-        ref.watch(connectivityProvider.select((async) => async.value));
-        return BotHistoryNotifier(ref);
-      },
+    NotifierProvider.autoDispose<BotHistoryNotifier, BotHistoryListState>(
+      BotHistoryNotifier.new,
     );

@@ -1,19 +1,25 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:client/core/utils/app_logger.dart';
 import 'package:client/domain/engine/game_engine.dart';
 import 'package:client/domain/models/game_state.dart';
-import 'package:client/presentation/online/models/online_history_models.dart';
+import 'package:client/domain/models/online_history_models.dart';
 
 /// Fetches completed online multiplayer matches and move logs directly from
 /// Supabase (scoped by participant-only RLS policies) and deterministically
 /// reconstructs board states for replay using [GameEngine].
 class OnlineHistoryService {
   final SupabaseClient? _injectedClient;
+  final SupabaseClient Function()? clientProvider;
 
-  const OnlineHistoryService({SupabaseClient? client})
-    : _injectedClient = client;
+  const OnlineHistoryService({
+    SupabaseClient? client,
+    this.clientProvider,
+  }) : _injectedClient = client;
 
-  SupabaseClient get _client => _injectedClient ?? Supabase.instance.client;
+  SupabaseClient get _client =>
+      _injectedClient ??
+      (clientProvider != null ? clientProvider!() : Supabase.instance.client);
 
   /// Fetches a page of completed matches for [userId], newest first.
   Future<List<OnlineHistoryMatch>> fetchMatches({
@@ -116,7 +122,13 @@ class OnlineHistoryService {
         }
       }
       return map;
-    } catch (_) {
+    } catch (e, st) {
+      AppLogger.warn(
+        'OnlineHistoryService',
+        'Profile lookup failed; falling back to default names',
+        error: e,
+        stackTrace: st,
+      );
       return const {};
     }
   }

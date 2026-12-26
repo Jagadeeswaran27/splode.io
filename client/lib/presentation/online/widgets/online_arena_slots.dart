@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 
 /// Soft ambient corner spotlight tinted in a player's assigned color.
 class ArenaSpotlightGlow extends StatelessWidget {
@@ -255,10 +257,10 @@ class ArenaVsCrest extends StatelessWidget {
       ),
       child: Text(
         'VS',
-        style: GoogleFonts.outfit(
+        style: SplodeTextStyles.outfit(
           fontSize: isMatched ? 11.5 : 11,
           fontWeight: FontWeight.w900,
-          color: isMatched ? const Color(0xFFFFDF7D) : Colors.white70,
+          color: isMatched ? SplodeColors.goldHighlight : Colors.white70,
           letterSpacing: 1.2,
         ),
       ),
@@ -296,7 +298,7 @@ class ArenaFirstTag extends StatelessWidget {
           const SizedBox(width: 5),
           Text(
             'MOVES FIRST',
-            style: GoogleFonts.outfit(
+            style: SplodeTextStyles.outfit(
               fontSize: 9,
               fontWeight: FontWeight.w800,
               letterSpacing: 1.2,
@@ -393,7 +395,7 @@ class _OrbitalScannerPainter extends CustomPainter {
       center.dx + radius * math.cos(dotAngle),
       center.dy + radius * math.sin(dotAngle),
     );
-    canvas.drawCircle(dotPos, 3.0, Paint()..color = const Color(0xFFFFDF7D));
+    canvas.drawCircle(dotPos, 3.0, Paint()..color = SplodeColors.goldHighlight);
   }
 
   @override

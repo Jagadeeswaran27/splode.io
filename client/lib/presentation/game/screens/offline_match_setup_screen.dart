@@ -1,8 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/domain/models/ai_difficulty.dart';
 import 'package:client/domain/models/match_config.dart';
 import 'package:client/presentation/core/utils/responsive_layout.dart';
@@ -157,7 +158,7 @@ class _OfflineMatchSetupScreenState
         name: rawName.isEmpty
             ? (seat.isAi ? 'Bot ${i + 1}' : 'Player ${i + 1}')
             : rawName,
-        color: seat.color,
+        colorValue: seat.color.toARGB32(),
         isAi: seat.isAi,
         aiDifficulty: seat.isAi ? seat.aiDifficulty : null,
       );
@@ -169,7 +170,7 @@ class _OfflineMatchSetupScreenState
       players: players,
     );
 
-    ref.read(matchConfigProvider.notifier).state = config;
+    ref.read(matchConfigProvider.notifier).set(config);
     ref.read(gameStateProvider.notifier).initialize(config);
     context.pushReplacement('/local_match');
   }
@@ -178,7 +179,7 @@ class _OfflineMatchSetupScreenState
   Widget build(BuildContext context) {
     return Scaffold(
       extendBodyBehindAppBar: true,
-      backgroundColor: const Color(0xFF111111),
+      backgroundColor: SplodeColors.background,
       appBar: const SplodeAppBar(title: 'MATCH SETUP'),
       body: Stack(
         fit: StackFit.expand,
@@ -306,10 +307,10 @@ class _OfflineMatchSetupScreenState
       padding: const EdgeInsets.only(left: 4),
       child: Text(
         title,
-        style: GoogleFonts.outfit(
+        style: SplodeTextStyles.outfit(
           fontSize: 12,
           fontWeight: FontWeight.w800,
-          color: const Color(0xFFD4A44C),
+          color: SplodeColors.gold,
           letterSpacing: 3.2,
         ),
       ),
@@ -323,21 +324,21 @@ class _OfflineMatchSetupScreenState
         children: [
           Text(
             'PLAYERS',
-            style: GoogleFonts.outfit(
+            style: SplodeTextStyles.outfit(
               fontSize: 12,
               fontWeight: FontWeight.w800,
-              color: const Color(0xFFD4A44C),
+              color: SplodeColors.gold,
               letterSpacing: 3.2,
             ),
           ),
           const Spacer(),
           Text(
             '$_botCount/$kMaxPassAndPlayBots BOT',
-            style: GoogleFonts.inter(
+            style: SplodeTextStyles.inter(
               fontSize: 11,
               fontWeight: FontWeight.w600,
               color: _botLimitReached
-                  ? const Color(0xFFFFDF7D).withValues(alpha: 0.85)
+                  ? SplodeColors.goldHighlight.withValues(alpha: 0.85)
                   : Colors.white38,
               letterSpacing: 0.8,
               fontFeatures: const [FontFeature.tabularFigures()],

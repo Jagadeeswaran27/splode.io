@@ -3,8 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:google_fonts/google_fonts.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/presentation/game/widgets/lumi_avatar_orb.dart';
 import 'package:client/presentation/game/widgets/lumi_header_badge.dart';
 
@@ -212,7 +213,7 @@ class _LumiTutorIntroCardState extends State<LumiTutorIntroCard>
                                 children: [
                                   TextSpan(
                                     text: displayedText,
-                                    style: GoogleFonts.inter(
+                                    style: SplodeTextStyles.inter(
                                       fontSize: 13,
                                       color: Colors.white
                                           .withValues(alpha: 0.82),
@@ -224,7 +225,7 @@ class _LumiTutorIntroCardState extends State<LumiTutorIntroCard>
                                     const TextSpan(
                                       text: ' ▍',
                                       style: TextStyle(
-                                        color: Color(0xFFD4A44C),
+                                        color: SplodeColors.gold,
                                         fontSize: 11,
                                       ),
                                     ),

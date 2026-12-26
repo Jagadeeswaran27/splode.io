@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:client/domain/models/tutorial_module.dart';
 import 'package:client/presentation/auth/providers/auth_provider.dart';
 import 'package:client/presentation/game/providers/tutorial_progress_provider.dart';
-import 'package:client/presentation/game/services/tutorial_progress_service.dart';
+import 'package:client/data/services/tutorial_progress_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

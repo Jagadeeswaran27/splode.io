@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/presentation/auth/providers/auth_provider.dart';
 import 'package:client/presentation/core/utils/responsive_layout.dart';
 import 'package:client/presentation/core/widgets/constellation_background.dart';
@@ -29,7 +30,7 @@ class _BattleArchiveScreenState extends ConsumerState<BattleArchiveScreen> {
 
     return Scaffold(
       extendBodyBehindAppBar: true,
-      backgroundColor: const Color(0xFF111111),
+      backgroundColor: SplodeColors.background,
       appBar: const SplodeAppBar(title: 'BATTLE ARCHIVE'),
       body: Stack(
         fit: StackFit.expand,

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:google_fonts/google_fonts.dart';
+
+import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 
 /// Overline metadata pill for [TutorialCard] displaying module number,
 /// step count, and BP reward bounty.
@@ -21,8 +23,8 @@ class TutorialCardPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const amberGold = Color(0xFFD4A44C);
-    const brightAmber = Color(0xFFFFDF7D);
+    const amberGold = SplodeColors.gold;
+    const brightAmber = SplodeColors.goldHighlight;
 
     return FittedBox(
       fit: BoxFit.scaleDown,
@@ -46,7 +48,7 @@ class TutorialCardPill extends StatelessWidget {
             ),
             child: Text(
               'MODULE $moduleNumber',
-              style: GoogleFonts.outfit(
+              style: SplodeTextStyles.outfit(
                 fontSize: 9.5,
                 fontWeight: FontWeight.w700,
                 color: isUnlocked ? brightAmber : Colors.white38,
@@ -68,7 +70,7 @@ class TutorialCardPill extends StatelessWidget {
           const SizedBox(width: 7),
           Text(
             '$stepCount STEPS',
-            style: GoogleFonts.inter(
+            style: SplodeTextStyles.inter(
               fontSize: 10.5,
               fontWeight: FontWeight.w600,
               color: isUnlocked ? Colors.white54 : Colors.white24,
@@ -108,7 +110,7 @@ class TutorialCardPill extends StatelessWidget {
               ),
               child: Text(
                 isCompleted ? '✓ $bpReward BP' : '+$bpReward BP',
-                style: GoogleFonts.outfit(
+                style: SplodeTextStyles.outfit(
                   fontSize: 9.5,
                   fontWeight: FontWeight.w700,
                   color: isCompleted

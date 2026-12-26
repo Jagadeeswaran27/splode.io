@@ -1,8 +1,9 @@
 import 'dart:ui';
 
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/presentation/core/widgets/auth_button.dart';
 import 'package:client/presentation/online/models/online_match_models.dart';
 
@@ -28,7 +29,7 @@ class OnlineMatchOverOverlay extends StatelessWidget {
     final title = isDraw ? 'DRAW' : (isWin ? 'VICTORY' : 'DEFEAT');
     final accent = isDraw
         ? Colors.white70
-        : (isWin ? const Color(0xFFD4A44C) : const Color(0xFFF43F5E));
+        : (isWin ? SplodeColors.gold : SplodeColors.danger);
     final reasonText = switch (result.endReason) {
       'resign' => 'By resignation',
       'timeout' => 'By timeout',
@@ -73,7 +74,7 @@ class OnlineMatchOverOverlay extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: GoogleFonts.outfit(
+                      style: SplodeTextStyles.outfit(
                         fontSize: 32,
                         fontWeight: FontWeight.w900,
                         color: accent,
@@ -83,7 +84,7 @@ class OnlineMatchOverOverlay extends StatelessWidget {
                     const SizedBox(height: 6),
                     Text(
                       reasonText,
-                      style: GoogleFonts.inter(
+                      style: SplodeTextStyles.inter(
                         fontSize: 13,
                         color: Colors.white60,
                       ),
@@ -104,7 +105,7 @@ class OnlineMatchOverOverlay extends StatelessWidget {
                         ),
                         child: Text(
                           deltaText,
-                          style: GoogleFonts.outfit(
+                          style: SplodeTextStyles.outfit(
                             fontSize: 22,
                             fontWeight: FontWeight.w900,
                             color: Colors.white,
@@ -115,7 +116,7 @@ class OnlineMatchOverOverlay extends StatelessWidget {
                         const SizedBox(height: 8),
                         Text(
                           '${myResult.ratingBefore} → ${myResult.ratingAfter} BP',
-                          style: GoogleFonts.inter(
+                          style: SplodeTextStyles.inter(
                             fontSize: 12,
                             color: Colors.white54,
                           ),

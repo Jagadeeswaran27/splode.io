@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
-import 'cell.dart';
-import 'move_record.dart';
+
+import 'package:client/domain/models/cell.dart';
+import 'package:client/domain/models/move_record.dart';
 
 class GameState extends Equatable {
   final List<List<Cell>> board;

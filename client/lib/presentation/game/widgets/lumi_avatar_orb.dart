@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
+
 /// Reusable glowing Lumi mascot orb widget matching the How-to-Play tutorial design.
 /// Features a radiant amber radial gradient, glowing white core, and pulsating shadow.
 class LumiAvatarOrb extends StatelessWidget {
@@ -24,7 +26,7 @@ class LumiAvatarOrb extends StatelessWidget {
         gradient: const RadialGradient(
           colors: [
             Color(0xFFFFE8A0),
-            Color(0xFFD4A44C),
+            SplodeColors.gold,
             Color(0xFFAA7B2E),
           ],
           stops: [0.0, 0.5, 1.0],
@@ -33,7 +35,7 @@ class LumiAvatarOrb extends StatelessWidget {
             ? null
             : [
                 BoxShadow(
-                  color: const Color(0xFFD4A44C).withValues(
+                  color: SplodeColors.gold.withValues(
                     alpha: 0.45 + 0.2 * glowProgress,
                   ),
                   blurRadius: 16,

@@ -1,34 +1,69 @@
 import 'dart:isolate';
 import 'dart:typed_data';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/legacy.dart';
 
 import 'package:client/application/ai/ai_isolate_worker.dart';
+import 'package:client/data/services/game_persistence_service.dart';
 import 'package:client/domain/engine/game_engine.dart';
 import 'package:client/domain/models/ai_difficulty.dart';
+import 'package:client/domain/models/bot_bp_rules.dart';
+import 'package:client/domain/models/cell.dart';
 import 'package:client/domain/models/fast_board.dart';
 import 'package:client/domain/models/game_state.dart';
 import 'package:client/domain/models/match_config.dart';
 import 'package:client/presentation/game/providers/bot_history_provider.dart';
-import 'package:client/presentation/game/services/game_persistence_service.dart';
 
-final matchConfigProvider = StateProvider<MatchConfig>((ref) {
-  return const MatchConfig(
+class MatchConfigNotifier extends Notifier<MatchConfig> {
+  @override
+  MatchConfig build() => const MatchConfig(
     rows: 9,
     cols: 6,
     players: [
-      PlayerConfig(id: 'p1', name: 'Player 1', color: Color(0xFFD4A44C)),
-      PlayerConfig(id: 'p2', name: 'Player 2', color: Color(0xFFF5F0E8)),
+      PlayerConfig(id: 'p1', name: 'Player 1', colorValue: 0xFFD4A44C),
+      PlayerConfig(id: 'p2', name: 'Player 2', colorValue: 0xFFF5F0E8),
     ],
   );
-});
 
-final bpChangeProvider = StateProvider<int?>((ref) => null);
+  void set(MatchConfig config) => state = config;
+}
 
-final gameHistoryProvider = StateProvider<List<GameState>>((ref) => []);
-final viewIndexProvider = StateProvider<int>((ref) => 0);
+class BpChangeNotifier extends Notifier<int?> {
+  @override
+  int? build() => null;
+
+  void set(int? value) => state = value;
+}
+
+class GameHistoryNotifier extends Notifier<List<GameState>> {
+  @override
+  List<GameState> build() => const [];
+
+  void set(List<GameState> history) => state = history;
+}
+
+class ViewIndexNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void set(int index) => state = index;
+}
+
+final matchConfigProvider =
+    NotifierProvider<MatchConfigNotifier, MatchConfig>(MatchConfigNotifier.new);
+
+final bpChangeProvider = NotifierProvider<BpChangeNotifier, int?>(
+  BpChangeNotifier.new,
+);
+
+final gameHistoryProvider =
+    NotifierProvider<GameHistoryNotifier, List<GameState>>(
+      GameHistoryNotifier.new,
+    );
+
+final viewIndexProvider = NotifierProvider<ViewIndexNotifier, int>(
+  ViewIndexNotifier.new,
+);
 
 final viewedGameStateProvider = Provider<GameState>((ref) {
   final history = ref.watch(gameHistoryProvider);
@@ -41,35 +76,31 @@ final viewedGameStateProvider = Provider<GameState>((ref) {
   return history[viewIndex];
 });
 
-final gameStateProvider = StateNotifierProvider<GameStateNotifier, GameState>((
-  ref,
-) {
-  return GameStateNotifier(ref);
-});
+final gameStateProvider = NotifierProvider<GameStateNotifier, GameState>(
+  GameStateNotifier.new,
+);
 
-class GameStateNotifier extends StateNotifier<GameState> {
-  final Ref ref;
-
-  GameStateNotifier(this.ref)
-    : super(GameEngine.createInitialState(9, 6, ['p1', 'p2']));
-
+class GameStateNotifier extends Notifier<GameState> {
   bool _isProcessing = false;
   int _sessionToken = 0;
 
+  @override
+  GameState build() => GameEngine.createInitialState(9, 6, ['p1', 'p2']);
+
   void initialize(MatchConfig config) {
-    _sessionToken++;
+    final session = ++_sessionToken;
     _isProcessing = false;
-    ref.read(bpChangeProvider.notifier).state = null;
+    ref.read(bpChangeProvider.notifier).set(null);
     final initialState = GameEngine.createInitialState(
       config.rows,
       config.cols,
       config.players.map((p) => p.id).toList(),
     ).copyWith(isTutorial: config.isTutorial);
     state = initialState;
-    ref.read(gameHistoryProvider.notifier).state = [initialState];
-    ref.read(viewIndexProvider.notifier).state = 0;
+    ref.read(gameHistoryProvider.notifier).set([initialState]);
+    ref.read(viewIndexProvider.notifier).set(0);
     if (!config.isTutorial) {
-      _saveState();
+      _saveState(session);
     }
     _checkAiTurn();
   }
@@ -77,17 +108,36 @@ class GameStateNotifier extends StateNotifier<GameState> {
   void restoreState(GameState savedState) {
     _sessionToken++;
     _isProcessing = false;
-    ref.read(bpChangeProvider.notifier).state = null;
+    ref.read(bpChangeProvider.notifier).set(null);
     state = savedState;
-    ref.read(gameHistoryProvider.notifier).state = [savedState];
-    ref.read(viewIndexProvider.notifier).state = 0;
+    ref.read(gameHistoryProvider.notifier).set([savedState]);
+    ref.read(viewIndexProvider.notifier).set(0);
     _checkAiTurn();
+  }
+
+  /// Replaces the live board for scripted flows (e.g., Academy tutorials)
+  /// without allowing external notifiers to mutate `state` directly.
+  void applyPresetBoard(
+    List<List<Cell>> board, {
+    bool resetMeta = false,
+  }) {
+    final next = resetMeta
+        ? state.copyWith(
+            board: board,
+            currentPlayerIndex: 0,
+            isGameOver: false,
+            winner: () => null,
+            turnCount: 0,
+            lastMove: () => null,
+          )
+        : state.copyWith(board: board);
+    state = next;
   }
 
   void stepBackward() {
     final idx = ref.read(viewIndexProvider);
     if (idx > 0) {
-      ref.read(viewIndexProvider.notifier).state = idx - 1;
+      ref.read(viewIndexProvider.notifier).set(idx - 1);
     }
   }
 
@@ -95,40 +145,39 @@ class GameStateNotifier extends StateNotifier<GameState> {
     final idx = ref.read(viewIndexProvider);
     final history = ref.read(gameHistoryProvider);
     if (idx < history.length - 1) {
-      ref.read(viewIndexProvider.notifier).state = idx + 1;
+      ref.read(viewIndexProvider.notifier).set(idx + 1);
     }
   }
 
   void jumpToLatest() {
     final history = ref.read(gameHistoryProvider);
     if (history.isNotEmpty) {
-      ref.read(viewIndexProvider.notifier).state = history.length - 1;
+      ref.read(viewIndexProvider.notifier).set(history.length - 1);
     }
   }
 
   void jumpToStart() {
-    ref.read(viewIndexProvider.notifier).state = 0;
+    ref.read(viewIndexProvider.notifier).set(0);
   }
 
-  Future<void> _saveState() async {
+  Future<void> _saveState(int session) async {
+    if (!ref.mounted || session != _sessionToken) return;
     final config = ref.read(matchConfigProvider);
     if (config.isTutorial) return;
     await ref.read(gamePersistenceServiceProvider).saveGame(state, config);
   }
 
   void quitGame() {
+    _sessionToken++;
+    _isProcessing = false;
+    ref.read(bpChangeProvider.notifier).set(null);
     ref.read(gamePersistenceServiceProvider).clearSavedGame();
 
-    // If ranked game is in progress and they quit in the middle of it, count as a loss.
     if (!state.isGameOver && state.turnCount > 0) {
       final config = ref.read(matchConfigProvider);
       final bots = config.players.where((p) => p.isAi).toList();
-
       if (bots.isNotEmpty && config.isRanked) {
-        final bot = bots.first;
-        final difficulty = bot.aiDifficulty?.name ?? 'easy';
-
-        // Fire and forget backend save for the loss penalty
+        final difficulty = bots.first.aiDifficulty?.name ?? 'easy';
         ref
             .read(botHistoryManagerProvider)
             .recordMatch(difficulty, 'loss', isRanked: true);
@@ -138,77 +187,57 @@ class GameStateNotifier extends StateNotifier<GameState> {
 
   Future<bool> processMove(int row, int col) async {
     if (_isProcessing || state.isGameOver) return false;
-
-    final valid = GameEngine.isValidMove(state, row, col, state.currentPlayer);
-    if (!valid) return false;
+    if (!GameEngine.isValidMove(state, row, col, state.currentPlayer)) {
+      return false;
+    }
 
     final session = _sessionToken;
     _isProcessing = true;
     final steps = GameEngine.processMove(state, row, col, state.currentPlayer);
     for (int i = 0; i < steps.length; i++) {
-      if (!mounted || session != _sessionToken) return false;
+      if (!ref.mounted || session != _sessionToken) return false;
       state = steps[i];
 
       if (i == 0) {
-        // Initial placement
         await Future.delayed(const Duration(milliseconds: 100));
       } else if (i % 2 == 1) {
-        // Odd index: Explode phase (orbs in flight)
-        // Match the 350ms duration from FlyingOrbOverlay
         await Future.delayed(const Duration(milliseconds: 350));
       } else {
-        // Even index (except 0): Distribute phase (orbs landed)
-        // Brief pause so the player sees the result before the next explosion
         await Future.delayed(const Duration(milliseconds: 100));
       }
-      if (!mounted || session != _sessionToken) return false;
-      _saveState();
+      if (!ref.mounted || session != _sessionToken) return false;
+      _saveState(session);
     }
     _isProcessing = false;
 
-    // Push the stable post-move state to history
     final currentHistory = ref.read(gameHistoryProvider);
-    ref.read(gameHistoryProvider.notifier).state = [...currentHistory, state];
-
-    // Jump the view to the latest, but only if they are not actively scrubbing history.
-    // If they are watching a chain reaction, we should keep them at the present.
-    ref.read(viewIndexProvider.notifier).state = currentHistory.length;
+    ref.read(gameHistoryProvider.notifier).set([...currentHistory, state]);
+    ref.read(viewIndexProvider.notifier).set(currentHistory.length);
 
     if (state.isGameOver) {
       _handleGameOver();
     } else {
       _checkAiTurn();
     }
-
     return true;
   }
 
   Future<void> _handleGameOver() async {
     final config = ref.read(matchConfigProvider);
     final bots = config.players.where((p) => p.isAi).toList();
-
-    // Only save if playing against a bot
-    if (bots.isEmpty) {
-      return;
-    }
+    if (bots.isEmpty) return;
 
     final bot = bots.first;
     final result = (state.winner == bot.id) ? 'loss' : 'win';
     final difficulty = bot.aiDifficulty?.name ?? 'easy';
 
-    int bpChange = 0;
-    if (config.isRanked) {
-      if (difficulty == 'hard') {
-        bpChange = result == 'win' ? 10 : -5;
-      } else if (difficulty == 'expert') {
-        bpChange = result == 'win' ? 20 : -5;
-      }
-    }
+    final bpChange = calculateBotBpDelta(
+      difficulty: difficulty,
+      result: result,
+      isRanked: config.isRanked,
+    );
+    ref.read(bpChangeProvider.notifier).set(bpChange);
 
-    // Set UI state immediately!
-    ref.read(bpChangeProvider.notifier).state = bpChange;
-
-    // Fire and forget backend save
     ref
         .read(botHistoryManagerProvider)
         .recordMatch(difficulty, result, isRanked: config.isRanked);
@@ -220,29 +249,25 @@ class GameStateNotifier extends StateNotifier<GameState> {
     final config = ref.read(matchConfigProvider);
     if (config.isTutorial) return;
     final currentPlayerConfig = config.players[state.currentPlayerIndex];
-
     if (!currentPlayerConfig.isAi) return;
 
     final session = _sessionToken;
     _isProcessing = true;
-
-    // Simulate thinking time and let UI settle
     final minimumThinkingTime = Future.delayed(
       const Duration(milliseconds: 600),
     );
 
-    // Convert GameState to FastBoard Int32List
     final gridData = Int32List(config.rows * config.cols);
     for (int r = 0; r < config.rows; r++) {
       for (int c = 0; c < config.cols; c++) {
         final cell = state.board[r][c];
-        final orbs = cell.orbCount;
-        int ownerIndex = 0;
-        if (cell.ownerId != null) {
-          ownerIndex =
-              config.players.indexWhere((p) => p.id == cell.ownerId) + 1;
-        }
-        gridData[r * config.cols + c] = FastBoard.createCell(ownerIndex, orbs);
+        final ownerIndex = cell.ownerId != null
+            ? config.players.indexWhere((p) => p.id == cell.ownerId) + 1
+            : 0;
+        gridData[r * config.cols + c] = FastBoard.createCell(
+          ownerIndex,
+          cell.orbCount,
+        );
       }
     }
 
@@ -251,15 +276,14 @@ class GameStateNotifier extends StateNotifier<GameState> {
       cols: config.cols,
       gridData: gridData,
       turnCount: state.turnCount,
-      aiPlayerIndex: state.currentPlayerIndex + 1, // 1-indexed for FastBoard
+      aiPlayerIndex: state.currentPlayerIndex + 1,
       difficulty: currentPlayerConfig.aiDifficulty ?? AiDifficulty.easy,
     );
 
     final result = await Isolate.run(() => computeMoveInIsolate(payload));
+    await minimumThinkingTime;
 
-    await minimumThinkingTime; // Ensure we waited at least 600ms
-
-    if (!mounted || session != _sessionToken || state.isGameOver) return;
+    if (!ref.mounted || session != _sessionToken || state.isGameOver) return;
     _isProcessing = false;
     processMove(result.row, result.col);
   }

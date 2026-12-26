@@ -1,18 +1,19 @@
-import 'package:flutter/foundation.dart';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/legacy.dart';
 
+import 'package:client/core/providers/supabase_provider.dart';
+import 'package:client/core/utils/app_logger.dart';
+import 'package:client/data/services/online_history_service.dart';
 import 'package:client/domain/models/game_state.dart';
+import 'package:client/domain/models/online_history_models.dart';
 import 'package:client/presentation/auth/providers/auth_provider.dart';
 import 'package:client/presentation/core/providers/connectivity_provider.dart';
-import 'package:client/presentation/online/models/online_history_models.dart';
-import 'package:client/presentation/online/services/online_history_service.dart';
 
 const int onlineHistoryPageSize = 20;
 
 final onlineHistoryServiceProvider = Provider<OnlineHistoryService>(
-  (ref) => const OnlineHistoryService(),
+  (ref) => OnlineHistoryService(
+    clientProvider: () => ref.read(supabaseClientProvider),
+  ),
 );
 
 /// Paginated state for the authenticated player's online match archive.
@@ -52,17 +53,39 @@ class OnlineHistoryListState {
   }
 }
 
-class OnlineHistoryNotifier extends StateNotifier<OnlineHistoryListState> {
-  final Ref _ref;
+/// Riverpod 3 [Notifier] managing paginated online match history.
+class OnlineHistoryNotifier extends Notifier<OnlineHistoryListState> {
   int _generation = 0;
 
-  OnlineHistoryNotifier(this._ref) : super(const OnlineHistoryListState()) {
-    loadInitial();
+  @override
+  OnlineHistoryListState build() {
+    final buildGen = ++_generation;
+    final user = ref.watch(currentUserProvider);
+    final isOnline =
+        ref.watch(connectivityProvider.select((async) => async.value)) ?? true;
+
+    if (user == null) {
+      return const OnlineHistoryListState();
+    }
+    if (!isOnline) {
+      return const OnlineHistoryListState(
+        isOffline: true,
+        error: 'Offline — connect to view online match history.',
+      );
+    }
+
+    Future.microtask(() {
+      if (ref.mounted && buildGen == _generation) {
+        loadInitial();
+      }
+    });
+    return const OnlineHistoryListState(isLoading: true);
   }
 
   Future<void> loadInitial() async {
-    final user = _ref.read(currentUserProvider);
-    final isOnline = _ref.read(connectivityProvider).value ?? true;
+    if (!ref.mounted) return;
+    final user = ref.read(currentUserProvider);
+    final isOnline = ref.read(connectivityProvider).value ?? true;
 
     if (user == null) {
       state = const OnlineHistoryListState();
@@ -86,22 +109,27 @@ class OnlineHistoryNotifier extends StateNotifier<OnlineHistoryListState> {
     );
 
     try {
-      final page = await _ref
+      final page = await ref
           .read(onlineHistoryServiceProvider)
           .fetchMatches(
             userId: user.id,
             limit: onlineHistoryPageSize,
             offset: 0,
           );
-      if (gen != _generation) return;
+      if (!ref.mounted || gen != _generation) return;
 
       state = OnlineHistoryListState(
         matches: page,
         hasMore: page.length == onlineHistoryPageSize,
       );
     } catch (e, st) {
-      debugPrint('OnlineHistoryNotifier.loadInitial failed: $e\n$st');
-      if (gen != _generation) return;
+      AppLogger.error(
+        'OnlineHistoryNotifier',
+        'loadInitial failed',
+        error: e,
+        stackTrace: st,
+      );
+      if (!ref.mounted || gen != _generation) return;
       state = state.copyWith(
         isLoading: false,
         error: () => 'Failed to load online match history.',
@@ -112,10 +140,15 @@ class OnlineHistoryNotifier extends StateNotifier<OnlineHistoryListState> {
   Future<void> refresh() => loadInitial();
 
   Future<void> loadMore() async {
-    if (state.isLoading || state.isLoadingMore || !state.hasMore) return;
+    if (!ref.mounted ||
+        state.isLoading ||
+        state.isLoadingMore ||
+        !state.hasMore) {
+      return;
+    }
 
-    final user = _ref.read(currentUserProvider);
-    final isOnline = _ref.read(connectivityProvider).value ?? true;
+    final user = ref.read(currentUserProvider);
+    final isOnline = ref.read(connectivityProvider).value ?? true;
     if (user == null || !isOnline) return;
 
     final gen = _generation;
@@ -123,14 +156,14 @@ class OnlineHistoryNotifier extends StateNotifier<OnlineHistoryListState> {
     state = state.copyWith(isLoadingMore: true, error: () => null);
 
     try {
-      final page = await _ref
+      final page = await ref
           .read(onlineHistoryServiceProvider)
           .fetchMatches(
             userId: user.id,
             limit: onlineHistoryPageSize,
             offset: offset,
           );
-      if (gen != _generation) return;
+      if (!ref.mounted || gen != _generation) return;
 
       final existingIds = state.matches.map((m) => m.id).toSet();
       final uniqueNew = page.where((m) => !existingIds.contains(m.id)).toList();
@@ -141,8 +174,13 @@ class OnlineHistoryNotifier extends StateNotifier<OnlineHistoryListState> {
         hasMore: page.length == onlineHistoryPageSize,
       );
     } catch (e, st) {
-      debugPrint('OnlineHistoryNotifier.loadMore failed: $e\n$st');
-      if (gen != _generation) return;
+      AppLogger.error(
+        'OnlineHistoryNotifier',
+        'loadMore failed',
+        error: e,
+        stackTrace: st,
+      );
+      if (!ref.mounted || gen != _generation) return;
       state = state.copyWith(
         isLoadingMore: false,
         error: () => 'Failed to load more matches.',
@@ -152,14 +190,9 @@ class OnlineHistoryNotifier extends StateNotifier<OnlineHistoryListState> {
 }
 
 final onlineHistoryProvider =
-    StateNotifierProvider.autoDispose<
-      OnlineHistoryNotifier,
-      OnlineHistoryListState
-    >((ref) {
-      ref.watch(currentUserProvider);
-      ref.watch(connectivityProvider.select((async) => async.value));
-      return OnlineHistoryNotifier(ref);
-    });
+    NotifierProvider.autoDispose<OnlineHistoryNotifier, OnlineHistoryListState>(
+      OnlineHistoryNotifier.new,
+    );
 
 /// Loads persisted moves for an archived match and reconstructs all settled
 /// board states deterministically with [GameEngine].

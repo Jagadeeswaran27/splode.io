@@ -1,16 +1,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/domain/models/game_state.dart';
+import 'package:client/domain/models/online_history_models.dart';
 import 'package:client/presentation/auth/providers/auth_provider.dart';
 import 'package:client/presentation/core/widgets/constellation_background.dart';
+import 'package:client/presentation/core/widgets/match_replay_bar.dart';
 import 'package:client/presentation/core/widgets/match_replay_sheet.dart';
 import 'package:client/presentation/core/widgets/splode_app_bar.dart';
 import 'package:client/presentation/game/widgets/game_board_widget.dart';
-import 'package:client/presentation/online/models/online_history_models.dart';
 import 'package:client/presentation/online/providers/online_history_provider.dart';
-import 'package:client/presentation/online/widgets/online_replay_bar.dart';
 import 'package:client/presentation/online/widgets/online_replay_summary_header.dart';
 
 /// Read-only replay screen for a completed online multiplayer match fetched
@@ -39,12 +40,12 @@ class _OnlineMatchReplayScreenState
     final match = widget.match;
     if (match == null) {
       return Scaffold(
-        backgroundColor: const Color(0xFF111111),
+        backgroundColor: SplodeColors.background,
         appBar: const SplodeAppBar(title: 'MATCH REPLAY'),
         body: Center(
           child: Text(
             'Match data unavailable.',
-            style: GoogleFonts.inter(color: Colors.white60),
+            style: SplodeTextStyles.inter(color: Colors.white60),
           ),
         ),
       );
@@ -55,7 +56,7 @@ class _OnlineMatchReplayScreenState
     final matchConfig = match.toMatchConfig();
 
     return Scaffold(
-      backgroundColor: const Color(0xFF111111),
+      backgroundColor: SplodeColors.background,
       appBar: SplodeAppBar(
         title: match.isRanked ? 'RANKED REPLAY' : 'CASUAL REPLAY',
         actions: [
@@ -88,7 +89,7 @@ class _OnlineMatchReplayScreenState
             top: false,
             child: replayAsync.when(
               loading: () => const Center(
-                child: CircularProgressIndicator(color: Color(0xFFD4A44C)),
+                child: CircularProgressIndicator(color: SplodeColors.gold),
               ),
               error: (_, _) => Center(
                 child: Padding(
@@ -104,7 +105,7 @@ class _OnlineMatchReplayScreenState
                       const SizedBox(height: 12),
                       Text(
                         'Failed to load replay moves.',
-                        style: GoogleFonts.inter(color: Colors.white70),
+                        style: SplodeTextStyles.inter(color: Colors.white70),
                       ),
                       const SizedBox(height: 12),
                       TextButton(
@@ -112,8 +113,8 @@ class _OnlineMatchReplayScreenState
                             ref.invalidate(onlineMatchReplayProvider(match)),
                         child: Text(
                           'RETRY',
-                          style: GoogleFonts.outfit(
-                            color: const Color(0xFFD4A44C),
+                          style: SplodeTextStyles.outfit(
+                            color: SplodeColors.gold,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 1.4,
                           ),
@@ -157,7 +158,7 @@ class _OnlineMatchReplayScreenState
             child: Text(
               'No moves were recorded for this match.',
               textAlign: TextAlign.center,
-              style: GoogleFonts.inter(fontSize: 12, color: Colors.white54),
+              style: SplodeTextStyles.inter(fontSize: 12, color: Colors.white54),
             ),
           ),
         Expanded(
@@ -171,23 +172,23 @@ class _OnlineMatchReplayScreenState
           padding: const EdgeInsets.only(top: 4),
           child: Text(
             isAtEnd ? 'FINAL POSITION' : 'VIEWING REPLAY',
-            style: GoogleFonts.outfit(
+            style: SplodeTextStyles.outfit(
               fontSize: 11.5,
               fontWeight: FontWeight.w800,
               letterSpacing: 2.4,
-              color: isAtEnd ? Colors.white38 : const Color(0xFFD4A44C),
+              color: isAtEnd ? Colors.white38 : SplodeColors.gold,
             ),
           ),
         ),
-        OnlineReplayBar(
+        MatchReplayBar(
           viewedState: viewedState,
           viewIndex: safeIndex,
           totalEntries: history.length,
-          isLive: isAtEnd,
+          isAtLatest: isAtEnd,
           onStart: () => _selectIndex(0, history.length),
           onBack: () => _selectIndex(safeIndex - 1, history.length),
           onForward: () => _selectIndex(safeIndex + 1, history.length),
-          onLive: () => _selectIndex(history.length - 1, history.length),
+          onLatest: () => _selectIndex(history.length - 1, history.length),
         ),
       ],
     );

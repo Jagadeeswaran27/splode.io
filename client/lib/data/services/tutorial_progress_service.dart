@@ -2,15 +2,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:client/core/providers/supabase_provider.dart';
+import 'package:client/core/utils/app_logger.dart';
 import 'package:client/domain/models/tutorial_module.dart';
 
 final tutorialProgressServiceProvider = Provider(
-  (ref) => TutorialProgressService(),
+  (ref) => TutorialProgressService(
+    clientProvider: () => ref.read(supabaseClientProvider),
+  ),
 );
 
 /// Service handling user-scoped local (SharedPreferences) and cloud (Supabase)
 /// persistence for training module completion and unlock progress.
 class TutorialProgressService {
+  final SupabaseClient Function()? clientProvider;
+
+  const TutorialProgressService({this.clientProvider});
+
+  SupabaseClient get _client =>
+      clientProvider != null ? clientProvider!() : Supabase.instance.client;
   static const String _storageKey = 'splode_completed_tutorials';
   static const String _metadataKey = 'completed_tutorials';
 
@@ -67,8 +77,13 @@ class TutorialProgressService {
             .whereType<TutorialModule>()
             .toSet();
       }
-    } catch (_) {
-      // Gracefully fallback to empty set if metadata parsing fails
+    } catch (e, st) {
+      AppLogger.warn(
+        'TutorialProgressService',
+        'Failed to parse cloud completed modules',
+        error: e,
+        stackTrace: st,
+      );
     }
     return <TutorialModule>{};
   }
@@ -79,15 +94,20 @@ class TutorialProgressService {
     Set<TutorialModule> modules,
   ) async {
     try {
-      await Supabase.instance.client.auth.updateUser(
+      await _client.auth.updateUser(
         UserAttributes(
           data: {
             _metadataKey: modules.map((m) => m.id).toList(),
           },
         ),
       );
-    } catch (_) {
-      // Offline or network error - local storage remains source of truth
+    } catch (e, st) {
+      AppLogger.warn(
+        'TutorialProgressService',
+        'Failed to sync completed modules to cloud',
+        error: e,
+        stackTrace: st,
+      );
     }
   }
 
@@ -111,26 +131,23 @@ class TutorialProgressService {
     return merged;
   }
 
-  /// Awards [bpAmount] Blast Points to the user's profile in Supabase.
-  Future<int?> awardModuleBp(User user, int bpAmount) async {
-    if (bpAmount <= 0) return null;
+  /// Atomically claims the one-time Blast Points bounty for [module] via the
+  /// server-side `claim_tutorial_bp` RPC. Returns the new BP balance, or `null`
+  /// if already claimed or offline.
+  Future<int?> claimModuleBp(TutorialModule module) async {
     try {
-      final profileResponse = await Supabase.instance.client
-          .from('profiles')
-          .select('blast_points')
-          .eq('id', user.id)
-          .single();
-      final currentBp = profileResponse['blast_points'] as int? ?? 1200;
-      final newBp = (currentBp + bpAmount).clamp(0, 99999);
-
-      await Supabase.instance.client
-          .from('profiles')
-          .update({'blast_points': newBp})
-          .eq('id', user.id);
-
-      return newBp;
-    } catch (_) {
-      // Offline or network error - profile update will proceed gracefully
+      final result = await _client.rpc(
+        'claim_tutorial_bp',
+        params: {'p_module_id': module.id},
+      );
+      return (result as num?)?.toInt();
+    } catch (e, st) {
+      AppLogger.warn(
+        'TutorialProgressService',
+        'Failed to claim module BP for ${module.id}',
+        error: e,
+        stackTrace: st,
+      );
       return null;
     }
   }

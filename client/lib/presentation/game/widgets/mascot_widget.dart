@@ -1,8 +1,9 @@
 import 'dart:ui' as dart_ui;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:google_fonts/google_fonts.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/presentation/game/widgets/lumi_continue_button.dart';
 
 /// The Lumi mascot — a sentient glowing coach orb in a horizontal dialogue card.
@@ -93,8 +94,8 @@ class _LumiMascotState extends State<LumiMascot> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    const amberGold = Color(0xFFD4A44C);
-    const brightAmber = Color(0xFFFFDF7D);
+    const amberGold = SplodeColors.gold;
+    const brightAmber = SplodeColors.goldHighlight;
 
     return SlideTransition(
       position: _slideAnimation,
@@ -143,7 +144,7 @@ class _LumiMascotState extends State<LumiMascot> with TickerProviderStateMixin {
                               gradient: const RadialGradient(
                                 colors: [
                                   Color(0xFFFFE8A0),
-                                  Color(0xFFD4A44C),
+                                  SplodeColors.gold,
                                   Color(0xFFAA7B2E),
                                 ],
                                 stops: [0.0, 0.5, 1.0],
@@ -196,7 +197,7 @@ class _LumiMascotState extends State<LumiMascot> with TickerProviderStateMixin {
                               children: [
                                 Text(
                                   'LUMI',
-                                  style: GoogleFonts.outfit(
+                                  style: SplodeTextStyles.outfit(
                                     color: amberGold,
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.w800,
@@ -224,7 +225,7 @@ class _LumiMascotState extends State<LumiMascot> with TickerProviderStateMixin {
                                   ),
                                   child: Text(
                                     'STEP ${widget.stepIndex + 1} OF ${widget.totalSteps}',
-                                    style: GoogleFonts.inter(
+                                    style: SplodeTextStyles.inter(
                                       color: Colors.white54,
                                       fontSize: 9.5,
                                       fontWeight: FontWeight.w700,
@@ -244,7 +245,7 @@ class _LumiMascotState extends State<LumiMascot> with TickerProviderStateMixin {
                                 widget.headline!,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.outfit(
+                                style: SplodeTextStyles.outfit(
                                   color: widget.isFeedback
                                       ? brightAmber
                                       : Colors.white,
@@ -259,7 +260,7 @@ class _LumiMascotState extends State<LumiMascot> with TickerProviderStateMixin {
                               widget.message,
                               maxLines: widget.onNextPressed != null ? 2 : 3,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.inter(
+                              style: SplodeTextStyles.inter(
                                 color: Colors.white.withValues(alpha: 0.78),
                                 fontSize: 12,
                                 fontWeight: FontWeight.w400,

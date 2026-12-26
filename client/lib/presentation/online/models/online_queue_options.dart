@@ -1,3 +1,5 @@
+import 'package:client/domain/models/grid_size_option.dart';
+
 /// Game mode for online matchmaking queues.
 enum OnlineMode {
   ranked(
@@ -39,23 +41,21 @@ enum OnlineTimeControl {
   });
 }
 
-/// Board dimension options matching the Go backend matchmaking pools.
+/// Board dimension options matching the Go backend matchmaking pools,
+/// backed by the canonical domain [GridSizeOption] enum.
 enum OnlineGridOption {
-  small(rows: 6, cols: 4, label: '6×4', tag: 'COMPACT'),
-  medium(rows: 9, cols: 6, label: '9×6', tag: 'STANDARD'),
-  large(rows: 12, cols: 8, label: '12×8', tag: 'ARENA');
+  small(GridSizeOption.small),
+  medium(GridSizeOption.medium),
+  large(GridSizeOption.large);
 
-  final int rows;
-  final int cols;
-  final String label;
-  final String tag;
+  final GridSizeOption preset;
 
-  const OnlineGridOption({
-    required this.rows,
-    required this.cols,
-    required this.label,
-    required this.tag,
-  });
+  const OnlineGridOption(this.preset);
+
+  int get rows => preset.rows;
+  int get cols => preset.cols;
+  String get label => preset.label;
+  String get tag => preset.tag;
 }
 
 /// Mirrors the Go matchmaker's expanding BP search window schedule.

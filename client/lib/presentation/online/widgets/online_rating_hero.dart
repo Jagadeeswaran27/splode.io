@@ -1,5 +1,7 @@
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 
 /// Clean centerpiece displaying the player's competitive Blast Points (BP).
 class OnlineRatingHero extends StatelessWidget {
@@ -13,11 +15,11 @@ class OnlineRatingHero extends StatelessWidget {
     required this.username,
     required this.blastPoints,
     required this.isOnline,
-    this.accentColor = const Color(0xFFD4A44C),
+    this.accentColor = SplodeColors.gold,
   });
 
   static const _emerald = Color(0xFF10B981);
-  static const _rose = Color(0xFFF43F5E);
+  static const _rose = SplodeColors.danger;
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +53,7 @@ class OnlineRatingHero extends StatelessWidget {
                   username.toUpperCase(),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.outfit(
+                  style: SplodeTextStyles.outfit(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: Colors.white60,
@@ -69,7 +71,7 @@ class OnlineRatingHero extends StatelessWidget {
             children: [
               Text(
                 '$blastPoints',
-                style: GoogleFonts.outfit(
+                style: SplodeTextStyles.outfit(
                   fontSize: 52,
                   fontWeight: FontWeight.w900,
                   color: Colors.white,
@@ -80,7 +82,7 @@ class OnlineRatingHero extends StatelessWidget {
               const SizedBox(width: 8),
               AnimatedDefaultTextStyle(
                 duration: const Duration(milliseconds: 220),
-                style: GoogleFonts.outfit(
+                style: SplodeTextStyles.outfit(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
                   color: accentColor,

@@ -19,7 +19,7 @@ class MoveHistoryBottomSheet extends ConsumerWidget {
       viewIndex: viewIndex,
       matchConfig: matchConfig,
       onSelectIndex: (index) {
-        ref.read(viewIndexProvider.notifier).state = index;
+        ref.read(viewIndexProvider.notifier).set(index);
       },
     );
   }

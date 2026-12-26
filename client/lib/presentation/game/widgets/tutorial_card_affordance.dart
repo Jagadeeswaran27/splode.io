@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
+
 /// Action affordance circle for [TutorialCard].
 /// Displays an animated rotating chevron for unlocked modules,
 /// or a subtle lock icon for locked modules.
@@ -19,8 +21,8 @@ class TutorialCardAffordance extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const amberGold = Color(0xFFD4A44C);
-    const brightAmber = Color(0xFFFFDF7D);
+    const amberGold = SplodeColors.gold;
+    const brightAmber = SplodeColors.goldHighlight;
     final effProgress =
         rotationAnimation != null ? progress : (isExpanded ? 1.0 : 0.0);
 

@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:client/presentation/online/providers/online_match_provider.dart';
-import 'package:client/presentation/online/services/online_ws_service.dart';
+import 'package:client/data/services/online_ws_service.dart';
 
 class _FakeWsService extends OnlineWsService {
   final _controller = StreamController<OnlineWsEvent>.broadcast();
@@ -23,8 +23,6 @@ class _FakeWsService extends OnlineWsService {
 }
 
 class _TestableMatchNotifier extends OnlineMatchNotifier {
-  _TestableMatchNotifier(super.ref, super.ws);
-
   void enterConnecting() {
     state = state.copyWith(phase: OnlineMatchPhase.connecting);
   }
@@ -42,8 +40,8 @@ void main() {
             ref.onDispose(ws.dispose);
             return ws;
           }),
-          onlineMatchProvider.overrideWith((ref) {
-            notifier = _TestableMatchNotifier(ref, ref.watch(onlineWsServiceProvider));
+          onlineMatchProvider.overrideWith(() {
+            notifier = _TestableMatchNotifier();
             return notifier;
           }),
         ],
@@ -81,8 +79,8 @@ void main() {
             ref.onDispose(ws.dispose);
             return ws;
           }),
-          onlineMatchProvider.overrideWith((ref) {
-            notifier = _TestableMatchNotifier(ref, ref.watch(onlineWsServiceProvider));
+          onlineMatchProvider.overrideWith(() {
+            notifier = _TestableMatchNotifier();
             return notifier;
           }),
         ],

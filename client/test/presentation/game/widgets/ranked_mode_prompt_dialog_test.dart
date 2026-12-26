@@ -101,6 +101,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('+20 BP'), findsOneWidget);
+      expect(find.text('Win: +20 BP • Loss: -5 BP'), findsOneWidget);
 
       await tester.tap(find.text('Ranked Match'));
       await tester.pumpAndSettle();

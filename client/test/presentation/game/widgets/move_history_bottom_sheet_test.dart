@@ -3,19 +3,41 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/domain/engine/game_engine.dart';
+import 'package:client/domain/models/game_state.dart';
 import 'package:client/domain/models/match_config.dart';
 import 'package:client/domain/models/move_record.dart';
 import 'package:client/presentation/game/providers/game_provider.dart';
 import 'package:client/presentation/game/widgets/move_history_bottom_sheet.dart';
 import 'package:client/presentation/game/widgets/move_mini_grid.dart';
 
+class _FixedMatchConfigNotifier extends MatchConfigNotifier {
+  final MatchConfig initial;
+  _FixedMatchConfigNotifier(this.initial);
+  @override
+  MatchConfig build() => initial;
+}
+
+class _FixedGameHistoryNotifier extends GameHistoryNotifier {
+  final List<GameState> initial;
+  _FixedGameHistoryNotifier(this.initial);
+  @override
+  List<GameState> build() => initial;
+}
+
+class _FixedViewIndexNotifier extends ViewIndexNotifier {
+  final int initial;
+  _FixedViewIndexNotifier(this.initial);
+  @override
+  int build() => initial;
+}
+
 void main() {
   const config = MatchConfig(
     rows: 9,
     cols: 6,
     players: [
-      PlayerConfig(id: 'p1', name: 'Player 1', color: Color(0xFFD4A44C)),
-      PlayerConfig(id: 'p2', name: 'Lumi Bot', color: Color(0xFFF5F0E8), isAi: true),
+      PlayerConfig(id: 'p1', name: 'Player 1', colorValue: 0xFFD4A44C),
+      PlayerConfig(id: 'p2', name: 'Lumi Bot', colorValue: 0xFFF5F0E8, isAi: true),
     ],
   );
 
@@ -59,9 +81,13 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            matchConfigProvider.overrideWith((ref) => config),
-            gameHistoryProvider.overrideWith((ref) => [initial]),
-            viewIndexProvider.overrideWith((ref) => 0),
+            matchConfigProvider.overrideWith(
+              () => _FixedMatchConfigNotifier(config),
+            ),
+            gameHistoryProvider.overrideWith(
+              () => _FixedGameHistoryNotifier([initial]),
+            ),
+            viewIndexProvider.overrideWith(() => _FixedViewIndexNotifier(0)),
           ],
           child: const MaterialApp(
             home: Scaffold(body: MoveHistoryBottomSheet()),
@@ -97,9 +123,13 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            matchConfigProvider.overrideWith((ref) => config),
-            gameHistoryProvider.overrideWith((ref) => [start, after1, after2]),
-            viewIndexProvider.overrideWith((ref) => 2),
+            matchConfigProvider.overrideWith(
+              () => _FixedMatchConfigNotifier(config),
+            ),
+            gameHistoryProvider.overrideWith(
+              () => _FixedGameHistoryNotifier([start, after1, after2]),
+            ),
+            viewIndexProvider.overrideWith(() => _FixedViewIndexNotifier(2)),
           ],
           child: const MaterialApp(
             home: Scaffold(body: MoveHistoryBottomSheet()),
@@ -139,9 +169,13 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            matchConfigProvider.overrideWith((ref) => config),
-            gameHistoryProvider.overrideWith((ref) => [start, after1]),
-            viewIndexProvider.overrideWith((ref) => 1),
+            matchConfigProvider.overrideWith(
+              () => _FixedMatchConfigNotifier(config),
+            ),
+            gameHistoryProvider.overrideWith(
+              () => _FixedGameHistoryNotifier([start, after1]),
+            ),
+            viewIndexProvider.overrideWith(() => _FixedViewIndexNotifier(1)),
           ],
           child: const MaterialApp(
             home: Scaffold(body: MoveHistoryBottomSheet()),

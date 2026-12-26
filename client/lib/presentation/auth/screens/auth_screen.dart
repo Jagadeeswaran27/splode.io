@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:client/core/config/env_config.dart';
+import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/presentation/auth/providers/auth_provider.dart';
 import 'package:client/presentation/core/providers/audio_provider.dart';
 import 'package:client/presentation/core/utils/responsive_layout.dart';
@@ -11,9 +12,9 @@ import 'package:client/presentation/core/utils/splode_snackbar.dart';
 import 'package:client/presentation/core/widgets/auth_button.dart';
 import 'package:client/presentation/core/widgets/responsive_content_container.dart';
 
-/// The login/signup screen shown when the app first launches.
+/// The login/signup screen supporting Google Sign-In and anonymous Guest play.
 ///
-/// Uses a warm charcoal + amber aesthetic. No functionality yet — purely UI.
+/// Uses a warm charcoal + amber aesthetic.
 class AuthScreen extends ConsumerStatefulWidget {
   const AuthScreen({super.key});
 
@@ -23,10 +24,10 @@ class AuthScreen extends ConsumerStatefulWidget {
 
 class _AuthScreenState extends ConsumerState<AuthScreen> {
   String? _loadingAction;
-  static const _bgDark = Color(0xFF111111);
-  static const _amber = Color(0xFFD4A44C);
-  static const _amberLight = Color(0xFFE8C87A);
-  static const _cream = Color(0xFFF5F0E8);
+  static const _bgDark = SplodeColors.background;
+  static const _amber = SplodeColors.gold;
+  static const _amberLight = SplodeColors.goldLight;
+  static const _cream = SplodeColors.cream;
 
   String _friendlyAuthError(Object error) {
     if (error is AuthException) {
@@ -137,7 +138,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           // Title
                           Text(
                             'SPLODE.IO',
-                            style: GoogleFonts.outfit(
+                            style: SplodeTextStyles.outfit(
                               fontSize: context.isShortScreen ? 34.0 : 44.0,
                               fontWeight: FontWeight.w700,
                               color: _cream,
@@ -147,7 +148,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           const SizedBox(height: 8),
                           Text(
                             'CHAIN REACTION ARENA',
-                            style: GoogleFonts.inter(
+                            style: SplodeTextStyles.inter(
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
                               letterSpacing: 4,
@@ -210,7 +211,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                     ),
                                     child: Text(
                                       'OR CONTINUE WITH',
-                                      style: GoogleFonts.inter(
+                                      style: SplodeTextStyles.inter(
                                         fontSize: 10,
                                         fontWeight: FontWeight.w600,
                                         letterSpacing: 1.5,
@@ -296,7 +297,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           // Footer
                           Text(
                             'By continuing, you agree to our',
-                            style: GoogleFonts.inter(
+                            style: SplodeTextStyles.inter(
                               fontSize: 11,
                               color: Colors.white.withValues(alpha: 0.3),
                             ),
@@ -311,7 +312,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                   onTap: () {},
                                   child: Text(
                                     'Terms of Service',
-                                    style: GoogleFonts.inter(
+                                    style: SplodeTextStyles.inter(
                                       fontSize: 11,
                                       color: _amberLight.withValues(alpha: 0.5),
                                       decoration: TextDecoration.underline,
@@ -323,7 +324,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                 ),
                                 Text(
                                   '  &  ',
-                                  style: GoogleFonts.inter(
+                                  style: SplodeTextStyles.inter(
                                     fontSize: 11,
                                     color: Colors.white.withValues(alpha: 0.2),
                                   ),
@@ -332,7 +333,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                   onTap: () {},
                                   child: Text(
                                     'Privacy Policy',
-                                    style: GoogleFonts.inter(
+                                    style: SplodeTextStyles.inter(
                                       fontSize: 11,
                                       color: _amberLight.withValues(alpha: 0.5),
                                       decoration: TextDecoration.underline,
@@ -357,16 +358,16 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   right: 16,
                   child: Consumer(
                     builder: (context, ref, child) {
-                      final audioCtrl = ref.watch(audioProvider);
+                      final isMuted = ref.watch(audioMutedProvider);
                       return IconButton(
                         icon: Icon(
-                          audioCtrl.isMuted
+                          isMuted
                               ? Icons.volume_off_rounded
                               : Icons.volume_up_rounded,
                           color: Colors.white.withValues(alpha: 0.7),
                         ),
                         onPressed: () {
-                          ref.read(audioProvider.notifier).toggleMute();
+                          ref.read(audioProvider).toggleMute();
                         },
                       );
                     },

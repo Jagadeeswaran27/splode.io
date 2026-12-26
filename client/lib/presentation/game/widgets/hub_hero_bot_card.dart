@@ -1,7 +1,9 @@
 import 'package:flutter/services.dart';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:google_fonts/google_fonts.dart';
+
+import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 
 /// The hero combat card on the main hub for playing against the AI bot.
 ///
@@ -31,8 +33,8 @@ class _HubHeroBotCardState extends State<HubHeroBotCard>
   late final AnimationController _pressController;
   late final Animation<double> _scaleAnimation;
 
-  static const _amberGold = Color(0xFFD4A44C);
-  static const _brightAmber = Color(0xFFFFDF7D);
+  static const _amberGold = SplodeColors.gold;
+  static const _brightAmber = SplodeColors.goldHighlight;
 
   @override
   void initState() {
@@ -128,7 +130,7 @@ class _HubHeroBotCardState extends State<HubHeroBotCard>
                     alignment: Alignment.centerLeft,
                     child: Text(
                       widget.title,
-                      style: GoogleFonts.outfit(
+                      style: SplodeTextStyles.outfit(
                         fontSize: 16.5,
                         fontWeight: FontWeight.w800,
                         color: Colors.white,

@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:web_socket_channel/web_socket_channel.dart';
 
+import 'package:client/core/utils/app_logger.dart';
+
 /// Parsed JSON envelope received from the Go WebSocket server.
 class OnlineWsEvent {
   final String type;
@@ -50,8 +52,13 @@ class OnlineWsService {
               ? decoded['payload'] as Map<String, dynamic>
               : <String, dynamic>{};
           _eventsController.add(OnlineWsEvent(type: type, payload: payload));
-        } catch (_) {
-          // Ignore malformed frames rather than crashing the stream.
+        } catch (e, st) {
+          AppLogger.warn(
+            'OnlineWsService',
+            'Ignoring malformed WebSocket frame',
+            error: e,
+            stackTrace: st,
+          );
         }
       },
       onError: (Object err) {

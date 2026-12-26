@@ -1,8 +1,10 @@
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:client/presentation/online/models/online_history_models.dart';
+import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
+import 'package:client/domain/models/online_history_models.dart';
+import 'package:client/presentation/core/utils/online_history_player_color.dart';
 
 /// Refined Minimal Compact match row: two crisp typographic lines, subtle
 /// tapered accent bar, opponent orb dot, tabular BP delta, and hairline chevron.
@@ -25,14 +27,14 @@ class OnlineHistoryCard extends StatelessWidget {
     final isDraw = result == 'draw';
 
     final accent = isWin
-        ? const Color(0xFFD4A44C)
-        : (isDraw ? Colors.white54 : const Color(0xFFEF5A6F));
+        ? SplodeColors.gold
+        : (isDraw ? Colors.white54 : SplodeColors.defeat);
     final outcomeLabel = isWin ? 'Victory' : (isDraw ? 'Draw' : 'Defeat');
 
     final mine = match.playerFor(currentUserId);
     final opponent = match.opponentOf(currentUserId);
     final opponentName = opponent?.username ?? 'Opponent';
-    final opponentColor = opponent?.color ?? const Color(0xFFF5F0E8);
+    final opponentColor = opponent?.color ?? SplodeColors.cream;
 
     final delta = mine?.ratingDelta ?? 0;
     final bpText = match.isRanked
@@ -41,8 +43,8 @@ class OnlineHistoryCard extends StatelessWidget {
     final bpColor = !match.isRanked
         ? Colors.white38
         : (delta > 0
-              ? const Color(0xFFFFDF7D)
-              : (delta < 0 ? const Color(0xFFEF5A6F) : Colors.white60));
+              ? SplodeColors.goldHighlight
+              : (delta < 0 ? SplodeColors.defeat : Colors.white60));
 
     final moveLabel = match.turnCount == 1
         ? '1 move'
@@ -108,7 +110,7 @@ class OnlineHistoryCard extends StatelessWidget {
                             'vs $opponentName',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.outfit(
+                            style: SplodeTextStyles.outfit(
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
                               color: Colors.white,
@@ -119,7 +121,7 @@ class OnlineHistoryCard extends StatelessWidget {
                         const SizedBox(width: 10),
                         Text(
                           bpText,
-                          style: GoogleFonts.outfit(
+                          style: SplodeTextStyles.outfit(
                             fontSize: 14,
                             fontWeight: FontWeight.w800,
                             color: bpColor,
@@ -148,7 +150,7 @@ class OnlineHistoryCard extends StatelessWidget {
                                 children: [
                                   Text(
                                     outcomeLabel,
-                                    style: GoogleFonts.inter(
+                                    style: SplodeTextStyles.inter(
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w600,
                                       color: accent.withValues(alpha: 0.92),
@@ -156,7 +158,7 @@ class OnlineHistoryCard extends StatelessWidget {
                                   ),
                                   Text(
                                     ' · ${match.endReasonLabel} · $moveLabel · ',
-                                    style: GoogleFonts.inter(
+                                    style: SplodeTextStyles.inter(
                                       fontSize: 11.5,
                                       color: Colors.white.withValues(
                                         alpha: 0.48,
@@ -165,13 +167,13 @@ class OnlineHistoryCard extends StatelessWidget {
                                   ),
                                   Text(
                                     match.isRanked ? 'RANKED' : 'CASUAL',
-                                    style: GoogleFonts.inter(
+                                    style: SplodeTextStyles.inter(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w700,
                                       color: match.isRanked
-                                          ? const Color(
-                                              0xFFD4A44C,
-                                            ).withValues(alpha: 0.78)
+                                          ? SplodeColors.gold.withValues(
+                                              alpha: 0.78,
+                                            )
                                           : Colors.white38,
                                       letterSpacing: 0.7,
                                     ),
@@ -184,7 +186,7 @@ class OnlineHistoryCard extends StatelessWidget {
                         const SizedBox(width: 10),
                         Text(
                           dateLabel,
-                          style: GoogleFonts.inter(
+                          style: SplodeTextStyles.inter(
                             fontSize: 11,
                             color: Colors.white38,
                             fontFeatures: const [FontFeature.tabularFigures()],

@@ -1,10 +1,13 @@
 import 'package:flutter/services.dart';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:google_fonts/google_fonts.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/domain/models/ai_difficulty.dart';
+import 'package:client/domain/models/bot_bp_rules.dart';
 import 'package:client/presentation/core/utils/splode_snackbar.dart';
+import 'package:client/presentation/core/widgets/splode_dialog.dart';
 
 /// A simple, elegant dialog to choose between Ranked Mode and Casual Practice,
 /// matching the existing theme and UI style of the app.
@@ -22,33 +25,29 @@ class RankedModePromptDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bpReward = difficulty == AiDifficulty.expert ? '+20' : '+10';
-    final bpLoss = difficulty == AiDifficulty.expert ? '-10' : '-5';
+    final winDelta = calculateBotBpDelta(
+      difficulty: difficulty.name,
+      result: 'win',
+      isRanked: true,
+    );
+    final lossDelta = calculateBotBpDelta(
+      difficulty: difficulty.name,
+      result: 'loss',
+      isRanked: true,
+    );
+    final bpReward = '+$winDelta';
+    final bpLoss = '$lossDelta';
 
-    return AlertDialog(
-      backgroundColor: const Color(0xFF1A1A1A),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: const Color(0xFFD4A44C).withValues(alpha: 0.3),
-          width: 1,
-        ),
-      ),
-      title: Text(
-        'Select Match Mode',
-        style: GoogleFonts.outfit(
-          fontSize: 20,
-          fontWeight: FontWeight.bold,
-          color: Colors.white,
-        ),
-      ),
+    return SplodeDialog(
+      title: 'Select Match Mode',
+      borderColor: SplodeColors.gold.withValues(alpha: 0.3),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             'Challenge $botName in Ranked mode to earn Blast Points, or play Casual Practice.',
-            style: GoogleFonts.inter(
+            style: SplodeTextStyles.inter(
               fontSize: 13,
               color: Colors.white70,
               height: 1.4,
@@ -75,12 +74,12 @@ class RankedModePromptDialog extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
                 color: isOnline
-                    ? const Color(0xFFD4A44C).withValues(alpha: 0.12)
+                    ? SplodeColors.gold.withValues(alpha: 0.12)
                     : Colors.white.withValues(alpha: 0.04),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: isOnline
-                      ? const Color(0xFFD4A44C).withValues(alpha: 0.5)
+                      ? SplodeColors.gold.withValues(alpha: 0.5)
                       : Colors.white.withValues(alpha: 0.1),
                   width: 1,
                 ),
@@ -90,7 +89,7 @@ class RankedModePromptDialog extends StatelessWidget {
                   Icon(
                     Icons.emoji_events_rounded,
                     color: isOnline
-                        ? const Color(0xFFD4A44C)
+                        ? SplodeColors.gold
                         : Colors.white38,
                     size: 22,
                   ),
@@ -103,7 +102,7 @@ class RankedModePromptDialog extends StatelessWidget {
                           children: [
                             Text(
                               'Ranked Match',
-                              style: GoogleFonts.outfit(
+                              style: SplodeTextStyles.outfit(
                                 fontSize: 15,
                                 fontWeight: FontWeight.bold,
                                 color: isOnline
@@ -119,17 +118,17 @@ class RankedModePromptDialog extends StatelessWidget {
                               ),
                               decoration: BoxDecoration(
                                 color: isOnline
-                                    ? const Color(0xFFD4A44C)
+                                    ? SplodeColors.gold
                                     : Colors.white12,
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
                                 '$bpReward BP',
-                                style: GoogleFonts.outfit(
+                                style: SplodeTextStyles.outfit(
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
                                   color: isOnline
-                                      ? const Color(0xFF111111)
+                                      ? SplodeColors.background
                                       : Colors.white38,
                                 ),
                               ),
@@ -141,7 +140,7 @@ class RankedModePromptDialog extends StatelessWidget {
                           isOnline
                               ? 'Win: $bpReward BP • Loss: $bpLoss BP'
                               : 'Requires internet connection',
-                          style: GoogleFonts.inter(
+                          style: SplodeTextStyles.inter(
                             fontSize: 12,
                             color: isOnline ? Colors.white60 : Colors.white30,
                           ),
@@ -186,7 +185,7 @@ class RankedModePromptDialog extends StatelessWidget {
                       children: [
                         Text(
                           'Casual Practice',
-                          style: GoogleFonts.outfit(
+                          style: SplodeTextStyles.outfit(
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
                             color: Colors.white,
@@ -195,7 +194,7 @@ class RankedModePromptDialog extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           'Play risk-free with no BP at stake',
-                          style: GoogleFonts.inter(
+                          style: SplodeTextStyles.inter(
                             fontSize: 12,
                             color: Colors.white60,
                           ),
@@ -214,7 +213,7 @@ class RankedModePromptDialog extends StatelessWidget {
           onPressed: () => Navigator.of(context).pop(null),
           child: Text(
             'CANCEL',
-            style: GoogleFonts.inter(
+            style: SplodeTextStyles.inter(
               color: Colors.white54,
               fontWeight: FontWeight.bold,
             ),

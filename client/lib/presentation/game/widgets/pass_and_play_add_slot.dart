@@ -1,5 +1,7 @@
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 
 /// Full-width slot button for adding a 3rd or 4th player in Pass & Play.
 class PassAndPlayAddSlot extends StatelessWidget {
@@ -18,11 +20,11 @@ class PassAndPlayAddSlot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const accent = Color(0xFFD4A44C);
+    const accent = SplodeColors.gold;
 
     return Material(
       color: enabled
-          ? const Color(0xFF19191D)
+          ? SplodeColors.surfaceSubtle
           : Colors.white.withValues(alpha: 0.025),
       borderRadius: BorderRadius.circular(18),
       clipBehavior: Clip.antiAlias,
@@ -56,7 +58,7 @@ class PassAndPlayAddSlot extends StatelessWidget {
                 child: Icon(
                   Icons.add_rounded,
                   size: 20,
-                  color: enabled ? const Color(0xFFFFDF7D) : Colors.white38,
+                  color: enabled ? SplodeColors.goldHighlight : Colors.white38,
                 ),
               ),
               const SizedBox(width: 12),
@@ -65,7 +67,7 @@ class PassAndPlayAddSlot extends StatelessWidget {
                   enabled ? 'Add Player' : 'Small grid supports up to 2 players',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.outfit(
+                  style: SplodeTextStyles.outfit(
                     fontSize: enabled ? 15 : 12.5,
                     fontWeight: FontWeight.w600,
                     color: enabled ? Colors.white.withValues(alpha: 0.9) : Colors.white54,
@@ -74,7 +76,7 @@ class PassAndPlayAddSlot extends StatelessWidget {
               ),
               Text(
                 '$currentCount / $maxCount',
-                style: GoogleFonts.inter(
+                style: SplodeTextStyles.inter(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w600,
                   color: Colors.white54,

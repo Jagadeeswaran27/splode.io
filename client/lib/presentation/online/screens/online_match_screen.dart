@@ -1,65 +1,32 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/presentation/core/utils/splode_snackbar.dart';
 import 'package:client/presentation/core/widgets/constellation_background.dart';
+import 'package:client/presentation/core/widgets/match_replay_bar.dart';
 import 'package:client/presentation/core/widgets/match_replay_sheet.dart';
 import 'package:client/presentation/core/widgets/splode_app_bar.dart';
+import 'package:client/presentation/core/widgets/splode_dialog.dart';
 import 'package:client/presentation/game/widgets/game_board_widget.dart';
 import 'package:client/presentation/online/providers/online_match_provider.dart';
 import 'package:client/presentation/online/widgets/online_connection_banners.dart';
 import 'package:client/presentation/online/widgets/online_match_over_overlay.dart';
-import 'package:client/presentation/online/widgets/online_replay_bar.dart';
 import 'package:client/presentation/online/widgets/online_turn_header.dart';
 
 /// Live real-time multiplayer match screen driven by the Go WebSocket server.
 class OnlineMatchScreen extends ConsumerWidget {
   const OnlineMatchScreen({super.key});
 
-  Future<bool> _confirmResign(BuildContext context) async {
-    final result = await showDialog<bool>(
+  Future<bool> _confirmResign(BuildContext context) {
+    return showSplodeConfirmDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1A1A1A),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
-        ),
-        title: Text(
-          'Resign Match?',
-          style: GoogleFonts.outfit(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        content: Text(
-          'Leaving now counts as a resignation.',
-          style: GoogleFonts.inter(color: Colors.white70),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => context.pop(false),
-            child: Text(
-              'CANCEL',
-              style: GoogleFonts.outfit(color: Colors.white54),
-            ),
-          ),
-          TextButton(
-            onPressed: () => context.pop(true),
-            child: Text(
-              'RESIGN',
-              style: GoogleFonts.outfit(
-                color: const Color(0xFFF43F5E),
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ],
-      ),
+      title: 'Resign Match?',
+      message: 'Leaving now counts as a resignation.',
+      confirmLabel: 'RESIGN',
     );
-    return result ?? false;
   }
 
   @override
@@ -81,12 +48,12 @@ class OnlineMatchScreen extends ConsumerWidget {
 
     if (snapshot == null || boardState == null) {
       return Scaffold(
-        backgroundColor: const Color(0xFF111111),
+        backgroundColor: SplodeColors.background,
         appBar: const SplodeAppBar(title: 'ONLINE MATCH'),
         body: Center(
           child: Text(
             'No active online match.',
-            style: GoogleFonts.inter(color: Colors.white60),
+            style: SplodeTextStyles.inter(color: Colors.white60),
           ),
         ),
       );
@@ -109,7 +76,7 @@ class OnlineMatchScreen extends ConsumerWidget {
         }
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFF111111),
+        backgroundColor: SplodeColors.background,
         appBar: SplodeAppBar(
           title: snapshot.mode == 'ranked' ? 'RANKED MATCH' : 'CASUAL MATCH',
           onBack: () async {
@@ -193,29 +160,29 @@ class OnlineMatchScreen extends ConsumerWidget {
                           : (matchState.isMyTurn
                                 ? 'YOUR TURN'
                                 : "OPPONENT'S TURN"),
-                      style: GoogleFonts.outfit(
+                      style: SplodeTextStyles.outfit(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 2.4,
                         color: (matchState.isMyTurn ||
                                 matchState.isViewingHistory)
-                            ? const Color(0xFFD4A44C)
+                            ? SplodeColors.gold
                             : Colors.white38,
                       ),
                     ),
                   ),
-                  OnlineReplayBar(
+                  MatchReplayBar(
                     viewedState: boardState,
                     viewIndex: matchState.effectiveViewIndex,
                     totalEntries: matchState.history.length,
-                    isLive: !matchState.isViewingHistory,
+                    isAtLatest: !matchState.isViewingHistory,
                     onStart: () =>
                         ref.read(onlineMatchProvider.notifier).jumpToStart(),
                     onBack: () =>
                         ref.read(onlineMatchProvider.notifier).stepBackward(),
                     onForward: () =>
                         ref.read(onlineMatchProvider.notifier).stepForward(),
-                    onLive: () =>
+                    onLatest: () =>
                         ref.read(onlineMatchProvider.notifier).jumpToLive(),
                   ),
                 ],

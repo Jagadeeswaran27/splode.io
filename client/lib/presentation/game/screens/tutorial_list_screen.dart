@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/domain/models/tutorial_module.dart';
 import 'package:client/presentation/core/utils/responsive_layout.dart';
 import 'package:client/presentation/core/widgets/constellation_background.dart';
@@ -52,7 +53,7 @@ class _TutorialListScreenState extends ConsumerState<TutorialListScreen> {
 
     return Scaffold(
       extendBodyBehindAppBar: true,
-      backgroundColor: const Color(0xFF111111),
+      backgroundColor: SplodeColors.background,
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(kToolbarHeight),
         child: ValueListenableBuilder<double>(
@@ -60,7 +61,7 @@ class _TutorialListScreenState extends ConsumerState<TutorialListScreen> {
           builder: (context, progress, _) {
             final bgColor = Color.lerp(
               Colors.transparent,
-              const Color(0xFF111111),
+              SplodeColors.background,
               progress,
             )!;
             final borderColor = Color.lerp(
@@ -140,7 +141,7 @@ class _TutorialListScreenState extends ConsumerState<TutorialListScreen> {
               gradient: LinearGradient(
                 colors: [
                   Colors.transparent,
-                  const Color(0xFFD4A44C).withValues(alpha: 0.6),
+                  SplodeColors.gold.withValues(alpha: 0.6),
                 ],
               ),
             ),
@@ -148,10 +149,10 @@ class _TutorialListScreenState extends ConsumerState<TutorialListScreen> {
           const SizedBox(width: 14),
           Text(
             title,
-            style: GoogleFonts.outfit(
+            style: SplodeTextStyles.outfit(
               fontSize: 12,
               fontWeight: FontWeight.w800,
-              color: const Color(0xFFD4A44C),
+              color: SplodeColors.gold,
               letterSpacing: 4,
             ),
           ),
@@ -162,7 +163,7 @@ class _TutorialListScreenState extends ConsumerState<TutorialListScreen> {
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
-                  const Color(0xFFD4A44C).withValues(alpha: 0.6),
+                  SplodeColors.gold.withValues(alpha: 0.6),
                   Colors.transparent,
                 ],
               ),
