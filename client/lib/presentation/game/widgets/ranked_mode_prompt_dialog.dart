@@ -74,12 +74,12 @@ class RankedModePromptDialog extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
                 color: isOnline
-                    ? const Color(0xFFD4A44C).withValues(alpha: 0.12)
+                    ? SplodeColors.gold.withValues(alpha: 0.12)
                     : Colors.white.withValues(alpha: 0.04),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: isOnline
-                      ? const Color(0xFFD4A44C).withValues(alpha: 0.5)
+                      ? SplodeColors.gold.withValues(alpha: 0.5)
                       : Colors.white.withValues(alpha: 0.1),
                   width: 1,
                 ),
@@ -89,7 +89,7 @@ class RankedModePromptDialog extends StatelessWidget {
                   Icon(
                     Icons.emoji_events_rounded,
                     color: isOnline
-                        ? const Color(0xFFD4A44C)
+                        ? SplodeColors.gold
                         : Colors.white38,
                     size: 22,
                   ),
@@ -118,7 +118,7 @@ class RankedModePromptDialog extends StatelessWidget {
                               ),
                               decoration: BoxDecoration(
                                 color: isOnline
-                                    ? const Color(0xFFD4A44C)
+                                    ? SplodeColors.gold
                                     : Colors.white12,
                                 borderRadius: BorderRadius.circular(6),
                               ),
@@ -128,7 +128,7 @@ class RankedModePromptDialog extends StatelessWidget {
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
                                   color: isOnline
-                                      ? const Color(0xFF111111)
+                                      ? SplodeColors.background
                                       : Colors.white38,
                                 ),
                               ),

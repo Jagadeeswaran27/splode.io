@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/domain/models/ai_difficulty.dart';
 import 'package:client/domain/models/match_config.dart';
 import 'package:client/presentation/core/utils/responsive_layout.dart';
@@ -169,7 +170,7 @@ class _OfflineMatchSetupScreenState
       players: players,
     );
 
-    ref.read(matchConfigProvider.notifier).state = config;
+    ref.read(matchConfigProvider.notifier).set(config);
     ref.read(gameStateProvider.notifier).initialize(config);
     context.pushReplacement('/local_match');
   }
@@ -178,7 +179,7 @@ class _OfflineMatchSetupScreenState
   Widget build(BuildContext context) {
     return Scaffold(
       extendBodyBehindAppBar: true,
-      backgroundColor: const Color(0xFF111111),
+      backgroundColor: SplodeColors.background,
       appBar: const SplodeAppBar(title: 'MATCH SETUP'),
       body: Stack(
         fit: StackFit.expand,
@@ -309,7 +310,7 @@ class _OfflineMatchSetupScreenState
         style: GoogleFonts.outfit(
           fontSize: 12,
           fontWeight: FontWeight.w800,
-          color: const Color(0xFFD4A44C),
+          color: SplodeColors.gold,
           letterSpacing: 3.2,
         ),
       ),
@@ -326,7 +327,7 @@ class _OfflineMatchSetupScreenState
             style: GoogleFonts.outfit(
               fontSize: 12,
               fontWeight: FontWeight.w800,
-              color: const Color(0xFFD4A44C),
+              color: SplodeColors.gold,
               letterSpacing: 3.2,
             ),
           ),
@@ -337,7 +338,7 @@ class _OfflineMatchSetupScreenState
               fontSize: 11,
               fontWeight: FontWeight.w600,
               color: _botLimitReached
-                  ? const Color(0xFFFFDF7D).withValues(alpha: 0.85)
+                  ? SplodeColors.goldHighlight.withValues(alpha: 0.85)
                   : Colors.white38,
               letterSpacing: 0.8,
               fontFeatures: const [FontFeature.tabularFigures()],

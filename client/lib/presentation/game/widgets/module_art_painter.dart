@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
+
 /// Custom painter rendering distinct tactical emblem graphics for each tutorial module.
 class ModuleArtPainter extends CustomPainter {
   final String moduleId;
@@ -15,8 +17,8 @@ class ModuleArtPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    final goldColor = isUnlocked ? const Color(0xFFD4A44C) : Colors.white38;
-    final brightGold = isUnlocked ? const Color(0xFFFFDF7D) : Colors.white54;
+    final goldColor = isUnlocked ? SplodeColors.gold : Colors.white38;
+    final brightGold = isUnlocked ? SplodeColors.goldHighlight : Colors.white54;
     final redColor = isUnlocked ? const Color(0xFFE53935) : Colors.white38;
 
     switch (moduleId) {

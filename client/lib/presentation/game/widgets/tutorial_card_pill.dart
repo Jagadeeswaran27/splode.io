@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
+
 /// Overline metadata pill for [TutorialCard] displaying module number,
 /// step count, and BP reward bounty.
 class TutorialCardPill extends StatelessWidget {
@@ -21,8 +23,8 @@ class TutorialCardPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const amberGold = Color(0xFFD4A44C);
-    const brightAmber = Color(0xFFFFDF7D);
+    const amberGold = SplodeColors.gold;
+    const brightAmber = SplodeColors.goldHighlight;
 
     return FittedBox(
       fit: BoxFit.scaleDown,

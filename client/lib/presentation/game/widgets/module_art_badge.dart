@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/presentation/game/widgets/module_art_painter.dart';
 
 /// Distinctive tactical visual art badge for each Splode training module.
@@ -28,14 +29,14 @@ class ModuleArtBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isUnlocked
-              ? const Color(0xFFD4A44C).withValues(alpha: 0.35)
+              ? SplodeColors.gold.withValues(alpha: 0.35)
               : Colors.white.withValues(alpha: 0.08),
           width: 1.2,
         ),
         boxShadow: isUnlocked
             ? [
                 BoxShadow(
-                  color: const Color(0xFFD4A44C).withValues(alpha: 0.12),
+                  color: SplodeColors.gold.withValues(alpha: 0.12),
                   blurRadius: 16,
                   offset: const Offset(0, 4),
                 ),
@@ -56,7 +57,7 @@ class ModuleArtBadge extends StatelessWidget {
                       center: Alignment.center,
                       radius: 0.8,
                       colors: [
-                        const Color(0xFFD4A44C).withValues(alpha: 0.15),
+                        SplodeColors.gold.withValues(alpha: 0.15),
                         Colors.transparent,
                       ],
                     ),

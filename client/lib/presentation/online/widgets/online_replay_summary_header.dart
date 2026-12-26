@@ -1,6 +1,7 @@
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/presentation/online/models/online_history_models.dart';
 
 /// Compact summary header shown above the board in [OnlineMatchReplayScreen].
@@ -21,7 +22,7 @@ class OnlineReplaySummaryHeader extends StatelessWidget {
     final isDraw = result == 'draw';
     final outcomeLabel = isWin ? 'VICTORY' : (isDraw ? 'DRAW' : 'DEFEAT');
     final outcomeColor = isWin
-        ? const Color(0xFFD4A44C)
+        ? SplodeColors.gold
         : (isDraw ? Colors.white60 : Colors.redAccent.withValues(alpha: 0.9));
 
     final playerA = match.players.isNotEmpty ? match.players[0] : null;
@@ -35,7 +36,7 @@ class OnlineReplaySummaryHeader extends StatelessWidget {
           color: Colors.white.withValues(alpha: 0.03),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: const Color(0xFFD4A44C).withValues(alpha: 0.22),
+            color: SplodeColors.gold.withValues(alpha: 0.22),
             width: 1,
           ),
         ),
@@ -132,7 +133,7 @@ class _PlayerPill extends StatelessWidget {
         style: GoogleFonts.outfit(
           fontSize: 13,
           fontWeight: isWinner ? FontWeight.w800 : FontWeight.w600,
-          color: isWinner ? const Color(0xFFFFDF7D) : Colors.white,
+          color: isWinner ? SplodeColors.goldHighlight : Colors.white,
         ),
       ),
     );

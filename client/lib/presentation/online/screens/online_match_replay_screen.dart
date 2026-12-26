@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/domain/models/game_state.dart';
 import 'package:client/presentation/auth/providers/auth_provider.dart';
 import 'package:client/presentation/core/widgets/constellation_background.dart';
@@ -39,7 +40,7 @@ class _OnlineMatchReplayScreenState
     final match = widget.match;
     if (match == null) {
       return Scaffold(
-        backgroundColor: const Color(0xFF111111),
+        backgroundColor: SplodeColors.background,
         appBar: const SplodeAppBar(title: 'MATCH REPLAY'),
         body: Center(
           child: Text(
@@ -55,7 +56,7 @@ class _OnlineMatchReplayScreenState
     final matchConfig = match.toMatchConfig();
 
     return Scaffold(
-      backgroundColor: const Color(0xFF111111),
+      backgroundColor: SplodeColors.background,
       appBar: SplodeAppBar(
         title: match.isRanked ? 'RANKED REPLAY' : 'CASUAL REPLAY',
         actions: [
@@ -88,7 +89,7 @@ class _OnlineMatchReplayScreenState
             top: false,
             child: replayAsync.when(
               loading: () => const Center(
-                child: CircularProgressIndicator(color: Color(0xFFD4A44C)),
+                child: CircularProgressIndicator(color: SplodeColors.gold),
               ),
               error: (_, _) => Center(
                 child: Padding(
@@ -113,7 +114,7 @@ class _OnlineMatchReplayScreenState
                         child: Text(
                           'RETRY',
                           style: GoogleFonts.outfit(
-                            color: const Color(0xFFD4A44C),
+                            color: SplodeColors.gold,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 1.4,
                           ),
@@ -175,7 +176,7 @@ class _OnlineMatchReplayScreenState
               fontSize: 11.5,
               fontWeight: FontWeight.w800,
               letterSpacing: 2.4,
-              color: isAtEnd ? Colors.white38 : const Color(0xFFD4A44C),
+              color: isAtEnd ? Colors.white38 : SplodeColors.gold,
             ),
           ),
         ),

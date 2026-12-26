@@ -1,6 +1,8 @@
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
+
 /// Clean centerpiece displaying the player's competitive Blast Points (BP).
 class OnlineRatingHero extends StatelessWidget {
   final String username;
@@ -13,11 +15,11 @@ class OnlineRatingHero extends StatelessWidget {
     required this.username,
     required this.blastPoints,
     required this.isOnline,
-    this.accentColor = const Color(0xFFD4A44C),
+    this.accentColor = SplodeColors.gold,
   });
 
   static const _emerald = Color(0xFF10B981);
-  static const _rose = Color(0xFFF43F5E);
+  static const _rose = SplodeColors.danger;
 
   @override
   Widget build(BuildContext context) {

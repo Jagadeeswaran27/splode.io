@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/presentation/core/widgets/load_more_button.dart';
 import 'package:client/presentation/game/providers/bot_history_provider.dart';
 import 'package:client/data/services/bot_history_service.dart';
@@ -22,7 +23,7 @@ class BotHistoryList extends ConsumerWidget {
 
     if (state.isLoading && state.records.isEmpty) {
       return const Center(
-        child: CircularProgressIndicator(color: Color(0xFFD4A44C)),
+        child: CircularProgressIndicator(color: SplodeColors.gold),
       );
     }
 
@@ -56,7 +57,7 @@ class BotHistoryList extends ConsumerWidget {
                 child: Text(
                   'RETRY',
                   style: GoogleFonts.outfit(
-                    color: const Color(0xFFD4A44C),
+                    color: SplodeColors.gold,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 1.4,
                   ),
@@ -109,8 +110,8 @@ class BotHistoryList extends ConsumerWidget {
         state.records.length + (showFooter ? 1 : 0) + (showInlineError ? 1 : 0);
 
     return RefreshIndicator(
-      color: const Color(0xFFD4A44C),
-      backgroundColor: const Color(0xFF1A1A1A),
+      color: SplodeColors.gold,
+      backgroundColor: SplodeColors.dialogBackground,
       onRefresh: () => ref.read(botMatchHistoryProvider.notifier).refresh(),
       child: ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(
@@ -137,7 +138,7 @@ class BotHistoryList extends ConsumerWidget {
                 textAlign: TextAlign.center,
                 style: GoogleFonts.inter(
                   fontSize: 12,
-                  color: const Color(0xFFEF5A6F),
+                  color: SplodeColors.defeat,
                 ),
               ),
             );
@@ -164,8 +165,8 @@ class _BotHistoryCard extends StatelessWidget {
     final isWin = record.result == 'win';
     final isDraw = record.result == 'draw';
     final accent = isWin
-        ? const Color(0xFFD4A44C)
-        : (isDraw ? Colors.white54 : const Color(0xFFEF5A6F));
+        ? SplodeColors.gold
+        : (isDraw ? Colors.white54 : SplodeColors.defeat);
     final outcomeLabel = isWin ? 'Victory' : (isDraw ? 'Draw' : 'Defeat');
 
     final diffLabel = record.difficulty

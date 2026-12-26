@@ -1,6 +1,8 @@
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
+
 /// Sleek royal action row used on [ProfileScreen] for navigating to sub-pages
 /// such as Battle Archive and future settings options.
 class ProfileMenuTile extends StatelessWidget {
@@ -21,7 +23,7 @@ class ProfileMenuTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const accent = Color(0xFFD4A44C);
+    const accent = SplodeColors.gold;
 
     return Material(
       color: Colors.white.withValues(alpha: 0.03),
@@ -62,7 +64,7 @@ class ProfileMenuTile extends StatelessWidget {
                   ),
                 ),
                 alignment: Alignment.center,
-                child: Icon(icon, color: const Color(0xFFFFDF7D), size: 22),
+                child: Icon(icon, color: SplodeColors.goldHighlight, size: 22),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -105,7 +107,7 @@ class ProfileMenuTile extends StatelessWidget {
                               style: GoogleFonts.outfit(
                                 fontSize: 9,
                                 fontWeight: FontWeight.w800,
-                                color: const Color(0xFFFFDF7D),
+                                color: SplodeColors.goldHighlight,
                                 letterSpacing: 0.8,
                               ),
                             ),

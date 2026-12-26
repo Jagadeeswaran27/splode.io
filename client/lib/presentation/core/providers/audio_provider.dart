@@ -1,15 +1,34 @@
 import 'package:audioplayers/audioplayers.dart';
-import 'package:flutter_riverpod/legacy.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-final audioProvider = ChangeNotifierProvider<AudioController>((ref) {
-  return AudioController();
+import 'package:client/core/utils/app_logger.dart';
+
+/// Tracks whether app audio is muted without relying on legacy ChangeNotifierProvider.
+class AudioMutedNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void set(bool muted) => state = muted;
+}
+
+final audioMutedProvider = NotifierProvider<AudioMutedNotifier, bool>(
+  AudioMutedNotifier.new,
+);
+
+final audioProvider = Provider<AudioController>((ref) {
+  final controller = AudioController(
+    onMuteChanged: (muted) => ref.read(audioMutedProvider.notifier).set(muted),
+  );
+  ref.onDispose(controller.dispose);
+  return controller;
 });
 
-class AudioController extends ChangeNotifier with WidgetsBindingObserver {
+class AudioController with WidgetsBindingObserver {
   final AudioPlayer _bgmPlayer = AudioPlayer();
   final AudioPlayer _searchPlayer = AudioPlayer();
   final AudioPlayer _sfxPlayer = AudioPlayer();
+  final ValueChanged<bool>? onMuteChanged;
 
   bool _isPlaying = false;
   bool _isSearchPlaying = false;
@@ -21,7 +40,7 @@ class AudioController extends ChangeNotifier with WidgetsBindingObserver {
 
   bool get isMuted => _isMuted;
 
-  AudioController() {
+  AudioController({this.onMuteChanged}) {
     _bgmPlayer.setReleaseMode(ReleaseMode.loop);
     _searchPlayer.setReleaseMode(ReleaseMode.loop);
     _sfxPlayer.setReleaseMode(ReleaseMode.stop);
@@ -30,23 +49,14 @@ class AudioController extends ChangeNotifier with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    super.didChangeAppLifecycleState(state);
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive ||
         state == AppLifecycleState.hidden) {
-      if (_isPlaying) {
-        _bgmPlayer.pause();
-      }
-      if (_isSearchPlaying) {
-        _searchPlayer.pause();
-      }
+      if (_isPlaying) _bgmPlayer.pause();
+      if (_isSearchPlaying) _searchPlayer.pause();
     } else if (state == AppLifecycleState.resumed) {
-      if (_isPlaying) {
-        _bgmPlayer.resume();
-      }
-      if (_isSearchPlaying) {
-        _searchPlayer.resume();
-      }
+      if (_isPlaying) _bgmPlayer.resume();
+      if (_isSearchPlaying) _searchPlayer.resume();
     }
   }
 
@@ -55,7 +65,7 @@ class AudioController extends ChangeNotifier with WidgetsBindingObserver {
     _bgmPlayer.setVolume(_isMuted ? 0.0 : 0.5);
     _searchPlayer.setVolume(_isMuted ? 0.0 : 0.6);
     _sfxPlayer.setVolume(_isMuted ? 0.0 : 0.8);
-    notifyListeners();
+    onMuteChanged?.call(_isMuted);
   }
 
   Future<void> playMenuMusic() async {
@@ -77,7 +87,7 @@ class AudioController extends ChangeNotifier with WidgetsBindingObserver {
       }
     } catch (e) {
       if (token == _bgmToken) _isPlaying = false;
-      debugPrint('Failed to play menu BGM: $e');
+      AppLogger.warn('AudioController', 'Failed to play menu BGM', error: e);
     }
   }
 
@@ -104,7 +114,7 @@ class AudioController extends ChangeNotifier with WidgetsBindingObserver {
       }
     } catch (e) {
       if (token == _searchToken) _isSearchPlaying = false;
-      debugPrint('Failed to play search music: $e');
+      AppLogger.warn('AudioController', 'Failed to play search music', error: e);
     }
   }
 
@@ -116,7 +126,7 @@ class AudioController extends ChangeNotifier with WidgetsBindingObserver {
     try {
       await _searchPlayer.stop();
     } catch (e) {
-      debugPrint('Failed to stop search music: $e');
+      AppLogger.warn('AudioController', 'Failed to stop search music', error: e);
     }
   }
 
@@ -129,7 +139,7 @@ class AudioController extends ChangeNotifier with WidgetsBindingObserver {
     try {
       await _bgmPlayer.pause();
     } catch (e) {
-      debugPrint('Failed to pause BGM: $e');
+      AppLogger.warn('AudioController', 'Failed to pause BGM', error: e);
     }
   }
 
@@ -147,7 +157,11 @@ class AudioController extends ChangeNotifier with WidgetsBindingObserver {
         position: Duration.zero,
       );
     } catch (e) {
-      debugPrint('Failed to play match-making SFX: $e');
+      AppLogger.warn(
+        'AudioController',
+        'Failed to play match-making SFX',
+        error: e,
+      );
     }
   }
 
@@ -159,7 +173,7 @@ class AudioController extends ChangeNotifier with WidgetsBindingObserver {
     try {
       await _bgmPlayer.stop();
     } catch (e) {
-      debugPrint('Failed to stop BGM: $e');
+      AppLogger.warn('AudioController', 'Failed to stop BGM', error: e);
     }
   }
 
@@ -174,6 +188,11 @@ class AudioController extends ChangeNotifier with WidgetsBindingObserver {
     try {
       await _bgmPlayer.resume();
     } catch (e) {
+      AppLogger.warn(
+        'AudioController',
+        'Failed to resume BGM; restarting menu music',
+        error: e,
+      );
       if (token == _bgmToken) {
         _isPlaying = false;
         await playMenuMusic();
@@ -181,7 +200,6 @@ class AudioController extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  @override
   void dispose() {
     if (_isDisposed) return;
     _isDisposed = true;
@@ -191,6 +209,5 @@ class AudioController extends ChangeNotifier with WidgetsBindingObserver {
     _bgmPlayer.dispose();
     _searchPlayer.dispose();
     _sfxPlayer.dispose();
-    super.dispose();
   }
 }

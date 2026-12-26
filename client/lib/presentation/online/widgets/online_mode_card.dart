@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
+
 /// Frosted-glass selectable mode card for the Online Multiplayer hub.
 ///
 /// Designed to match the royal constellation aesthetic and remain reusable as
@@ -24,7 +26,7 @@ class OnlineModeCard extends StatefulWidget {
     required this.title,
     required this.subtitle,
     required this.onTap,
-    this.accentColor = const Color(0xFFD4A44C),
+    this.accentColor = SplodeColors.gold,
     this.badgeLabel,
     this.isEnabled = true,
   });
@@ -193,7 +195,7 @@ class _OnlineModeCardState extends State<OnlineModeCard>
                                       fontSize: 9.5,
                                       fontWeight: FontWeight.w800,
                                       color: enabled
-                                          ? const Color(0xFFFFDF7D)
+                                          ? SplodeColors.goldHighlight
                                           : Colors.white38,
                                       letterSpacing: 0.8,
                                     ),

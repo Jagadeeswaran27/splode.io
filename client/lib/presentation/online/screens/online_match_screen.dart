@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/presentation/core/utils/splode_snackbar.dart';
 import 'package:client/presentation/core/widgets/constellation_background.dart';
 import 'package:client/presentation/core/widgets/match_replay_bar.dart';
@@ -47,7 +48,7 @@ class OnlineMatchScreen extends ConsumerWidget {
 
     if (snapshot == null || boardState == null) {
       return Scaffold(
-        backgroundColor: const Color(0xFF111111),
+        backgroundColor: SplodeColors.background,
         appBar: const SplodeAppBar(title: 'ONLINE MATCH'),
         body: Center(
           child: Text(
@@ -75,7 +76,7 @@ class OnlineMatchScreen extends ConsumerWidget {
         }
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFF111111),
+        backgroundColor: SplodeColors.background,
         appBar: SplodeAppBar(
           title: snapshot.mode == 'ranked' ? 'RANKED MATCH' : 'CASUAL MATCH',
           onBack: () async {
@@ -165,7 +166,7 @@ class OnlineMatchScreen extends ConsumerWidget {
                         letterSpacing: 2.4,
                         color: (matchState.isMyTurn ||
                                 matchState.isViewingHistory)
-                            ? const Color(0xFFD4A44C)
+                            ? SplodeColors.gold
                             : Colors.white38,
                       ),
                     ),

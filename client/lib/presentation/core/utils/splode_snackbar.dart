@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
+
 enum SnackbarType { info, error, success }
 
 class SplodeSnackbar {
@@ -14,7 +16,7 @@ class SplodeSnackbar {
 
     switch (type) {
       case SnackbarType.error:
-        glowColor = const Color(0xFFF43F5E); // Rose Red
+        glowColor = SplodeColors.danger; // Rose Red
         icon = Icons.error_outline_rounded;
         break;
       case SnackbarType.success:
@@ -22,7 +24,7 @@ class SplodeSnackbar {
         icon = Icons.check_circle_outline_rounded;
         break;
       case SnackbarType.info:
-        glowColor = const Color(0xFFD4A44C); // Splode Gold
+        glowColor = SplodeColors.gold; // Splode Gold
         icon = Icons.info_outline_rounded;
         break;
     }
@@ -39,7 +41,7 @@ class SplodeSnackbar {
       content: Container(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         decoration: BoxDecoration(
-          color: const Color(0xFF111111).withValues(alpha: 0.95),
+          color: SplodeColors.background.withValues(alpha: 0.95),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: glowColor.withValues(alpha: 0.3),

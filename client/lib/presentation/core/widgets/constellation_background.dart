@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
+
 class ConstellationBackground extends StatefulWidget {
   const ConstellationBackground({super.key});
 
@@ -102,7 +104,7 @@ class _ConstellationPainter extends CustomPainter {
         final double alpha = math.pow(1.0 - progress, 2).toDouble() * 0.5;
 
         final ringPaint = Paint()
-          ..color = const Color(0xFFD4A44C).withValues(alpha: alpha)
+          ..color = SplodeColors.gold.withValues(alpha: alpha)
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2.0;
         canvas.drawCircle(expPos, currentRadius, ringPaint);
@@ -153,7 +155,7 @@ class _ConstellationPainter extends CustomPainter {
               .clamp(0.0, 1.0);
 
           final paint = Paint()
-            ..color = const Color(0xFFD4A44C).withValues(alpha: finalAlpha)
+            ..color = SplodeColors.gold.withValues(alpha: finalAlpha)
             ..strokeWidth = 0.5 + (easeIntensity * 1.5) + (reactionBoost * 2.0)
             ..style = PaintingStyle.stroke;
 
@@ -176,13 +178,13 @@ class _ConstellationPainter extends CustomPainter {
 
       final glowPaint = Paint()
         ..color =
-            (node.isAmber ? const Color(0xFFD4A44C) : const Color(0xFFF5F0E8))
+            (node.isAmber ? SplodeColors.gold : SplodeColors.cream)
                 .withValues(alpha: 0.15 * currentBrightness + (reaction * 0.3))
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, 8.0 + reaction * 4.0);
 
       final corePaint = Paint()
         ..color =
-            (node.isAmber ? const Color(0xFFD4A44C) : const Color(0xFFF5F0E8))
+            (node.isAmber ? SplodeColors.gold : SplodeColors.cream)
                 .withValues(alpha: 0.5 * currentBrightness + (reaction * 0.5))
         ..style = PaintingStyle.fill;
 

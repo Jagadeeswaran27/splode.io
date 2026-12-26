@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
+
 class TutorialHandPointer extends StatefulWidget {
   const TutorialHandPointer({super.key});
 
@@ -58,7 +60,7 @@ class _TutorialHandPointerState extends State<TutorialHandPointer>
               ),
               // Inner glowing shadow for the premium look
               Shadow(
-                color: const Color(0xFFD4A44C).withValues(alpha: 0.5),
+                color: SplodeColors.gold.withValues(alpha: 0.5),
                 blurRadius: 20,
                 offset: Offset.zero,
               ),

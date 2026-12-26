@@ -20,7 +20,7 @@ class ProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       extendBodyBehindAppBar: true,
-      backgroundColor: const Color(0xFF111111),
+      backgroundColor: SplodeColors.background,
       appBar: SplodeAppBar(
         title: 'PROFILE',
         actions: [
@@ -153,15 +153,13 @@ class ProfileScreen extends ConsumerWidget {
             children: [
               CircleAvatar(
                 radius: 40,
-                backgroundColor: const Color(
-                  0xFFD4A44C,
-                ).withValues(alpha: 0.15),
+                backgroundColor: SplodeColors.gold.withValues(alpha: 0.15),
                 child: Icon(
                   profile.isGuest
                       ? Icons.person_outline_rounded
                       : Icons.person_rounded,
                   size: 40,
-                  color: const Color(0xFFD4A44C),
+                  color: SplodeColors.gold,
                 ),
               ),
               const SizedBox(height: 16),
@@ -180,7 +178,7 @@ class ProfileScreen extends ConsumerWidget {
                   _buildStat(
                     'WINS',
                     profile.totalWins.toString(),
-                    const Color(0xFFD4A44C),
+                    SplodeColors.gold,
                   ),
                   _buildStat(
                     'LOSSES',
@@ -202,7 +200,7 @@ class ProfileScreen extends ConsumerWidget {
       loading: () => const Padding(
         padding: EdgeInsets.symmetric(vertical: 32),
         child: Center(
-          child: CircularProgressIndicator(color: Color(0xFFD4A44C)),
+          child: CircularProgressIndicator(color: SplodeColors.gold),
         ),
       ),
       error: (_, _) => const SizedBox.shrink(),

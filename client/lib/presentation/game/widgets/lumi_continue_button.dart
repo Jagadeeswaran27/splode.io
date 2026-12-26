@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
+
 /// Animated continue button for Lumi tutorial cards.
 class LumiContinueButton extends StatefulWidget {
   final VoidCallback onPressed;
@@ -51,21 +53,21 @@ class _LumiContinueButtonState extends State<LumiContinueButton>
           borderRadius: BorderRadius.circular(isCustom ? 12 : 10),
           gradient: isCustom
               ? const LinearGradient(
-                  colors: [Color(0xFFE8C87A), Color(0xFFD4A44C)],
+                  colors: [SplodeColors.goldLight, SplodeColors.gold],
                 )
               : null,
           color: isCustom
               ? null
-              : const Color(0xFFD4A44C).withValues(alpha: 0.15),
+              : SplodeColors.gold.withValues(alpha: 0.15),
           border: isCustom
               ? null
               : Border.all(
-                  color: const Color(0xFFD4A44C).withValues(alpha: 0.3),
+                  color: SplodeColors.gold.withValues(alpha: 0.3),
                 ),
           boxShadow: isCustom
               ? [
                   BoxShadow(
-                    color: const Color(0xFFD4A44C).withValues(alpha: 0.4),
+                    color: SplodeColors.gold.withValues(alpha: 0.4),
                     blurRadius: 16,
                     offset: const Offset(0, 4),
                   ),
@@ -88,7 +90,7 @@ class _LumiContinueButtonState extends State<LumiContinueButton>
               style: GoogleFonts.outfit(
                 color: isCustom
                     ? const Color(0xFF1E1E24)
-                    : const Color(0xFFD4A44C),
+                    : SplodeColors.gold,
                 fontSize: isCustom ? 12 : 11,
                 fontWeight: isCustom ? FontWeight.w800 : FontWeight.w700,
                 letterSpacing: 1.5,
@@ -104,7 +106,7 @@ class _LumiContinueButtonState extends State<LumiContinueButton>
                     Icons.arrow_forward_rounded,
                     color: isCustom
                         ? const Color(0xFF1E1E24)
-                        : const Color(0xFFD4A44C),
+                        : SplodeColors.gold,
                     size: 14,
                   ),
                 );

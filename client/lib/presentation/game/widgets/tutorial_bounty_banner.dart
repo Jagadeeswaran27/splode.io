@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
+
 /// A prominent Academy Bounty Banner displayed on the Training screen.
 ///
 /// Communicates to the player that completing the training modules awards up to
@@ -17,8 +19,8 @@ class TutorialBountyBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const amberGold = Color(0xFFD4A44C);
-    const brightAmber = Color(0xFFFFDF7D);
+    const amberGold = SplodeColors.gold;
+    const brightAmber = SplodeColors.goldHighlight;
 
     final isAllClaimed = earnedBp >= totalBp;
     final progress = totalBp > 0 ? (earnedBp / totalBp).clamp(0.0, 1.0) : 0.0;

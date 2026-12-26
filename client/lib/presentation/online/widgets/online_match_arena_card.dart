@@ -4,11 +4,13 @@ import 'dart:ui';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/presentation/core/widgets/auth_button.dart';
 import 'package:client/presentation/online/models/online_match_models.dart';
 import 'package:client/presentation/online/models/online_queue_options.dart';
+import 'package:client/presentation/online/widgets/online_arena_deck.dart';
+import 'package:client/presentation/online/widgets/online_arena_player_column.dart';
 import 'package:client/presentation/online/widgets/online_arena_slots.dart';
-import 'package:client/presentation/online/widgets/online_countdown_ring.dart';
 
 /// Single persistent frosted-glass card that morphs smoothly in-place from
 /// **Searching** (orbital radar + elapsed timer + Cancel) into **Match Found**
@@ -122,9 +124,10 @@ class _OnlineMatchArenaCardState extends State<OnlineMatchArenaCard>
   Widget build(BuildContext context) {
     final snap = widget.snapshot;
     final matched = widget.isMatched && snap != null;
-    final accent = (matched ? snap.mode == 'ranked' : widget.mode == OnlineMode.ranked)
-        ? const Color(0xFFD4A44C)
-        : const Color(0xFF14B8A6);
+    final accent =
+        (matched ? snap.mode == 'ranked' : widget.mode == OnlineMode.ranked)
+        ? SplodeColors.gold
+        : SplodeColors.teal;
 
     final myPlayer = matched
         ? snap.players.firstWhere(
@@ -191,7 +194,6 @@ class _OnlineMatchArenaCardState extends State<OnlineMatchArenaCard>
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    // Dual-color ambient spotlights span edge-to-edge under the border.
                     Positioned(
                       left: -12,
                       top: 18,
@@ -220,7 +222,6 @@ class _OnlineMatchArenaCardState extends State<OnlineMatchArenaCard>
                         ),
                       ),
                     ),
-                    // Top metallic sheen hairline flush with the card edge.
                     Positioned(
                       top: 0,
                       left: 24,
@@ -240,7 +241,6 @@ class _OnlineMatchArenaCardState extends State<OnlineMatchArenaCard>
                         ),
                       ),
                     ),
-                    // Shockwave ring bursts out from behind VS when matched.
                     Positioned(
                       top: 68,
                       child: IgnorePointer(
@@ -277,237 +277,132 @@ class _OnlineMatchArenaCardState extends State<OnlineMatchArenaCard>
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                        // Flanked header morphs smoothly from FINDING MATCH to MATCH FOUND.
-                        AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 340),
-                          switchInCurve: Curves.easeOutCubic,
-                          child: Row(
-                            key: ValueKey(matched ? 'hdr_found' : 'hdr_search'),
-                            children: [
-                              Expanded(
-                                child: ArenaFadeLine(
-                                  color: accent,
-                                  rightToLeft: true,
-                                ),
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                ),
-                                child: Text(
-                                  matched ? 'MATCH FOUND' : 'FINDING MATCH',
-                                  style: GoogleFonts.outfit(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: 2.6,
-                                    color: matched
-                                        ? const Color(0xFFFFDF7D)
-                                        : Colors.white54,
-                                  ),
-                                ),
-                              ),
-                              Expanded(
-                                child: ArenaFadeLine(
-                                  color: accent,
-                                  rightToLeft: false,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 22),
-                        // Persistent matchup row: left stays anchored, right morphs radar -> orb.
-                        AnimatedBuilder(
-                          animation: Listenable.merge([_pulse, _reveal]),
-                          builder: (context, _) {
-                            final wave = 0.5 +
-                                0.5 * math.sin(_pulse.value * math.pi * 2);
-                            final myColor = myPlayer?.color ?? accent;
-                            final myName = myPlayer?.username ?? widget.username;
-                            final myRating =
-                                myPlayer?.rating ?? widget.blastPoints;
+                          OnlineArenaHeader(matched: matched, accent: accent),
+                          const SizedBox(height: 22),
+                          AnimatedBuilder(
+                            animation: Listenable.merge([_pulse, _reveal]),
+                            builder: (context, _) {
+                              final wave =
+                                  0.5 +
+                                  0.5 * math.sin(_pulse.value * math.pi * 2);
+                              final myColor = myPlayer?.color ?? accent;
 
-                            return Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  child: _buildPlayerColumn(
-                                    avatar: AnimatedSwitcher(
-                                      duration:
-                                          const Duration(milliseconds: 380),
-                                      transitionBuilder: (child, anim) =>
-                                          FadeTransition(
-                                            opacity: anim,
-                                            child: ScaleTransition(
-                                              scale: Tween<double>(
-                                                begin: 0.86,
-                                                end: 1.0,
-                                              ).animate(anim),
-                                              child: child,
-                                            ),
-                                          ),
-                                      child: ArenaOrbAvatar(
-                                        key: ValueKey(
-                                          matched ? 'my_orb' : 'my_icon',
+                              return Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: OnlineArenaPlayerColumn(
+                                      avatar: AnimatedSwitcher(
+                                        duration: const Duration(
+                                          milliseconds: 380,
                                         ),
-                                        color: myColor,
-                                        pulse: wave,
-                                        showPersonIcon: !matched,
+                                        transitionBuilder: (child, anim) =>
+                                            FadeTransition(
+                                              opacity: anim,
+                                              child: ScaleTransition(
+                                                scale: Tween<double>(
+                                                  begin: 0.86,
+                                                  end: 1.0,
+                                                ).animate(anim),
+                                                child: child,
+                                              ),
+                                            ),
+                                        child: ArenaOrbAvatar(
+                                          key: ValueKey(
+                                            matched ? 'my_orb' : 'my_icon',
+                                          ),
+                                          color: myColor,
+                                          pulse: wave,
+                                          showPersonIcon: !matched,
+                                        ),
                                       ),
+                                      role: matched ? 'YOU' : null,
+                                      name:
+                                          myPlayer?.username ?? widget.username,
+                                      bpText:
+                                          '${myPlayer?.rating ?? widget.blastPoints} BP',
+                                      accent: myColor,
+                                      isFirst:
+                                          matched && myPlayer?.seatIndex == 0,
+                                      matched: matched,
                                     ),
-                                    role: matched ? 'YOU' : null,
-                                    name: myName,
-                                    bpText: '$myRating BP',
-                                    accent: myColor,
-                                    isFirst: matched && myPlayer?.seatIndex == 0,
-                                    matched: matched,
                                   ),
-                                ),
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 20),
-                                  child: ArenaVsCrest(
-                                    accent: accent,
-                                    pulse: wave,
-                                    isMatched: matched,
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 20),
+                                    child: ArenaVsCrest(
+                                      accent: accent,
+                                      pulse: wave,
+                                      isMatched: matched,
+                                    ),
                                   ),
-                                ),
-                                Expanded(
-                                  child: _buildRightColumn(
-                                    matched: matched,
-                                    opponent: opponent,
-                                    accent: accent,
-                                    wave: wave,
+                                  Expanded(
+                                    child: OnlineArenaOpponentSlot(
+                                      matched: matched,
+                                      opponent: opponent,
+                                      accent: accent,
+                                      wave: wave,
+                                      elapsedSeconds: widget.elapsedSeconds,
+                                      nameProgress: _nameWipe.value,
+                                      bpRollProgress: _bpRoll.value,
+                                      pulseController: _pulse,
+                                      orbitController: _orbit,
+                                    ),
                                   ),
-                                ),
-                              ],
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 18),
-                        Container(
-                          height: 1,
-                          margin: const EdgeInsets.symmetric(horizontal: 10),
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                Colors.transparent,
-                                accent.withValues(alpha: matched ? 0.30 : 0.14),
-                                Colors.transparent,
-                              ],
-                            ),
+                                ],
+                              );
+                            },
                           ),
-                        ),
-                        const SizedBox(height: 14),
-                        // Persistent pool metadata chip.
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.045),
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.08),
-                              width: 0.8,
-                            ),
-                          ),
-                          child: Text(
-                            poolLabel,
-                            style: GoogleFonts.inter(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.white60,
-                              letterSpacing: 1.0,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        // Lower deck morphs in-place between elapsed pill and 5s countdown ring.
-                        AnimatedSize(
-                          duration: const Duration(milliseconds: 360),
-                          curve: Curves.easeOutCubic,
-                          child: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 320),
-                            switchInCurve: Curves.easeOutBack,
-                            switchOutCurve: Curves.easeIn,
-                            transitionBuilder: (child, anim) => FadeTransition(
-                              opacity: anim,
-                              child: ScaleTransition(
-                                scale: Tween<double>(
-                                  begin: 0.88,
-                                  end: 1.0,
-                                ).animate(anim),
-                                child: child,
+                          const SizedBox(height: 18),
+                          Container(
+                            height: 1,
+                            margin: const EdgeInsets.symmetric(horizontal: 10),
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  Colors.transparent,
+                                  accent.withValues(
+                                    alpha: matched ? 0.30 : 0.14,
+                                  ),
+                                  Colors.transparent,
+                                ],
                               ),
                             ),
-                            child: matched
-                                ? Column(
-                                    key: const ValueKey('deck_countdown'),
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      OnlineCountdownRing(
-                                        controller: _countdown,
-                                        totalDuration: widget.revealDuration,
-                                        accentColor: accent,
-                                      ),
-                                      const SizedBox(height: 8),
-                                      Text(
-                                        'ENTERING ARENA',
-                                        style: GoogleFonts.outfit(
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w700,
-                                          color: Colors.white38,
-                                          letterSpacing: 2.4,
-                                        ),
-                                      ),
-                                    ],
-                                  )
-                                : AnimatedBuilder(
-                                    key: const ValueKey('deck_elapsed'),
-                                    animation: _pulse,
-                                    builder: (context, _) {
-                                      final glow = 0.12 +
-                                          0.12 *
-                                              math.sin(
-                                                _pulse.value * math.pi * 2,
-                                              );
-                                      return Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 18,
-                                          vertical: 6,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: accent.withValues(
-                                            alpha: glow * 0.5,
-                                          ),
-                                          borderRadius:
-                                              BorderRadius.circular(999),
-                                          border: Border.all(
-                                            color: accent.withValues(
-                                              alpha: 0.25 + glow,
-                                            ),
-                                          ),
-                                        ),
-                                        child: Text(
-                                          formatElapsed(widget.elapsedSeconds),
-                                          style: GoogleFonts.outfit(
-                                            fontSize: 26,
-                                            fontWeight: FontWeight.w800,
-                                            color: Colors.white,
-                                            letterSpacing: 1.6,
-                                            fontFeatures: const [
-                                              FontFeature.tabularFigures(),
-                                            ],
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                  ),
                           ),
-                        ),
-                      ],
-                    ),
+                          const SizedBox(height: 14),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.045),
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.08),
+                                width: 0.8,
+                              ),
+                            ),
+                            child: Text(
+                              poolLabel,
+                              style: GoogleFonts.inter(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white60,
+                                letterSpacing: 1.0,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          OnlineArenaDeck(
+                            matched: matched,
+                            accent: accent,
+                            elapsedSeconds: widget.elapsedSeconds,
+                            revealDuration: widget.revealDuration,
+                            pulseController: _pulse,
+                            countdownController: _countdown,
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -515,7 +410,6 @@ class _OnlineMatchArenaCardState extends State<OnlineMatchArenaCard>
             ),
           ),
         ),
-        // Cancel button collapses cleanly when matched.
         AnimatedSize(
           duration: const Duration(milliseconds: 280),
           curve: Curves.easeOutCubic,
@@ -531,168 +425,6 @@ class _OnlineMatchArenaCardState extends State<OnlineMatchArenaCard>
                   ),
                 ),
         ),
-      ],
-    );
-  }
-
-  Widget _buildRightColumn({
-    required bool matched,
-    required OnlinePlayer? opponent,
-    required Color accent,
-    required double wave,
-  }) {
-    final avatar = AnimatedSwitcher(
-      duration: const Duration(milliseconds: 420),
-      switchInCurve: Curves.easeOutBack,
-      switchOutCurve: Curves.easeIn,
-      transitionBuilder: (child, anim) => FadeTransition(
-        opacity: anim,
-        child: ScaleTransition(
-          scale: Tween<double>(begin: 0.65, end: 1.0).animate(anim),
-          child: child,
-        ),
-      ),
-      child: matched && opponent != null
-          ? ArenaOrbAvatar(
-              key: const ValueKey('opp_orb'),
-              color: opponent.color,
-              pulse: wave,
-            )
-          : ArenaRadarAvatar(
-              key: const ValueKey('opp_radar'),
-              pulseController: _pulse,
-              orbitController: _orbit,
-              color: accent,
-            ),
-    );
-
-    if (!matched || opponent == null) {
-      return _buildPlayerColumn(
-        avatar: avatar,
-        role: null,
-        name: 'Searching…',
-        bpText: searchWindowLabel(widget.elapsedSeconds),
-        accent: Colors.white54,
-        isFirst: false,
-        matched: false,
-      );
-    }
-
-    final startBp = (opponent.rating - 80).clamp(0, opponent.rating);
-    final shownBp =
-        (startBp + ((opponent.rating - startBp) * _bpRoll.value)).round();
-
-    return _buildPlayerColumn(
-      avatar: avatar,
-      role: 'OPPONENT',
-      name: opponent.username,
-      bpText: '$shownBp BP',
-      accent: opponent.color,
-      isFirst: opponent.seatIndex == 0,
-      matched: true,
-      nameProgress: _nameWipe.value,
-    );
-  }
-
-  Widget _buildPlayerColumn({
-    required Widget avatar,
-    required String? role,
-    required String name,
-    required String bpText,
-    required Color accent,
-    required bool isFirst,
-    required bool matched,
-    double nameProgress = 1.0,
-  }) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        avatar,
-        const SizedBox(height: 10),
-        ClipRect(
-          child: Opacity(
-            opacity: matched ? nameProgress.clamp(0.0, 1.0) : 1.0,
-            child: Transform.translate(
-              offset: Offset(0, matched ? (1.0 - nameProgress) * 16.0 : 0.0),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (role != null) ...[
-                    Text(
-                      role,
-                      style: GoogleFonts.outfit(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 2.0,
-                        color: Colors.white38,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                  ],
-                  Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.outfit(
-                      fontSize: matched ? 16 : 14,
-                      fontWeight: matched ? FontWeight.w800 : FontWeight.w600,
-                      color: matched ? Colors.white : Colors.white70,
-                      letterSpacing: matched ? 0.2 : 0.0,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 5),
-        AnimatedContainer(
-          duration: const Duration(milliseconds: 300),
-          height: matched ? 1.5 : 0,
-          width: matched ? 48 * nameProgress.clamp(0.0, 1.0) : 0,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(2),
-            gradient: LinearGradient(
-              colors: [
-                Colors.transparent,
-                accent.withValues(alpha: 0.85),
-                Colors.transparent,
-              ],
-            ),
-          ),
-        ),
-        SizedBox(height: matched ? 6 : 2),
-        Container(
-          padding: EdgeInsets.symmetric(
-            horizontal: matched ? 9 : 0,
-            vertical: matched ? 2.5 : 0,
-          ),
-          decoration: matched
-              ? BoxDecoration(
-                  color: accent.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: accent.withValues(alpha: 0.30),
-                    width: 0.8,
-                  ),
-                )
-              : null,
-          child: Text(
-            bpText,
-            style: GoogleFonts.inter(
-              fontSize: matched ? 11 : 11.5,
-              fontWeight: matched ? FontWeight.w700 : FontWeight.w600,
-              color: accent,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-        ),
-        const SizedBox(height: 7),
-        if (isFirst)
-          ArenaFirstTag(color: accent)
-        else
-          const SizedBox(height: 14),
       ],
     );
   }

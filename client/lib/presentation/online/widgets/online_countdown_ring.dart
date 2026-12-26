@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
+
 /// Glowing circular countdown ring with animated popping numerals (`5 → 1 → GO!`).
 class OnlineCountdownRing extends StatelessWidget {
   final AnimationController controller;
@@ -28,7 +30,7 @@ class OnlineCountdownRing extends StatelessWidget {
         final label = remainingSec > 0 ? '$remainingSec' : 'GO!';
         final isFinalStretch = remainingSec <= 2;
         final ringColor =
-            isFinalStretch ? const Color(0xFFFFDF7D) : accentColor;
+            isFinalStretch ? SplodeColors.goldHighlight : accentColor;
 
         return SizedBox(
           width: 72,
@@ -78,7 +80,7 @@ class OnlineCountdownRing extends StatelessWidget {
                     fontSize: remainingSec > 0 ? 28 : 20,
                     fontWeight: FontWeight.w900,
                     color: isFinalStretch
-                        ? const Color(0xFFFFDF7D)
+                        ? SplodeColors.goldHighlight
                         : Colors.white,
                     height: 1.0,
                   ),

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/domain/models/match_config.dart';
 import 'package:client/domain/models/tutorial_module.dart';
 import 'package:client/presentation/core/utils/responsive_layout.dart';
@@ -57,7 +58,7 @@ class _TutorialScreenState extends ConsumerState<TutorialScreen> {
       if (!mounted) return;
       _tutorialNotifier = ref.read(tutorialProvider.notifier);
       // Ensure matchConfigProvider reflects the tutorial (never a leftover bot match).
-      ref.read(matchConfigProvider.notifier).state = tutorialMatchConfig;
+      ref.read(matchConfigProvider.notifier).set(tutorialMatchConfig);
       ref.read(gameStateProvider.notifier).initialize(tutorialMatchConfig);
       _tutorialNotifier?.loadModule(widget.moduleId);
     });
@@ -131,7 +132,7 @@ class _TutorialScreenState extends ConsumerState<TutorialScreen> {
 
     return Scaffold(
       extendBodyBehindAppBar: true,
-      backgroundColor: const Color(0xFF111111),
+      backgroundColor: SplodeColors.background,
       appBar: const SplodeAppBar(title: 'HOW TO PLAY'),
       body: Stack(
         fit: StackFit.expand,

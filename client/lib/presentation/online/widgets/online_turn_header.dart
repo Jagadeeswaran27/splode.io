@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/presentation/online/models/online_match_models.dart';
 
 /// Displays both online players, whose turn it is, and the server-synced turn clock.
@@ -176,7 +177,7 @@ class _ClockPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isUrgent = seconds <= 5;
-    final color = isUrgent ? const Color(0xFFF43F5E) : const Color(0xFFD4A44C);
+    final color = isUrgent ? SplodeColors.danger : SplodeColors.gold;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),

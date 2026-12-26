@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/domain/models/game_state.dart';
 import 'package:client/domain/models/match_config.dart';
 import 'package:client/presentation/game/widgets/game_cell_widget.dart';
@@ -48,15 +49,15 @@ class GameBoardWidget extends StatelessWidget {
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                       colors: [
-                        const Color(0xFF1E1E2C).withValues(alpha: 0.95),
-                        const Color(0xFF111111).withValues(alpha: 0.95),
+                        SplodeColors.boardSurface.withValues(alpha: 0.95),
+                        SplodeColors.background.withValues(alpha: 0.95),
                       ],
                     ),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: const Color(
-                        0xFFD4A44C,
-                      ).withValues(alpha: 0.25), // Subtle Amber edge
+                      color: SplodeColors.gold.withValues(
+                        alpha: 0.25,
+                      ), // Subtle Amber edge
                       width: 1.5,
                     ),
                     boxShadow: [

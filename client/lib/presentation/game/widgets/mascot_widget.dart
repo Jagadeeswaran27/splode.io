@@ -3,6 +3,7 @@ import 'dart:ui' as dart_ui;
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/presentation/game/widgets/lumi_continue_button.dart';
 
 /// The Lumi mascot — a sentient glowing coach orb in a horizontal dialogue card.
@@ -93,8 +94,8 @@ class _LumiMascotState extends State<LumiMascot> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    const amberGold = Color(0xFFD4A44C);
-    const brightAmber = Color(0xFFFFDF7D);
+    const amberGold = SplodeColors.gold;
+    const brightAmber = SplodeColors.goldHighlight;
 
     return SlideTransition(
       position: _slideAnimation,
@@ -143,7 +144,7 @@ class _LumiMascotState extends State<LumiMascot> with TickerProviderStateMixin {
                               gradient: const RadialGradient(
                                 colors: [
                                   Color(0xFFFFE8A0),
-                                  Color(0xFFD4A44C),
+                                  SplodeColors.gold,
                                   Color(0xFFAA7B2E),
                                 ],
                                 stops: [0.0, 0.5, 1.0],

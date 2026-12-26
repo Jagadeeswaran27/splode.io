@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/core/utils/tap_debouncer.dart';
 import 'package:client/presentation/core/providers/audio_provider.dart';
 import 'package:client/presentation/core/providers/connectivity_provider.dart';
@@ -86,7 +87,7 @@ class _LayoutSelectionScreenState extends ConsumerState<LayoutSelectionScreen> {
         if (!mounted) return;
         final resume = await ResumeGameDialog.show(context);
         if (resume == true) {
-          ref.read(matchConfigProvider.notifier).state = savedGame.config;
+          ref.read(matchConfigProvider.notifier).set(savedGame.config);
           ref.read(gameStateProvider.notifier).restoreState(savedGame.state);
           if (mounted) context.push('/local_match');
           return;
@@ -115,7 +116,7 @@ class _LayoutSelectionScreenState extends ConsumerState<LayoutSelectionScreen> {
     final isAcademyMastered = earnedBp >= 50;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF111111),
+      backgroundColor: SplodeColors.background,
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -191,8 +192,8 @@ class _LayoutSelectionScreenState extends ConsumerState<LayoutSelectionScreen> {
                                       : '+50 BP'),
                               title: 'ACADEMY',
                               accentColor: isAcademyMastered
-                                  ? const Color(0xFFFFDF7D)
-                                  : const Color(0xFFD4A44C),
+                                  ? SplodeColors.goldHighlight
+                                  : SplodeColors.gold,
                               onTap: () => _pushOnce('/tutorial'),
                             ),
                           ),
@@ -225,14 +226,14 @@ class _LayoutSelectionScreenState extends ConsumerState<LayoutSelectionScreen> {
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(vertical: 8),
-                      color: const Color(0xFFD4A44C).withValues(alpha: 0.9),
+                      color: SplodeColors.gold.withValues(alpha: 0.9),
                       child: Center(
                         child: Text(
                           'Offline Mode - Stats will sync when reconnected',
                           style: GoogleFonts.inter(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
-                            color: const Color(0xFF111111),
+                            color: SplodeColors.background,
                           ),
                         ),
                       ),

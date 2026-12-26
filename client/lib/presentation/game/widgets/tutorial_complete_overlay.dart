@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/domain/models/tutorial_module.dart';
 
 /// Fullscreen overlay displayed when a training module is completed.
@@ -40,7 +41,7 @@ class TutorialCompleteOverlay extends ConsumerWidget {
             children: [
               const Icon(
                 Icons.emoji_events_rounded,
-                color: Color(0xFFD4A44C),
+                color: SplodeColors.gold,
                 size: 72,
               ),
               const SizedBox(height: 20),
@@ -71,15 +72,15 @@ class TutorialCompleteOverlay extends ConsumerWidget {
                   vertical: 8,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFD4A44C).withValues(alpha: 0.15),
+                  color: SplodeColors.gold.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                    color: const Color(0xFFFFDF7D).withValues(alpha: 0.45),
+                    color: SplodeColors.goldHighlight.withValues(alpha: 0.45),
                     width: 1.2,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFFD4A44C).withValues(alpha: 0.25),
+                      color: SplodeColors.gold.withValues(alpha: 0.25),
                       blurRadius: 16,
                     ),
                   ],
@@ -91,14 +92,14 @@ class TutorialCompleteOverlay extends ConsumerWidget {
                     children: [
                       const Icon(
                         Icons.auto_awesome_rounded,
-                        color: Color(0xFFFFDF7D),
+                        color: SplodeColors.goldHighlight,
                         size: 16,
                       ),
                       const SizedBox(width: 8),
                       Text(
                         '+${currentModule.bpReward} BP EARNED!',
                         style: GoogleFonts.outfit(
-                          color: const Color(0xFFFFDF7D),
+                          color: SplodeColors.goldHighlight,
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 1.2,
@@ -115,7 +116,7 @@ class TutorialCompleteOverlay extends ConsumerWidget {
                   child: ElevatedButton(
                     onPressed: () => onNext(nextId),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFD4A44C),
+                      backgroundColor: SplodeColors.gold,
                       foregroundColor: Colors.black,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,

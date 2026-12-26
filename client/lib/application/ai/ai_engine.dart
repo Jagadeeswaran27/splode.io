@@ -1,4 +1,5 @@
 import 'dart:math';
+
 import 'package:client/domain/models/ai_difficulty.dart';
 import 'package:client/domain/models/fast_board.dart';
 

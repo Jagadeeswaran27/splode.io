@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
+
 /// Banner shown when the opponent's socket drops, with a live countdown.
 class OnlineOpponentDisconnectBanner extends StatefulWidget {
   final int deadlineMs;
@@ -68,10 +70,10 @@ class _OnlineOpponentDisconnectBannerState
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFD4A44C).withValues(alpha: 0.16),
+        color: SplodeColors.gold.withValues(alpha: 0.16),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: const Color(0xFFD4A44C).withValues(alpha: 0.45),
+          color: SplodeColors.gold.withValues(alpha: 0.45),
         ),
       ),
       child: Text(
@@ -80,7 +82,7 @@ class _OnlineOpponentDisconnectBannerState
         style: GoogleFonts.inter(
           fontSize: 12,
           fontWeight: FontWeight.w600,
-          color: const Color(0xFFFFDF7D),
+          color: SplodeColors.goldHighlight,
         ),
       ),
     );
@@ -98,10 +100,10 @@ class OnlineReconnectingBanner extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFF43F5E).withValues(alpha: 0.16),
+        color: SplodeColors.danger.withValues(alpha: 0.16),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: const Color(0xFFF43F5E).withValues(alpha: 0.45),
+          color: SplodeColors.danger.withValues(alpha: 0.45),
         ),
       ),
       child: Row(

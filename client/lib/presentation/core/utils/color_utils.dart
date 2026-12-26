@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
+
 /// Parses a `#RRGGBB` or `#AARRGGBB` hex string into a [Color], returning
 /// [fallback] when null, empty, or invalid.
 Color parseHexColor(
   String? hex, {
-  Color fallback = const Color(0xFFD4A44C),
+  Color fallback = SplodeColors.gold,
 }) {
   if (hex == null || hex.isEmpty) return fallback;
   final clean = hex.replaceFirst('#', '');

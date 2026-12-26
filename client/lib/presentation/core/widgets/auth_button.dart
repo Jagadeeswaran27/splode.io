@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
+
 enum AuthButtonStyle { primary, secondary, outline }
 
 /// A highly customizable, pill-shaped auth button with subtle press animation.
@@ -64,14 +66,14 @@ class _AuthButtonState extends State<AuthButton>
       case AuthButtonStyle.primary:
         return BoxDecoration(
           gradient: const LinearGradient(
-            colors: [Color(0xFFE8C87A), Color(0xFFD4A44C)],
+            colors: [SplodeColors.goldLight, SplodeColors.gold],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFFD4A44C).withValues(alpha: 0.2),
+              color: SplodeColors.gold.withValues(alpha: 0.2),
               blurRadius: 16,
               offset: const Offset(0, 4),
             ),
@@ -79,11 +81,11 @@ class _AuthButtonState extends State<AuthButton>
         );
       case AuthButtonStyle.secondary:
         return BoxDecoration(
-          color: const Color(0xFFF5F0E8),
+          color: SplodeColors.cream,
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFFD4A44C).withValues(alpha: 0.08),
+              color: SplodeColors.gold.withValues(alpha: 0.08),
               blurRadius: 12,
               offset: const Offset(0, 4),
             ),
@@ -94,7 +96,7 @@ class _AuthButtonState extends State<AuthButton>
           color: Colors.transparent,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: const Color(0xFFD4A44C).withValues(alpha: 0.5),
+            color: SplodeColors.gold.withValues(alpha: 0.5),
             width: 1.5,
           ),
         );
@@ -107,7 +109,7 @@ class _AuthButtonState extends State<AuthButton>
       case AuthButtonStyle.secondary:
         return const Color(0xFF2A2A2A);
       case AuthButtonStyle.outline:
-        return const Color(0xFFF5F0E8);
+        return SplodeColors.cream;
     }
   }
 

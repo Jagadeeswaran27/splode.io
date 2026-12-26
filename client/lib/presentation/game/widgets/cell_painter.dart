@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/domain/models/cell.dart';
 import 'package:client/domain/models/match_config.dart';
 import 'package:client/presentation/core/utils/player_config_color.dart';
@@ -63,15 +64,15 @@ class CellPainter extends CustomPainter {
     if (isTutorialTarget) {
       // Very obvious pulsating border for the tutorial target
       final pulseAlpha = (math.sin(pulse) + 1.0) / 2.0; // 0.0 to 1.0
-      borderColor = const Color(
-        0xFFD4A44C,
-      ).withValues(alpha: 0.5 + (0.5 * pulseAlpha));
+      borderColor = SplodeColors.gold.withValues(
+        alpha: 0.5 + (0.5 * pulseAlpha),
+      );
       strokeWidth = 3.0;
 
       canvas.drawRRect(
         rrect,
         Paint()
-          ..color = const Color(0xFFD4A44C).withValues(alpha: 0.2 * pulseAlpha)
+          ..color = SplodeColors.gold.withValues(alpha: 0.2 * pulseAlpha)
           ..style = PaintingStyle.fill,
       );
     } else if (isLastMove) {

@@ -1,114 +1,19 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/legacy.dart';
 
 import 'package:client/core/config/env_config.dart';
 import 'package:client/core/providers/supabase_provider.dart';
 import 'package:client/core/services/backend_api_client.dart';
 import 'package:client/core/utils/app_logger.dart';
+import 'package:client/data/services/online_ws_service.dart';
 import 'package:client/domain/models/game_state.dart';
 import 'package:client/presentation/auth/providers/profile_provider.dart';
 import 'package:client/presentation/online/models/online_match_models.dart';
+import 'package:client/presentation/online/models/online_match_state.dart';
 import 'package:client/presentation/online/models/online_queue_options.dart';
-import 'package:client/data/services/online_ws_service.dart';
 
-enum OnlineMatchPhase { idle, connecting, queued, playing, finished }
-
-class OnlineMatchState {
-  final OnlineMatchPhase phase;
-  final String? myUserId;
-  final OnlineMatchSnapshot? snapshot;
-  final GameState? displayState;
-  final OnlineMatchResult? result;
-  final int queueSize;
-  final bool opponentDisconnected;
-  final int disconnectGraceSeconds;
-  final int opponentDisconnectDeadlineMs;
-  final bool isReconnecting;
-  final bool isAnimating;
-  final List<GameState> history;
-  final int? viewIndex;
-  final String? errorMessage;
-
-  const OnlineMatchState({
-    this.phase = OnlineMatchPhase.idle,
-    this.myUserId,
-    this.snapshot,
-    this.displayState,
-    this.result,
-    this.queueSize = 0,
-    this.opponentDisconnected = false,
-    this.disconnectGraceSeconds = 45,
-    this.opponentDisconnectDeadlineMs = 0,
-    this.isReconnecting = false,
-    this.isAnimating = false,
-    this.history = const [],
-    this.viewIndex,
-    this.errorMessage,
-  });
-
-  OnlineMatchState copyWith({
-    OnlineMatchPhase? phase,
-    String? myUserId,
-    OnlineMatchSnapshot? Function()? snapshot,
-    GameState? Function()? displayState,
-    OnlineMatchResult? Function()? result,
-    int? queueSize,
-    bool? opponentDisconnected,
-    int? disconnectGraceSeconds,
-    int? opponentDisconnectDeadlineMs,
-    bool? isReconnecting,
-    bool? isAnimating,
-    List<GameState>? history,
-    int? Function()? viewIndex,
-    String? Function()? errorMessage,
-  }) {
-    return OnlineMatchState(
-      phase: phase ?? this.phase,
-      myUserId: myUserId ?? this.myUserId,
-      snapshot: snapshot != null ? snapshot() : this.snapshot,
-      displayState: displayState != null ? displayState() : this.displayState,
-      result: result != null ? result() : this.result,
-      queueSize: queueSize ?? this.queueSize,
-      opponentDisconnected: opponentDisconnected ?? this.opponentDisconnected,
-      disconnectGraceSeconds:
-          disconnectGraceSeconds ?? this.disconnectGraceSeconds,
-      opponentDisconnectDeadlineMs:
-          opponentDisconnectDeadlineMs ?? this.opponentDisconnectDeadlineMs,
-      isReconnecting: isReconnecting ?? this.isReconnecting,
-      isAnimating: isAnimating ?? this.isAnimating,
-      history: history ?? this.history,
-      viewIndex: viewIndex != null ? viewIndex() : this.viewIndex,
-      errorMessage: errorMessage != null ? errorMessage() : this.errorMessage,
-    );
-  }
-
-  bool get isViewingHistory =>
-      viewIndex != null && history.isNotEmpty && viewIndex! < history.length;
-
-  int get effectiveViewIndex =>
-      isViewingHistory ? viewIndex! : (history.isEmpty ? 0 : history.length - 1);
-
-  GameState? get effectiveBoardState {
-    if (isViewingHistory) {
-      return history[viewIndex!.clamp(0, history.length - 1)];
-    }
-    return displayState ?? snapshot?.state;
-  }
-
-  bool get isMyTurn {
-    final s = snapshot;
-    final myId = myUserId;
-    if (s == null ||
-        myId == null ||
-        phase != OnlineMatchPhase.playing ||
-        isViewingHistory) {
-      return false;
-    }
-    return s.state.currentPlayer == myId;
-  }
-}
+export 'package:client/presentation/online/models/online_match_state.dart';
 
 final onlineWsServiceProvider = Provider<OnlineWsService>((ref) {
   final service = OnlineWsService();
@@ -117,13 +22,12 @@ final onlineWsServiceProvider = Provider<OnlineWsService>((ref) {
 });
 
 final onlineMatchProvider =
-    StateNotifierProvider<OnlineMatchNotifier, OnlineMatchState>((ref) {
-      return OnlineMatchNotifier(ref, ref.watch(onlineWsServiceProvider));
-    });
+    NotifierProvider<OnlineMatchNotifier, OnlineMatchState>(
+      OnlineMatchNotifier.new,
+    );
 
-class OnlineMatchNotifier extends StateNotifier<OnlineMatchState> {
-  final Ref _ref;
-  final OnlineWsService _ws;
+class OnlineMatchNotifier extends Notifier<OnlineMatchState> {
+  late OnlineWsService _ws;
   StreamSubscription<OnlineWsEvent>? _eventSub;
   final List<List<GameState>> _frameQueue = [];
   bool _drainingFrames = false;
@@ -133,22 +37,34 @@ class OnlineMatchNotifier extends StateNotifier<OnlineMatchState> {
   int _reconnectAttempts = 0;
   static const int _maxReconnectAttempts = 12;
 
-  OnlineMatchNotifier(this._ref, this._ws) : super(const OnlineMatchState()) {
+  @override
+  OnlineMatchState build() {
+    _ws = ref.watch(onlineWsServiceProvider);
+    _eventSub?.cancel();
     _eventSub = _ws.events.listen(_handleEvent);
+    ref.onDispose(() {
+      _cancelReconnect();
+      _eventSub?.cancel();
+    });
+    return const OnlineMatchState();
   }
 
   String? _currentAccessToken() {
     try {
-      return _ref.read(supabaseClientProvider).auth.currentSession?.accessToken;
+      return ref.read(supabaseClientProvider).auth.currentSession?.accessToken;
     } catch (e) {
-      AppLogger.warn('OnlineMatchNotifier', 'Failed to read access token', error: e);
+      AppLogger.warn(
+        'OnlineMatchNotifier',
+        'Failed to read access token',
+        error: e,
+      );
       return null;
     }
   }
 
   String? _currentUserId() {
     try {
-      return _ref.read(supabaseClientProvider).auth.currentSession?.user.id;
+      return ref.read(supabaseClientProvider).auth.currentSession?.user.id;
     } catch (e) {
       AppLogger.warn('OnlineMatchNotifier', 'Failed to read user id', error: e);
       return null;
@@ -160,13 +76,13 @@ class OnlineMatchNotifier extends StateNotifier<OnlineMatchState> {
       wsBaseUrl: EnvConfig.backendWsUrl,
       accessToken: token,
       onError: (err) {
-        if (!mounted) return;
+        if (!ref.mounted) return;
         if (state.phase != OnlineMatchPhase.playing) {
           state = state.copyWith(errorMessage: () => 'Connection error: $err');
         }
       },
       onDone: () {
-        if (!mounted) return;
+        if (!ref.mounted) return;
         if (state.phase == OnlineMatchPhase.playing) {
           _scheduleReconnect();
         } else if (state.phase == OnlineMatchPhase.queued ||
@@ -187,7 +103,7 @@ class OnlineMatchNotifier extends StateNotifier<OnlineMatchState> {
   }
 
   void _scheduleReconnect() {
-    if (!mounted || state.phase != OnlineMatchPhase.playing) return;
+    if (!ref.mounted || state.phase != OnlineMatchPhase.playing) return;
     if (_reconnectTimer != null) return;
     if (_reconnectAttempts >= _maxReconnectAttempts) {
       state = state.copyWith(
@@ -205,7 +121,7 @@ class OnlineMatchNotifier extends StateNotifier<OnlineMatchState> {
 
     _reconnectTimer = Timer(Duration(seconds: delaySec), () async {
       _reconnectTimer = null;
-      if (!mounted || state.phase != OnlineMatchPhase.playing) return;
+      if (!ref.mounted || state.phase != OnlineMatchPhase.playing) return;
       final token = _currentAccessToken();
       if (token == null) {
         state = state.copyWith(isReconnecting: false);
@@ -239,8 +155,8 @@ class OnlineMatchNotifier extends StateNotifier<OnlineMatchState> {
     if (token == null || userId == null) return false;
 
     try {
-      final raw = await _ref.read(backendApiClientProvider).fetchActiveMatch();
-      if (raw == null || !mounted) return false;
+      final raw = await ref.read(backendApiClientProvider).fetchActiveMatch();
+      if (raw == null || !ref.mounted) return false;
 
       final snap = OnlineMatchSnapshot.fromJson(raw);
       _cancelReconnect();
@@ -282,7 +198,6 @@ class OnlineMatchNotifier extends StateNotifier<OnlineMatchState> {
   }) async {
     final token = _currentAccessToken();
     final userId = _currentUserId();
-
     if (token == null || userId == null) {
       state = state.copyWith(
         phase: OnlineMatchPhase.idle,
@@ -303,13 +218,8 @@ class OnlineMatchNotifier extends StateNotifier<OnlineMatchState> {
     );
 
     try {
-      if (!_ws.isConnected) {
-        await _connectSocket(token);
-      }
-
-      if (!mounted || state.phase != OnlineMatchPhase.connecting) {
-        return;
-      }
+      if (!_ws.isConnected) await _connectSocket(token);
+      if (!ref.mounted || state.phase != OnlineMatchPhase.connecting) return;
 
       _ws.joinQueue(
         mode: mode.apiValue,
@@ -364,11 +274,9 @@ class OnlineMatchNotifier extends StateNotifier<OnlineMatchState> {
       return;
     }
     final clamped = index.clamp(0, state.history.length - 1);
-    if (clamped >= state.history.length - 1) {
-      state = state.copyWith(viewIndex: () => null);
-    } else {
-      state = state.copyWith(viewIndex: () => clamped);
-    }
+    state = state.copyWith(
+      viewIndex: () => clamped >= state.history.length - 1 ? null : clamped,
+    );
   }
 
   void jumpToStart() => setViewIndex(0);
@@ -400,7 +308,7 @@ class OnlineMatchNotifier extends StateNotifier<OnlineMatchState> {
   }
 
   void _handleEvent(OnlineWsEvent event) {
-    if (!mounted) return;
+    if (!ref.mounted) return;
     final payload = event.payload;
 
     switch (event.type) {
@@ -411,8 +319,6 @@ class OnlineMatchNotifier extends StateNotifier<OnlineMatchState> {
             state.phase == OnlineMatchPhase.finished) {
           return;
         }
-        // Ignore the server's initial on-connect "idle" greeting while
-        // startQueue() is connecting to immediately send queue.join.
         if (status == 'idle' && state.phase == OnlineMatchPhase.connecting) {
           state = state.copyWith(queueSize: queueSize);
           return;
@@ -496,15 +402,13 @@ class OnlineMatchNotifier extends StateNotifier<OnlineMatchState> {
                 payload['snapshot'] as Map<String, dynamic>,
               )
             : state.snapshot;
-        _ref.invalidate(userProfileProvider);
+        ref.invalidate(userProfileProvider);
 
-        // Let any in-flight chain reaction finish before showing the result overlay.
         if (_drainingFrames || _frameQueue.isNotEmpty || state.isAnimating) {
           _pendingResult = res;
           _pendingFinalSnapshot = snap;
           return;
         }
-
         _applyMatchOver(res, snap);
         break;
 
@@ -541,10 +445,10 @@ class OnlineMatchNotifier extends StateNotifier<OnlineMatchState> {
     _drainingFrames = true;
     state = state.copyWith(isAnimating: true);
 
-    while (_frameQueue.isNotEmpty && mounted) {
+    while (_frameQueue.isNotEmpty && ref.mounted) {
       final frames = _frameQueue.removeAt(0);
       for (int i = 0; i < frames.length; i++) {
-        if (!mounted) break;
+        if (!ref.mounted) break;
         state = state.copyWith(displayState: () => frames[i]);
         if (i == 0) {
           await Future.delayed(const Duration(milliseconds: 100));
@@ -557,24 +461,16 @@ class OnlineMatchNotifier extends StateNotifier<OnlineMatchState> {
     }
 
     _drainingFrames = false;
-    if (!mounted) return;
+    if (!ref.mounted) return;
 
     final pendingResult = _pendingResult;
     if (pendingResult != null) {
-      // Brief pause on the settled winning board before showing the BP overlay.
       await Future.delayed(const Duration(milliseconds: 550));
-      if (!mounted || _pendingResult == null) return;
+      if (!ref.mounted || _pendingResult == null) return;
       _applyMatchOver(pendingResult, _pendingFinalSnapshot ?? state.snapshot);
       return;
     }
 
     state = state.copyWith(isAnimating: false);
-  }
-
-  @override
-  void dispose() {
-    _cancelReconnect();
-    _eventSub?.cancel();
-    super.dispose();
   }
 }

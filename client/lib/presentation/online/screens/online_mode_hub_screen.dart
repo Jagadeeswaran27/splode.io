@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/core/utils/tap_debouncer.dart';
 import 'package:client/presentation/auth/providers/profile_provider.dart';
 import 'package:client/presentation/core/providers/connectivity_provider.dart';
@@ -48,7 +49,7 @@ class _OnlineModeHubScreenState extends ConsumerState<OnlineModeHubScreen> {
 
     return Scaffold(
       extendBodyBehindAppBar: true,
-      backgroundColor: const Color(0xFF111111),
+      backgroundColor: SplodeColors.background,
       appBar: const SplodeAppBar(title: 'ONLINE MULTIPLAYER'),
       body: Stack(
         fit: StackFit.expand,
@@ -80,7 +81,7 @@ class _OnlineModeHubScreenState extends ConsumerState<OnlineModeHubScreen> {
                         style: GoogleFonts.outfit(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w800,
-                          color: const Color(0xFFD4A44C).withValues(alpha: 0.8),
+                          color: SplodeColors.gold.withValues(alpha: 0.8),
                           letterSpacing: 3.0,
                         ),
                       ),

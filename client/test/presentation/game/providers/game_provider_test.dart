@@ -64,7 +64,7 @@ void main() {
         ],
       );
 
-      container.read(matchConfigProvider.notifier).state = config;
+      container.read(matchConfigProvider.notifier).set(config);
       final notifier = container.read(gameStateProvider.notifier);
       notifier.initialize(config);
 

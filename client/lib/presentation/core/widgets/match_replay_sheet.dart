@@ -1,6 +1,7 @@
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/domain/models/game_state.dart';
 import 'package:client/domain/models/match_config.dart';
 import 'package:client/domain/models/move_record.dart';
@@ -42,7 +43,7 @@ class MatchReplaySheet extends StatelessWidget {
         borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
         border: Border(
           top: BorderSide(
-            color: const Color(0xFFD4A44C).withValues(alpha: 0.28),
+            color: SplodeColors.gold.withValues(alpha: 0.28),
             width: 1.2,
           ),
         ),
@@ -256,10 +257,10 @@ class _ReplayRow extends StatelessWidget {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFD4A44C).withValues(alpha: 0.16),
+                    color: SplodeColors.gold.withValues(alpha: 0.16),
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(
-                      color: const Color(0xFFD4A44C).withValues(alpha: 0.45),
+                      color: SplodeColors.gold.withValues(alpha: 0.45),
                       width: 0.8,
                     ),
                   ),
@@ -269,7 +270,7 @@ class _ReplayRow extends StatelessWidget {
                       const Icon(
                         Icons.bolt_rounded,
                         size: 12,
-                        color: Color(0xFFFFDF7D),
+                        color: SplodeColors.goldHighlight,
                       ),
                       const SizedBox(width: 2),
                       Text(
@@ -277,7 +278,7 @@ class _ReplayRow extends StatelessWidget {
                         style: GoogleFonts.outfit(
                           fontSize: 9.5,
                           fontWeight: FontWeight.w800,
-                          color: const Color(0xFFFFDF7D),
+                          color: SplodeColors.goldHighlight,
                           letterSpacing: 0.8,
                         ),
                       ),

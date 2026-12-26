@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/presentation/core/widgets/auth_button.dart';
 import 'package:client/presentation/online/models/online_match_models.dart';
 
@@ -28,7 +29,7 @@ class OnlineMatchOverOverlay extends StatelessWidget {
     final title = isDraw ? 'DRAW' : (isWin ? 'VICTORY' : 'DEFEAT');
     final accent = isDraw
         ? Colors.white70
-        : (isWin ? const Color(0xFFD4A44C) : const Color(0xFFF43F5E));
+        : (isWin ? SplodeColors.gold : SplodeColors.danger);
     final reasonText = switch (result.endReason) {
       'resign' => 'By resignation',
       'timeout' => 'By timeout',

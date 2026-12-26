@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
+
 /// The bottom banner for "ONLINE MULTIPLAYER".
 ///
 /// Designed with a minimal, uncluttered layout:
@@ -55,7 +57,7 @@ class _HubOnlineBannerState extends State<HubOnlineBanner>
   @override
   Widget build(BuildContext context) {
     final isLive = widget.badgeLabel != 'SOON';
-    const amber = Color(0xFFD4A44C);
+    const amber = SplodeColors.gold;
 
     return AnimatedBuilder(
       animation: _scaleAnimation,

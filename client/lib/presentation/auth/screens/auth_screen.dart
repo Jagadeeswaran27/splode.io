@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:client/core/config/env_config.dart';
+import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/presentation/auth/providers/auth_provider.dart';
 import 'package:client/presentation/core/providers/audio_provider.dart';
 import 'package:client/presentation/core/utils/responsive_layout.dart';
@@ -23,10 +24,10 @@ class AuthScreen extends ConsumerStatefulWidget {
 
 class _AuthScreenState extends ConsumerState<AuthScreen> {
   String? _loadingAction;
-  static const _bgDark = Color(0xFF111111);
-  static const _amber = Color(0xFFD4A44C);
-  static const _amberLight = Color(0xFFE8C87A);
-  static const _cream = Color(0xFFF5F0E8);
+  static const _bgDark = SplodeColors.background;
+  static const _amber = SplodeColors.gold;
+  static const _amberLight = SplodeColors.goldLight;
+  static const _cream = SplodeColors.cream;
 
   String _friendlyAuthError(Object error) {
     if (error is AuthException) {
@@ -357,16 +358,16 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   right: 16,
                   child: Consumer(
                     builder: (context, ref, child) {
-                      final audioCtrl = ref.watch(audioProvider);
+                      final isMuted = ref.watch(audioMutedProvider);
                       return IconButton(
                         icon: Icon(
-                          audioCtrl.isMuted
+                          isMuted
                               ? Icons.volume_off_rounded
                               : Icons.volume_up_rounded,
                           color: Colors.white.withValues(alpha: 0.7),
                         ),
                         onPressed: () {
-                          ref.read(audioProvider.notifier).toggleMute();
+                          ref.read(audioProvider).toggleMute();
                         },
                       );
                     },
