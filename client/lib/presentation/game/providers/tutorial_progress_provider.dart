@@ -91,8 +91,10 @@ class TutorialProgressNotifier extends StateNotifier<Set<TutorialModule>> {
 
     if (user != null) {
       await _service.saveCloudCompletedModules(user, updated);
-      await _service.awardModuleBp(user, module.bpReward);
-      _ref.invalidate(userProfileProvider);
+      final newBp = await _service.claimModuleBp(module);
+      if (newBp != null) {
+        _ref.invalidate(userProfileProvider);
+      }
     }
   }
 

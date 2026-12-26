@@ -58,7 +58,7 @@ class GameStateNotifier extends StateNotifier<GameState> {
   int _sessionToken = 0;
 
   void initialize(MatchConfig config) {
-    _sessionToken++;
+    final session = ++_sessionToken;
     _isProcessing = false;
     ref.read(bpChangeProvider.notifier).state = null;
     final initialState = GameEngine.createInitialState(
@@ -70,7 +70,7 @@ class GameStateNotifier extends StateNotifier<GameState> {
     ref.read(gameHistoryProvider.notifier).state = [initialState];
     ref.read(viewIndexProvider.notifier).state = 0;
     if (!config.isTutorial) {
-      _saveState();
+      _saveState(session);
     }
     _checkAiTurn();
   }
@@ -130,13 +130,19 @@ class GameStateNotifier extends StateNotifier<GameState> {
     ref.read(viewIndexProvider.notifier).state = 0;
   }
 
-  Future<void> _saveState() async {
+  Future<void> _saveState(int session) async {
+    if (!mounted || session != _sessionToken) return;
     final config = ref.read(matchConfigProvider);
     if (config.isTutorial) return;
     await ref.read(gamePersistenceServiceProvider).saveGame(state, config);
   }
 
   void quitGame() {
+    // Invalidate any in-flight move animation or AI isolate turn so it cannot
+    // execute after exit and re-save the abandoned match.
+    _sessionToken++;
+    _isProcessing = false;
+    ref.read(bpChangeProvider.notifier).state = null;
     ref.read(gamePersistenceServiceProvider).clearSavedGame();
 
     // If ranked game is in progress and they quit in the middle of it, count as a loss.
@@ -182,7 +188,7 @@ class GameStateNotifier extends StateNotifier<GameState> {
         await Future.delayed(const Duration(milliseconds: 100));
       }
       if (!mounted || session != _sessionToken) return false;
-      _saveState();
+      _saveState(session);
     }
     _isProcessing = false;
 

@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:client/core/providers/supabase_provider.dart';
 import 'package:client/core/utils/app_logger.dart';
 import 'package:client/data/services/bot_history_service.dart';
-import 'package:client/domain/models/bot_bp_rules.dart';
 import 'package:client/presentation/auth/providers/auth_provider.dart';
 import 'package:client/presentation/auth/providers/profile_provider.dart';
 import 'package:client/presentation/core/providers/connectivity_provider.dart';
@@ -102,38 +101,23 @@ class BotHistoryManager {
 
     final isOnline = ref.read(connectivityProvider).value ?? false;
     final user = ref.read(currentUserProvider);
-    int bpChange = 0;
 
     if (isOnline && user != null) {
       try {
-        final supabase = ref.read(supabaseClientProvider);
-        await supabase.from('bot_match_history').insert({
-          'user_id': user.id,
-          'difficulty': record.difficulty,
-          'result': record.result,
-          'played_at': record.playedAt.toIso8601String(),
-        });
-
-        bpChange = calculateBotBpDelta(
-          difficulty: difficulty,
-          result: result,
-          isRanked: isRanked,
-        );
+        final rawDelta = await ref
+            .read(supabaseClientProvider)
+            .rpc(
+              'record_bot_match',
+              params: {
+                'p_difficulty': record.difficulty,
+                'p_result': record.result,
+                'p_is_ranked': isRanked,
+                'p_played_at': record.playedAt.toIso8601String(),
+              },
+            );
+        final bpChange = (rawDelta as num?)?.toInt() ?? 0;
 
         if (bpChange != 0) {
-          final profileResponse = await supabase
-              .from('profiles')
-              .select('blast_points')
-              .eq('id', user.id)
-              .single();
-          final currentBp = profileResponse['blast_points'] as int? ?? 1200;
-          final newBp = (currentBp + bpChange).clamp(0, 99999);
-
-          await supabase
-              .from('profiles')
-              .update({'blast_points': newBp})
-              .eq('id', user.id);
-
           ref.invalidate(userProfileProvider);
         }
 

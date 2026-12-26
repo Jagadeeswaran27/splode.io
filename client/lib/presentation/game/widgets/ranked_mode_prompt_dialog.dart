@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/domain/models/ai_difficulty.dart';
+import 'package:client/domain/models/bot_bp_rules.dart';
 import 'package:client/presentation/core/utils/splode_snackbar.dart';
 import 'package:client/presentation/core/widgets/splode_dialog.dart';
 
@@ -24,8 +25,18 @@ class RankedModePromptDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bpReward = difficulty == AiDifficulty.expert ? '+20' : '+10';
-    final bpLoss = difficulty == AiDifficulty.expert ? '-10' : '-5';
+    final winDelta = calculateBotBpDelta(
+      difficulty: difficulty.name,
+      result: 'win',
+      isRanked: true,
+    );
+    final lossDelta = calculateBotBpDelta(
+      difficulty: difficulty.name,
+      result: 'loss',
+      isRanked: true,
+    );
+    final bpReward = '+$winDelta';
+    final bpLoss = '$lossDelta';
 
     return SplodeDialog(
       title: 'Select Match Mode',

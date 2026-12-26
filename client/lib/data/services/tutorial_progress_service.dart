@@ -131,28 +131,20 @@ class TutorialProgressService {
     return merged;
   }
 
-  /// Awards [bpAmount] Blast Points to the user's profile in Supabase.
-  Future<int?> awardModuleBp(User user, int bpAmount) async {
-    if (bpAmount <= 0) return null;
+  /// Atomically claims the one-time Blast Points bounty for [module] via the
+  /// server-side `claim_tutorial_bp` RPC. Returns the new BP balance, or `null`
+  /// if already claimed or offline.
+  Future<int?> claimModuleBp(TutorialModule module) async {
     try {
-      final profileResponse = await _client
-          .from('profiles')
-          .select('blast_points')
-          .eq('id', user.id)
-          .single();
-      final currentBp = profileResponse['blast_points'] as int? ?? 1200;
-      final newBp = (currentBp + bpAmount).clamp(0, 99999);
-
-      await _client
-          .from('profiles')
-          .update({'blast_points': newBp})
-          .eq('id', user.id);
-
-      return newBp;
+      final result = await _client.rpc(
+        'claim_tutorial_bp',
+        params: {'p_module_id': module.id},
+      );
+      return (result as num?)?.toInt();
     } catch (e, st) {
       AppLogger.warn(
         'TutorialProgressService',
-        'Failed to award module BP',
+        'Failed to claim module BP for ${module.id}',
         error: e,
         stackTrace: st,
       );
