@@ -1,7 +1,8 @@
 import 'package:flutter/services.dart';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:google_fonts/google_fonts.dart';
+
+import 'package:client/core/theme/splode_text_styles.dart';
 
 /// A secondary mode tile on the hub (e.g. Pass & Play, Academy).
 ///
@@ -137,7 +138,7 @@ class _HubSecondaryModeTileState extends State<HubSecondaryModeTile>
                           ),
                           child: Text(
                             widget.badge!,
-                            style: GoogleFonts.outfit(
+                            style: SplodeTextStyles.outfit(
                               fontSize: 9.5,
                               fontWeight: FontWeight.w700,
                               color: widget.accentColor,
@@ -158,7 +159,7 @@ class _HubSecondaryModeTileState extends State<HubSecondaryModeTile>
                 alignment: Alignment.centerLeft,
                 child: Text(
                   widget.title,
-                  style: GoogleFonts.outfit(
+                  style: SplodeTextStyles.outfit(
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
                     color: Colors.white,
@@ -173,7 +174,7 @@ class _HubSecondaryModeTileState extends State<HubSecondaryModeTile>
                   widget.subtitle!,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.inter(
+                  style: SplodeTextStyles.inter(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w400,
                     color: Colors.white60,

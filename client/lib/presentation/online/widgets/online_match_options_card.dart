@@ -1,9 +1,9 @@
 import 'dart:ui';
 
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/presentation/core/widgets/splode_segmented_control.dart';
 import 'package:client/presentation/online/models/online_queue_options.dart';
 
@@ -180,7 +180,7 @@ class _OptionRow<T> extends StatelessWidget {
             width: 56,
             child: Text(
               label,
-              style: GoogleFonts.inter(
+              style: SplodeTextStyles.inter(
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
                 color: Colors.white54,

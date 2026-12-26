@@ -4,6 +4,7 @@ import 'package:internet_connection_checker_plus/internet_connection_checker_plu
 
 import 'package:client/core/providers/supabase_provider.dart';
 import 'package:client/core/router/router_refresh_stream.dart';
+import 'package:client/domain/models/online_history_models.dart';
 import 'package:client/domain/models/tutorial_module.dart';
 import 'package:client/presentation/auth/screens/auth_screen.dart';
 import 'package:client/presentation/core/providers/connectivity_provider.dart';
@@ -16,7 +17,6 @@ import 'package:client/presentation/game/screens/local_match_screen.dart';
 import 'package:client/presentation/game/screens/offline_match_setup_screen.dart';
 import 'package:client/presentation/game/screens/tutorial_list_screen.dart';
 import 'package:client/presentation/game/screens/tutorial_screen.dart';
-import 'package:client/presentation/online/models/online_history_models.dart';
 import 'package:client/presentation/online/screens/online_match_replay_screen.dart';
 import 'package:client/presentation/online/screens/online_match_screen.dart';
 import 'package:client/presentation/online/screens/online_matchmaking_screen.dart';

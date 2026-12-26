@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/presentation/auth/providers/profile_provider.dart';
 import 'package:client/presentation/core/providers/audio_provider.dart';
 
@@ -56,7 +56,7 @@ class HubProfileHeader extends ConsumerWidget {
                               profile.username,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.outfit(
+                              style: SplodeTextStyles.outfit(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
                                 color: Colors.white,
@@ -64,7 +64,7 @@ class HubProfileHeader extends ConsumerWidget {
                             ),
                             Text(
                               '${profile.blastPoints} BP',
-                              style: GoogleFonts.inter(
+                              style: SplodeTextStyles.inter(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
                                 color: amberGold,

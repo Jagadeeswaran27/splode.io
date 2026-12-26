@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 
 enum AuthButtonStyle { primary, secondary, outline }
 
@@ -161,7 +161,7 @@ class _AuthButtonState extends State<AuthButton>
                       child: Text(
                         widget.text,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.outfit(
+                        style: SplodeTextStyles.outfit(
                           color: textColor,
                           fontSize: widget.fontSize ?? 16,
                           fontWeight: FontWeight.w600,

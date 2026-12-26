@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/presentation/core/widgets/load_more_button.dart';
 import 'package:client/presentation/game/providers/bot_history_provider.dart';
 import 'package:client/data/services/bot_history_service.dart';
@@ -43,7 +43,7 @@ class BotHistoryList extends ConsumerWidget {
               Text(
                 state.error!,
                 textAlign: TextAlign.center,
-                style: GoogleFonts.outfit(
+                style: SplodeTextStyles.outfit(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                   color: Colors.white.withValues(alpha: 0.5),
@@ -56,7 +56,7 @@ class BotHistoryList extends ConsumerWidget {
                     ref.read(botMatchHistoryProvider.notifier).refresh(),
                 child: Text(
                   'RETRY',
-                  style: GoogleFonts.outfit(
+                  style: SplodeTextStyles.outfit(
                     color: SplodeColors.gold,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 1.4,
@@ -85,7 +85,7 @@ class BotHistoryList extends ConsumerWidget {
               Text(
                 'NO BOT MATCHES YET',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.outfit(
+                style: SplodeTextStyles.outfit(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                   color: Colors.white.withValues(alpha: 0.5),
@@ -96,7 +96,7 @@ class BotHistoryList extends ConsumerWidget {
               Text(
                 'Play against any AI bot to record your results.',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.inter(fontSize: 12, color: Colors.white38),
+                style: SplodeTextStyles.inter(fontSize: 12, color: Colors.white38),
               ),
             ],
           ),
@@ -136,7 +136,7 @@ class BotHistoryList extends ConsumerWidget {
               child: Text(
                 state.error!,
                 textAlign: TextAlign.center,
-                style: GoogleFonts.inter(
+                style: SplodeTextStyles.inter(
                   fontSize: 12,
                   color: SplodeColors.defeat,
                 ),
@@ -219,7 +219,7 @@ class _BotHistoryCard extends StatelessWidget {
                           'vs $diffLabel Bot',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.outfit(
+                          style: SplodeTextStyles.outfit(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
                             color: Colors.white,
@@ -230,7 +230,7 @@ class _BotHistoryCard extends StatelessWidget {
                       const SizedBox(width: 10),
                       Text(
                         isWin ? 'WIN' : (isDraw ? 'DRAW' : 'LOSS'),
-                        style: GoogleFonts.outfit(
+                        style: SplodeTextStyles.outfit(
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
                           color: accent,
@@ -252,7 +252,7 @@ class _BotHistoryCard extends StatelessWidget {
                               children: [
                                 Text(
                                   outcomeLabel,
-                                  style: GoogleFonts.inter(
+                                  style: SplodeTextStyles.inter(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w600,
                                     color: accent.withValues(alpha: 0.92),
@@ -260,14 +260,14 @@ class _BotHistoryCard extends StatelessWidget {
                                 ),
                                 Text(
                                   ' · ',
-                                  style: GoogleFonts.inter(
+                                  style: SplodeTextStyles.inter(
                                     fontSize: 11.5,
                                     color: Colors.white.withValues(alpha: 0.48),
                                   ),
                                 ),
                                 Text(
                                   'BOT',
-                                  style: GoogleFonts.inter(
+                                  style: SplodeTextStyles.inter(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w700,
                                     color: Colors.white38,
@@ -282,7 +282,7 @@ class _BotHistoryCard extends StatelessWidget {
                       const SizedBox(width: 10),
                       Text(
                         dateLabel,
-                        style: GoogleFonts.inter(
+                        style: SplodeTextStyles.inter(
                           fontSize: 11,
                           color: Colors.white38,
                           fontFeatures: const [FontFeature.tabularFigures()],

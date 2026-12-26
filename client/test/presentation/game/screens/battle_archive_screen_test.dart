@@ -6,7 +6,7 @@ import 'package:client/presentation/auth/providers/auth_provider.dart';
 import 'package:client/presentation/game/providers/bot_history_provider.dart';
 import 'package:client/presentation/game/screens/battle_archive_screen.dart';
 import 'package:client/data/services/bot_history_service.dart';
-import 'package:client/presentation/online/models/online_history_models.dart';
+import 'package:client/domain/models/online_history_models.dart';
 import 'package:client/presentation/online/providers/online_history_provider.dart';
 
 class _StubOnlineHistoryNotifier extends OnlineHistoryNotifier {
@@ -64,7 +64,7 @@ void main() {
           userId: 'u1',
           username: 'Hero',
           seatIndex: 0,
-          color: Color(0xFFD4A44C),
+          colorValue: 0xFFD4A44C,
           ratingBefore: 1200,
           ratingAfter: 1215,
           ratingDelta: 15,
@@ -74,7 +74,7 @@ void main() {
           userId: 'u2',
           username: 'Rival',
           seatIndex: 1,
-          color: Color(0xFFF5F0E8),
+          colorValue: 0xFFF5F0E8,
           ratingBefore: 1200,
           ratingAfter: 1185,
           ratingDelta: -15,

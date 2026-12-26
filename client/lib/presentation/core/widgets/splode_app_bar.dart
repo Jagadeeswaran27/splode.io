@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
+
+import 'package:client/core/theme/splode_text_styles.dart';
 
 /// Standard AppBar widget used across all Splode screens.
 ///
@@ -52,7 +53,7 @@ class SplodeAppBar extends StatelessWidget implements PreferredSizeWidget {
       title: titleWidget ??
           Text(
             (title ?? '').toUpperCase(),
-            style: GoogleFonts.outfit(
+            style: SplodeTextStyles.outfit(
               color: Colors.white,
               fontWeight: FontWeight.w900,
               letterSpacing: 4,

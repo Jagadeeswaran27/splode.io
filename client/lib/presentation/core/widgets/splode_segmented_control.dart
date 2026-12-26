@@ -1,9 +1,9 @@
 import 'package:flutter/services.dart';
 
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 
 /// Descriptor for a single segment in [SplodeSegmentedControl].
 class SplodeSegmentItem<T> {
@@ -114,7 +114,7 @@ class SplodeSegmentedControl<T> extends StatelessWidget {
                         children: [
                           Text(
                             item.label,
-                            style: GoogleFonts.outfit(
+                            style: SplodeTextStyles.outfit(
                               fontSize: resolvedFontSize,
                               fontWeight: isSelected
                                   ? FontWeight.w800
@@ -126,7 +126,7 @@ class SplodeSegmentedControl<T> extends StatelessWidget {
                           const SizedBox(height: 1),
                           Text(
                             item.subtitle!,
-                            style: GoogleFonts.inter(
+                            style: SplodeTextStyles.inter(
                               fontSize: 10,
                               fontWeight: FontWeight.w500,
                               color: isSelected
@@ -152,7 +152,7 @@ class SplodeSegmentedControl<T> extends StatelessWidget {
                               fit: BoxFit.scaleDown,
                               child: Text(
                                 item.label,
-                                style: GoogleFonts.outfit(
+                                style: SplodeTextStyles.outfit(
                                   fontSize: resolvedFontSize,
                                   fontWeight: isSelected
                                       ? FontWeight.w800

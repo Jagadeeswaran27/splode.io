@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 
-import 'package:client/presentation/online/models/online_history_models.dart';
+import 'package:client/domain/models/online_history_models.dart';
 import 'package:client/data/services/online_history_service.dart';
 
 OnlineHistoryMatch _sampleMatch({
@@ -27,7 +26,7 @@ OnlineHistoryMatch _sampleMatch({
         userId: 'u2',
         username: 'Rival',
         seatIndex: 1,
-        color: Color(0xFFF5F0E8),
+        colorValue: 0xFFF5F0E8,
         ratingBefore: 1200,
         ratingAfter: 1185,
         ratingDelta: -15,
@@ -37,7 +36,7 @@ OnlineHistoryMatch _sampleMatch({
         userId: 'u1',
         username: 'Hero',
         seatIndex: 0,
-        color: Color(0xFFD4A44C),
+        colorValue: 0xFFD4A44C,
         ratingBefore: 1200,
         ratingAfter: 1215,
         ratingDelta: 15,

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 
 /// Reusable Lumi mascot name and tutor badge header widget.
 class LumiHeaderBadge extends StatelessWidget {
@@ -13,7 +13,7 @@ class LumiHeaderBadge extends StatelessWidget {
       children: [
         Text(
           'LUMI',
-          style: GoogleFonts.outfit(
+          style: SplodeTextStyles.outfit(
             fontSize: 16,
             fontWeight: FontWeight.w800,
             color: SplodeColors.goldHighlight,
@@ -33,7 +33,7 @@ class LumiHeaderBadge extends StatelessWidget {
           ),
           child: Text(
             'TUTOR',
-            style: GoogleFonts.outfit(
+            style: SplodeTextStyles.outfit(
               fontSize: 9,
               fontWeight: FontWeight.w700,
               color: SplodeColors.goldHighlight,

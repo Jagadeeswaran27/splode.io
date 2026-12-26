@@ -1,9 +1,9 @@
 import 'dart:ui';
 
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/domain/models/ai_difficulty.dart';
 import 'package:client/domain/models/bot_bp_rules.dart';
 import 'package:client/presentation/game/models/ai_difficulty_data.dart';
@@ -135,7 +135,7 @@ class AiDifficultyCard extends StatelessWidget {
                       Text(
                         data.botName.toUpperCase(),
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.outfit(
+                        style: SplodeTextStyles.outfit(
                           fontSize: 16,
                           fontWeight: FontWeight.w900,
                           color: Color.lerp(
@@ -171,7 +171,7 @@ class AiDifficultyCard extends StatelessWidget {
                               const SizedBox(width: 6),
                               Text(
                                 'UP TO +$winBp BP',
-                                style: GoogleFonts.outfit(
+                                style: SplodeTextStyles.outfit(
                                   fontSize: 12,
                                   fontWeight: FontWeight.bold,
                                   color: Colors.white,
@@ -185,7 +185,7 @@ class AiDifficultyCard extends StatelessWidget {
                       ],
                       Text(
                         data.label,
-                        style: GoogleFonts.outfit(
+                        style: SplodeTextStyles.outfit(
                           fontSize: 32,
                           fontWeight: FontWeight.bold,
                           color: Colors.white,
@@ -196,7 +196,7 @@ class AiDifficultyCard extends StatelessWidget {
                       Text(
                         data.subtitle,
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.inter(
+                        style: SplodeTextStyles.inter(
                           fontSize: 12,
                           color: Colors.white70,
                           height: 1.5,

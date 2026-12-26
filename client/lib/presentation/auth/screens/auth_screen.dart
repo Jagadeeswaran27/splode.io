@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:client/core/config/env_config.dart';
 import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/presentation/auth/providers/auth_provider.dart';
 import 'package:client/presentation/core/providers/audio_provider.dart';
 import 'package:client/presentation/core/utils/responsive_layout.dart';
@@ -138,7 +138,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           // Title
                           Text(
                             'SPLODE.IO',
-                            style: GoogleFonts.outfit(
+                            style: SplodeTextStyles.outfit(
                               fontSize: context.isShortScreen ? 34.0 : 44.0,
                               fontWeight: FontWeight.w700,
                               color: _cream,
@@ -148,7 +148,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           const SizedBox(height: 8),
                           Text(
                             'CHAIN REACTION ARENA',
-                            style: GoogleFonts.inter(
+                            style: SplodeTextStyles.inter(
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
                               letterSpacing: 4,
@@ -211,7 +211,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                     ),
                                     child: Text(
                                       'OR CONTINUE WITH',
-                                      style: GoogleFonts.inter(
+                                      style: SplodeTextStyles.inter(
                                         fontSize: 10,
                                         fontWeight: FontWeight.w600,
                                         letterSpacing: 1.5,
@@ -297,7 +297,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           // Footer
                           Text(
                             'By continuing, you agree to our',
-                            style: GoogleFonts.inter(
+                            style: SplodeTextStyles.inter(
                               fontSize: 11,
                               color: Colors.white.withValues(alpha: 0.3),
                             ),
@@ -312,7 +312,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                   onTap: () {},
                                   child: Text(
                                     'Terms of Service',
-                                    style: GoogleFonts.inter(
+                                    style: SplodeTextStyles.inter(
                                       fontSize: 11,
                                       color: _amberLight.withValues(alpha: 0.5),
                                       decoration: TextDecoration.underline,
@@ -324,7 +324,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                 ),
                                 Text(
                                   '  &  ',
-                                  style: GoogleFonts.inter(
+                                  style: SplodeTextStyles.inter(
                                     fontSize: 11,
                                     color: Colors.white.withValues(alpha: 0.2),
                                   ),
@@ -333,7 +333,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                   onTap: () {},
                                   child: Text(
                                     'Privacy Policy',
-                                    style: GoogleFonts.inter(
+                                    style: SplodeTextStyles.inter(
                                       fontSize: 11,
                                       color: _amberLight.withValues(alpha: 0.5),
                                       decoration: TextDecoration.underline,

@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/domain/models/tutorial_module.dart';
 
 /// Fullscreen overlay displayed when a training module is completed.
@@ -47,7 +47,7 @@ class TutorialCompleteOverlay extends ConsumerWidget {
               const SizedBox(height: 20),
               Text(
                 'TUTORIAL COMPLETE',
-                style: GoogleFonts.outfit(
+                style: SplodeTextStyles.outfit(
                   color: Colors.white,
                   fontSize: 26,
                   fontWeight: FontWeight.w800,
@@ -58,7 +58,7 @@ class TutorialCompleteOverlay extends ConsumerWidget {
               const SizedBox(height: 12),
               Text(
                 completeSubtitle,
-                style: GoogleFonts.inter(
+                style: SplodeTextStyles.inter(
                   color: Colors.white70,
                   fontSize: 15,
                 ),
@@ -98,7 +98,7 @@ class TutorialCompleteOverlay extends ConsumerWidget {
                       const SizedBox(width: 8),
                       Text(
                         '+${currentModule.bpReward} BP EARNED!',
-                        style: GoogleFonts.outfit(
+                        style: SplodeTextStyles.outfit(
                           color: SplodeColors.goldHighlight,
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
@@ -134,7 +134,7 @@ class TutorialCompleteOverlay extends ConsumerWidget {
                         children: [
                           Text(
                             'NEXT: ${nextName.toUpperCase()}',
-                            style: GoogleFonts.outfit(
+                            style: SplodeTextStyles.outfit(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.8,
@@ -159,7 +159,7 @@ class TutorialCompleteOverlay extends ConsumerWidget {
                 ),
                 child: Text(
                   nextId == null ? 'FINISH' : 'BACK TO MENU',
-                  style: GoogleFonts.inter(
+                  style: SplodeTextStyles.inter(
                     fontWeight: FontWeight.w600,
                   ),
                 ),

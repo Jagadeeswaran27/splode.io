@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/core/utils/tap_debouncer.dart';
 import 'package:client/presentation/auth/providers/profile_provider.dart';
 import 'package:client/presentation/core/providers/connectivity_provider.dart';
@@ -78,7 +78,7 @@ class _OnlineModeHubScreenState extends ConsumerState<OnlineModeHubScreen> {
                       Text(
                         'CHOOSE MODE',
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.outfit(
+                        style: SplodeTextStyles.outfit(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w800,
                           color: SplodeColors.gold.withValues(alpha: 0.8),

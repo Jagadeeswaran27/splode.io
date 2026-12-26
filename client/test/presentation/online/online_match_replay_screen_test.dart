@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:client/domain/models/game_state.dart';
 import 'package:client/presentation/auth/providers/auth_provider.dart';
-import 'package:client/presentation/online/models/online_history_models.dart';
+import 'package:client/domain/models/online_history_models.dart';
 import 'package:client/presentation/online/providers/online_history_provider.dart';
 import 'package:client/presentation/online/screens/online_match_replay_screen.dart';
 import 'package:client/data/services/online_history_service.dart';
@@ -27,7 +27,7 @@ OnlineHistoryMatch _replayMatch() {
         userId: 'u1',
         username: 'Hero',
         seatIndex: 0,
-        color: Color(0xFFD4A44C),
+        colorValue: 0xFFD4A44C,
         ratingBefore: 1200,
         ratingAfter: 1214,
         ratingDelta: 14,
@@ -37,7 +37,7 @@ OnlineHistoryMatch _replayMatch() {
         userId: 'u2',
         username: 'Rival',
         seatIndex: 1,
-        color: Color(0xFFF5F0E8),
+        colorValue: 0xFFF5F0E8,
         ratingBefore: 1200,
         ratingAfter: 1186,
         ratingDelta: -14,

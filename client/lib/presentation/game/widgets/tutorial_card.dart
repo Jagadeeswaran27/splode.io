@@ -1,9 +1,9 @@
 import 'package:flutter/services.dart';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/domain/models/tutorial_module.dart';
 import 'package:client/presentation/core/utils/responsive_layout.dart';
 import 'package:client/presentation/core/widgets/auth_button.dart';
@@ -236,7 +236,7 @@ class _TutorialCardState extends State<TutorialCard>
                 widget.effectiveTitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.outfit(
+                style: SplodeTextStyles.outfit(
                   fontSize: 17,
                   fontWeight: FontWeight.w700,
                   color: widget.isUnlocked ? Colors.white : Colors.white54,
@@ -278,7 +278,7 @@ class _TutorialCardState extends State<TutorialCard>
         ),
         Text(
           widget.effectiveDescription,
-          style: GoogleFonts.inter(
+          style: SplodeTextStyles.inter(
             fontSize: 12.5,
             fontWeight: FontWeight.w400,
             color: widget.isUnlocked

@@ -1,7 +1,7 @@
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/domain/models/game_state.dart';
 import 'package:client/domain/models/match_config.dart';
 import 'package:client/domain/models/move_record.dart';
@@ -72,7 +72,7 @@ class MatchReplaySheet extends StatelessWidget {
                       children: [
                         Text(
                           'MATCH REPLAY',
-                          style: GoogleFonts.outfit(
+                          style: SplodeTextStyles.outfit(
                             color: Colors.white,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 2.2,
@@ -84,7 +84,7 @@ class MatchReplaySheet extends StatelessWidget {
                           entries.isEmpty
                               ? 'No moves yet'
                               : '${entries.length} ${entries.length == 1 ? 'move' : 'moves'} · Tap any row to inspect',
-                          style: GoogleFonts.inter(
+                          style: SplodeTextStyles.inter(
                             color: Colors.white54,
                             fontSize: 11.5,
                           ),
@@ -112,7 +112,7 @@ class MatchReplaySheet extends StatelessWidget {
                   ? Center(
                       child: Text(
                         'Play a move to start building replay history.',
-                        style: GoogleFonts.inter(
+                        style: SplodeTextStyles.inter(
                           color: Colors.white38,
                           fontSize: 13,
                         ),
@@ -218,7 +218,7 @@ class _ReplayRow extends StatelessWidget {
                             player.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.outfit(
+                            style: SplodeTextStyles.outfit(
                               color: isSelected
                                   ? Colors.white
                                   : Colors.white.withValues(alpha: 0.9),
@@ -230,7 +230,7 @@ class _ReplayRow extends StatelessWidget {
                         const SizedBox(width: 6),
                         Text(
                           '· Move ${move.turnNumber}',
-                          style: GoogleFonts.inter(
+                          style: SplodeTextStyles.inter(
                             color: Colors.white38,
                             fontSize: 11.5,
                             fontWeight: FontWeight.w600,
@@ -241,7 +241,7 @@ class _ReplayRow extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       'Placed at ${move.toGridLabel()} · $zone',
-                      style: GoogleFonts.inter(
+                      style: SplodeTextStyles.inter(
                         color: Colors.white60,
                         fontSize: 12,
                       ),
@@ -275,7 +275,7 @@ class _ReplayRow extends StatelessWidget {
                       const SizedBox(width: 2),
                       Text(
                         'BLAST',
-                        style: GoogleFonts.outfit(
+                        style: SplodeTextStyles.outfit(
                           fontSize: 9.5,
                           fontWeight: FontWeight.w800,
                           color: SplodeColors.goldHighlight,

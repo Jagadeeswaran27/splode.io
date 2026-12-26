@@ -1,7 +1,7 @@
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/domain/models/game_state.dart';
 
 /// Shared replay scrubber bar used by local/bot matches, live online matches,
@@ -81,7 +81,7 @@ class MatchReplayBar extends StatelessWidget {
                       lastMove != null
                           ? 'Move ${lastMove.turnNumber} · ${lastMove.toGridLabel()}'
                           : 'Start',
-                      style: GoogleFonts.outfit(
+                      style: SplodeTextStyles.outfit(
                         color: isAtLatest
                             ? Colors.white
                             : SplodeColors.goldHighlight,

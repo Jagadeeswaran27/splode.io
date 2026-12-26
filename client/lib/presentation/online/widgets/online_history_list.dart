@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/presentation/core/widgets/load_more_button.dart';
 import 'package:client/presentation/online/providers/online_history_provider.dart';
 import 'package:client/presentation/online/widgets/online_history_card.dart';
@@ -85,7 +85,7 @@ class OnlineHistoryList extends ConsumerWidget {
               child: Text(
                 state.error!,
                 textAlign: TextAlign.center,
-                style: GoogleFonts.inter(
+                style: SplodeTextStyles.inter(
                   fontSize: 12,
                   color: SplodeColors.defeat,
                 ),
@@ -132,7 +132,7 @@ class _OnlineHistoryMessage extends StatelessWidget {
             Text(
               title,
               textAlign: TextAlign.center,
-              style: GoogleFonts.outfit(
+              style: SplodeTextStyles.outfit(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
                 color: Colors.white.withValues(alpha: 0.5),
@@ -144,7 +144,7 @@ class _OnlineHistoryMessage extends StatelessWidget {
               Text(
                 subtitle!,
                 textAlign: TextAlign.center,
-                style: GoogleFonts.inter(fontSize: 12, color: Colors.white38),
+                style: SplodeTextStyles.inter(fontSize: 12, color: Colors.white38),
               ),
             ],
             if (actionLabel != null && onAction != null) ...[
@@ -153,7 +153,7 @@ class _OnlineHistoryMessage extends StatelessWidget {
                 onPressed: onAction,
                 child: Text(
                   actionLabel!,
-                  style: GoogleFonts.outfit(
+                  style: SplodeTextStyles.outfit(
                     color: SplodeColors.gold,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 1.4,

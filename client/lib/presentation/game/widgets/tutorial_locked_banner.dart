@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:google_fonts/google_fonts.dart';
 
+import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/presentation/core/utils/responsive_layout.dart';
 
 /// A sleek, muted banner displayed inside expanded locked training module cards.
@@ -40,7 +40,7 @@ class TutorialLockedBanner extends StatelessWidget {
           Flexible(
             child: Text(
               'LOCKED • COMPLETE ${previousModuleName.toUpperCase()} FIRST',
-              style: GoogleFonts.outfit(
+              style: SplodeTextStyles.outfit(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w700,
                 color: Colors.white38,

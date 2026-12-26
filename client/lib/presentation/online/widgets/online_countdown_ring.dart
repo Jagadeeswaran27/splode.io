@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 
 /// Glowing circular countdown ring with animated popping numerals (`5 → 1 → GO!`).
 class OnlineCountdownRing extends StatelessWidget {
@@ -76,7 +76,7 @@ class OnlineCountdownRing extends StatelessWidget {
                 child: Text(
                   label,
                   key: ValueKey(label),
-                  style: GoogleFonts.outfit(
+                  style: SplodeTextStyles.outfit(
                     fontSize: remainingSec > 0 ? 28 : 20,
                     fontWeight: FontWeight.w900,
                     color: isFinalStretch

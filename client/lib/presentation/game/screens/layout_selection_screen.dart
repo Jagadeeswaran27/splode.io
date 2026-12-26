@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/core/utils/tap_debouncer.dart';
 import 'package:client/presentation/core/providers/audio_provider.dart';
 import 'package:client/presentation/core/providers/connectivity_provider.dart';
@@ -144,7 +144,7 @@ class _LayoutSelectionScreenState extends ConsumerState<LayoutSelectionScreen> {
                       // Centered Game Title
                       Text(
                         'SPLODE.IO',
-                        style: GoogleFonts.outfit(
+                        style: SplodeTextStyles.outfit(
                           fontSize: context.isShortScreen ? 28.0 : 34.0,
                           fontWeight: FontWeight.w900,
                           color: Colors.white,
@@ -230,7 +230,7 @@ class _LayoutSelectionScreenState extends ConsumerState<LayoutSelectionScreen> {
                       child: Center(
                         child: Text(
                           'Offline Mode - Stats will sync when reconnected',
-                          style: GoogleFonts.inter(
+                          style: SplodeTextStyles.inter(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
                             color: SplodeColors.background,

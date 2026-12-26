@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/domain/models/ai_difficulty.dart';
 import 'package:client/domain/models/match_config.dart';
 import 'package:client/presentation/core/utils/responsive_layout.dart';
@@ -307,7 +307,7 @@ class _OfflineMatchSetupScreenState
       padding: const EdgeInsets.only(left: 4),
       child: Text(
         title,
-        style: GoogleFonts.outfit(
+        style: SplodeTextStyles.outfit(
           fontSize: 12,
           fontWeight: FontWeight.w800,
           color: SplodeColors.gold,
@@ -324,7 +324,7 @@ class _OfflineMatchSetupScreenState
         children: [
           Text(
             'PLAYERS',
-            style: GoogleFonts.outfit(
+            style: SplodeTextStyles.outfit(
               fontSize: 12,
               fontWeight: FontWeight.w800,
               color: SplodeColors.gold,
@@ -334,7 +334,7 @@ class _OfflineMatchSetupScreenState
           const Spacer(),
           Text(
             '$_botCount/$kMaxPassAndPlayBots BOT',
-            style: GoogleFonts.inter(
+            style: SplodeTextStyles.inter(
               fontSize: 11,
               fontWeight: FontWeight.w600,
               color: _botLimitReached

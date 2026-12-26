@@ -1,16 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/domain/models/game_state.dart';
+import 'package:client/domain/models/online_history_models.dart';
 import 'package:client/presentation/auth/providers/auth_provider.dart';
 import 'package:client/presentation/core/widgets/constellation_background.dart';
 import 'package:client/presentation/core/widgets/match_replay_bar.dart';
 import 'package:client/presentation/core/widgets/match_replay_sheet.dart';
 import 'package:client/presentation/core/widgets/splode_app_bar.dart';
 import 'package:client/presentation/game/widgets/game_board_widget.dart';
-import 'package:client/presentation/online/models/online_history_models.dart';
 import 'package:client/presentation/online/providers/online_history_provider.dart';
 import 'package:client/presentation/online/widgets/online_replay_summary_header.dart';
 
@@ -45,7 +45,7 @@ class _OnlineMatchReplayScreenState
         body: Center(
           child: Text(
             'Match data unavailable.',
-            style: GoogleFonts.inter(color: Colors.white60),
+            style: SplodeTextStyles.inter(color: Colors.white60),
           ),
         ),
       );
@@ -105,7 +105,7 @@ class _OnlineMatchReplayScreenState
                       const SizedBox(height: 12),
                       Text(
                         'Failed to load replay moves.',
-                        style: GoogleFonts.inter(color: Colors.white70),
+                        style: SplodeTextStyles.inter(color: Colors.white70),
                       ),
                       const SizedBox(height: 12),
                       TextButton(
@@ -113,7 +113,7 @@ class _OnlineMatchReplayScreenState
                             ref.invalidate(onlineMatchReplayProvider(match)),
                         child: Text(
                           'RETRY',
-                          style: GoogleFonts.outfit(
+                          style: SplodeTextStyles.outfit(
                             color: SplodeColors.gold,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 1.4,
@@ -158,7 +158,7 @@ class _OnlineMatchReplayScreenState
             child: Text(
               'No moves were recorded for this match.',
               textAlign: TextAlign.center,
-              style: GoogleFonts.inter(fontSize: 12, color: Colors.white54),
+              style: SplodeTextStyles.inter(fontSize: 12, color: Colors.white54),
             ),
           ),
         Expanded(
@@ -172,7 +172,7 @@ class _OnlineMatchReplayScreenState
           padding: const EdgeInsets.only(top: 4),
           child: Text(
             isAtEnd ? 'FINAL POSITION' : 'VIEWING REPLAY',
-            style: GoogleFonts.outfit(
+            style: SplodeTextStyles.outfit(
               fontSize: 11.5,
               fontWeight: FontWeight.w800,
               letterSpacing: 2.4,

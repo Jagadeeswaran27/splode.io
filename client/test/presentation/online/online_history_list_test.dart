@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:client/presentation/online/models/online_history_models.dart';
+import 'package:client/domain/models/online_history_models.dart';
 import 'package:client/presentation/online/providers/online_history_provider.dart';
 import 'package:client/presentation/online/widgets/online_history_list.dart';
 
@@ -48,7 +48,7 @@ OnlineHistoryMatch _match({
         userId: 'u1',
         username: 'Hero',
         seatIndex: 0,
-        color: const Color(0xFFD4A44C),
+        colorValue: 0xFFD4A44C,
         ratingBefore: 1200,
         ratingAfter: 1200 + delta,
         ratingDelta: delta,
@@ -58,7 +58,7 @@ OnlineHistoryMatch _match({
         userId: 'u2',
         username: opponent,
         seatIndex: 1,
-        color: const Color(0xFFF5F0E8),
+        colorValue: 0xFFF5F0E8,
         ratingBefore: 1200,
         ratingAfter: 1200 - delta,
         ratingDelta: -delta,

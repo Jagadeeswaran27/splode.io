@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 
 /// Banner shown when the opponent's socket drops, with a live countdown.
 class OnlineOpponentDisconnectBanner extends StatefulWidget {
@@ -79,7 +79,7 @@ class _OnlineOpponentDisconnectBannerState
       child: Text(
         'Opponent disconnected — ${_remainingSeconds}s to reconnect',
         textAlign: TextAlign.center,
-        style: GoogleFonts.inter(
+        style: SplodeTextStyles.inter(
           fontSize: 12,
           fontWeight: FontWeight.w600,
           color: SplodeColors.goldHighlight,
@@ -120,7 +120,7 @@ class OnlineReconnectingBanner extends StatelessWidget {
           const SizedBox(width: 8),
           Text(
             'Connection lost — reconnecting…',
-            style: GoogleFonts.inter(
+            style: SplodeTextStyles.inter(
               fontSize: 12,
               fontWeight: FontWeight.w600,
               color: const Color(0xFFFDA4AF),

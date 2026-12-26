@@ -1,7 +1,7 @@
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/presentation/core/widgets/splode_dialog.dart';
 
 /// Modal dialog prompting the player whether to resume an unfinished game.
@@ -22,14 +22,14 @@ class ResumeGameDialog extends StatelessWidget {
       borderColor: SplodeColors.gold.withValues(alpha: 0.35),
       content: Text(
         'You have an unfinished game in progress. Would you like to resume it?',
-        style: GoogleFonts.inter(fontSize: 14, color: Colors.white70),
+        style: SplodeTextStyles.inter(fontSize: 14, color: Colors.white70),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
           child: Text(
             'New Game',
-            style: GoogleFonts.inter(
+            style: SplodeTextStyles.inter(
               color: Colors.white54,
               fontWeight: FontWeight.bold,
             ),
@@ -39,7 +39,7 @@ class ResumeGameDialog extends StatelessWidget {
           onPressed: () => Navigator.of(context).pop(true),
           child: Text(
             'Resume',
-            style: GoogleFonts.inter(
+            style: SplodeTextStyles.inter(
               color: SplodeColors.gold,
               fontWeight: FontWeight.bold,
             ),

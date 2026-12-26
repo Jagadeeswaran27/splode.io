@@ -1,8 +1,8 @@
 import 'dart:ui' as dart_ui;
 
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/domain/models/match_config.dart';
 import 'package:client/presentation/core/utils/player_config_color.dart';
 import 'package:client/presentation/core/widgets/auth_button.dart';
@@ -93,7 +93,7 @@ class LocalMatchGameOverOverlay extends StatelessWidget {
                               children: [
                                 Text(
                                   titleText,
-                                  style: GoogleFonts.inter(
+                                  style: SplodeTextStyles.inter(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w900,
                                     color: winnerColor,
@@ -104,7 +104,7 @@ class LocalMatchGameOverOverlay extends StatelessWidget {
                                 Text(
                                   '${winnerConfig.name} WINS',
                                   textAlign: TextAlign.center,
-                                  style: GoogleFonts.outfit(
+                                  style: SplodeTextStyles.outfit(
                                     fontSize: 32,
                                     fontWeight: FontWeight.w900,
                                     color: Colors.white,
@@ -252,7 +252,7 @@ class _BpChangeAnimationState extends State<_BpChangeAnimation>
                   const SizedBox(width: 8),
                   Text(
                     text,
-                    style: GoogleFonts.outfit(
+                    style: SplodeTextStyles.outfit(
                       fontSize: 20,
                       fontWeight: FontWeight.w900,
                       color: Colors.white,

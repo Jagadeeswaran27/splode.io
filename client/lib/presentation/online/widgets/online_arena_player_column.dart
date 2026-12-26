@@ -1,7 +1,7 @@
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/presentation/online/models/online_match_models.dart';
 import 'package:client/presentation/online/models/online_queue_options.dart';
 import 'package:client/presentation/online/widgets/online_arena_slots.dart';
@@ -48,7 +48,7 @@ class OnlineArenaPlayerColumn extends StatelessWidget {
                   if (role != null) ...[
                     Text(
                       role!,
-                      style: GoogleFonts.outfit(
+                      style: SplodeTextStyles.outfit(
                         fontSize: 9.5,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 2.0,
@@ -62,7 +62,7 @@ class OnlineArenaPlayerColumn extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.outfit(
+                    style: SplodeTextStyles.outfit(
                       fontSize: matched ? 16 : 14,
                       fontWeight: matched ? FontWeight.w800 : FontWeight.w600,
                       color: matched ? Colors.white : Colors.white70,
@@ -108,7 +108,7 @@ class OnlineArenaPlayerColumn extends StatelessWidget {
               : null,
           child: Text(
             bpText,
-            style: GoogleFonts.inter(
+            style: SplodeTextStyles.inter(
               fontSize: matched ? 11 : 11.5,
               fontWeight: matched ? FontWeight.w700 : FontWeight.w600,
               color: accent,
@@ -231,7 +231,7 @@ class OnlineArenaHeader extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Text(
               matched ? 'MATCH FOUND' : 'FINDING MATCH',
-              style: GoogleFonts.outfit(
+              style: SplodeTextStyles.outfit(
                 fontSize: 11,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 2.6,

@@ -1,7 +1,7 @@
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 
 /// Shared royal pill button used at the bottom of paginated history lists.
 class LoadMoreButton extends StatelessWidget {
@@ -42,7 +42,7 @@ class LoadMoreButton extends StatelessWidget {
                 )
               : Text(
                   'LOAD MORE',
-                  style: GoogleFonts.outfit(
+                  style: SplodeTextStyles.outfit(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 1.6,

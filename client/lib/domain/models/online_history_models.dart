@@ -1,7 +1,11 @@
-import 'package:material_ui/material_ui.dart';
-
 import 'package:client/domain/models/match_config.dart';
-import 'package:client/presentation/core/utils/color_utils.dart';
+
+int _parseHexColorValue(String? hex, {int fallback = 0xFFD4A44C}) {
+  if (hex == null || hex.isEmpty) return fallback;
+  final clean = hex.replaceFirst('#', '');
+  final value = int.tryParse(clean.length == 6 ? 'FF$clean' : clean, radix: 16);
+  return value ?? fallback;
+}
 
 /// A participant row from `public.match_players` enriched with profile data.
 class OnlineHistoryPlayer {
@@ -9,7 +13,7 @@ class OnlineHistoryPlayer {
   final String username;
   final String? avatarUrl;
   final int seatIndex;
-  final Color color;
+  final int colorValue;
   final int ratingBefore;
   final int? ratingAfter;
   final int ratingDelta;
@@ -20,7 +24,7 @@ class OnlineHistoryPlayer {
     required this.username,
     this.avatarUrl,
     required this.seatIndex,
-    required this.color,
+    required this.colorValue,
     required this.ratingBefore,
     this.ratingAfter,
     required this.ratingDelta,
@@ -40,7 +44,7 @@ class OnlineHistoryPlayer {
           : cleanName,
       avatarUrl: avatarUrl,
       seatIndex: json['seat_index'] as int? ?? 0,
-      color: parseHexColor(json['color'] as String?),
+      colorValue: _parseHexColorValue(json['color'] as String?),
       ratingBefore: json['rating_before'] as int? ?? 1200,
       ratingAfter: json['rating_after'] as int?,
       ratingDelta: json['rating_delta'] as int? ?? 0,
@@ -165,8 +169,8 @@ class OnlineHistoryMatch {
     return winnerId == userId ? 'win' : 'loss';
   }
 
-  /// Builds a [MatchConfig] so [GameBoardWidget] and [MatchReplaySheet] can
-  /// render this archived match identically to a live online game.
+  /// Builds a [MatchConfig] so the game board and replay sheet can render this
+  /// archived match identically to a live online game.
   MatchConfig toMatchConfig() {
     return MatchConfig(
       rows: rows,
@@ -177,7 +181,7 @@ class OnlineHistoryMatch {
             (p) => PlayerConfig(
               id: p.userId,
               name: p.username,
-              colorValue: p.color.toARGB32(),
+              colorValue: p.colorValue,
             ),
           )
           .toList(),
@@ -216,4 +220,3 @@ class OnlineHistoryMove {
     );
   }
 }
-

@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/presentation/auth/providers/auth_provider.dart';
 import 'package:client/presentation/auth/providers/profile_provider.dart';
 import 'package:client/presentation/core/utils/responsive_layout.dart';
@@ -92,7 +92,7 @@ class ProfileScreen extends ConsumerWidget {
           padding: const EdgeInsets.only(left: 4, bottom: 12),
           child: Text(
             'ACTIVITY',
-            style: GoogleFonts.outfit(
+            style: SplodeTextStyles.outfit(
               fontSize: 12,
               fontWeight: FontWeight.w800,
               color: Colors.white.withValues(alpha: 0.45),
@@ -165,7 +165,7 @@ class ProfileScreen extends ConsumerWidget {
               const SizedBox(height: 16),
               Text(
                 profile.username,
-                style: GoogleFonts.outfit(
+                style: SplodeTextStyles.outfit(
                   fontSize: 24,
                   fontWeight: FontWeight.w700,
                   color: Colors.white,
@@ -217,7 +217,7 @@ class ProfileScreen extends ConsumerWidget {
       children: [
         Text(
           value,
-          style: GoogleFonts.outfit(
+          style: SplodeTextStyles.outfit(
             fontSize: 24,
             fontWeight: FontWeight.w900,
             color: color,
@@ -229,7 +229,7 @@ class ProfileScreen extends ConsumerWidget {
           children: [
             Text(
               label,
-              style: GoogleFonts.inter(
+              style: SplodeTextStyles.inter(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
                 color: Colors.white.withValues(alpha: 0.5),
@@ -270,14 +270,14 @@ class ProfileScreen extends ConsumerWidget {
         borderColor: SplodeColors.gold.withValues(alpha: 0.3),
         content: Text(
           'Blast Points (BP) are your competitive rating. Earn BP by winning matches online or against Hard and Expert bots.\n\nClimb the ranks and prove you are the ultimate Splode strategist!',
-          style: GoogleFonts.inter(color: Colors.white70, height: 1.5),
+          style: SplodeTextStyles.inter(color: Colors.white70, height: 1.5),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
             child: Text(
               'GOT IT',
-              style: GoogleFonts.outfit(
+              style: SplodeTextStyles.outfit(
                 color: SplodeColors.gold,
                 fontWeight: FontWeight.bold,
                 letterSpacing: 1,

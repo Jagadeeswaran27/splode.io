@@ -4,9 +4,9 @@ import 'package:client/core/providers/supabase_provider.dart';
 import 'package:client/core/utils/app_logger.dart';
 import 'package:client/data/services/online_history_service.dart';
 import 'package:client/domain/models/game_state.dart';
+import 'package:client/domain/models/online_history_models.dart';
 import 'package:client/presentation/auth/providers/auth_provider.dart';
 import 'package:client/presentation/core/providers/connectivity_provider.dart';
-import 'package:client/presentation/online/models/online_history_models.dart';
 
 const int onlineHistoryPageSize = 20;
 

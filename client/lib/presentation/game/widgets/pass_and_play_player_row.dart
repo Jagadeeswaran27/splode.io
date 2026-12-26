@@ -1,7 +1,7 @@
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/domain/models/ai_difficulty.dart';
 import 'package:client/presentation/game/models/offline_lobby_player.dart';
 import 'package:client/presentation/game/widgets/pass_and_play_role_controls.dart';
@@ -117,7 +117,7 @@ class PassAndPlayPlayerRow extends StatelessWidget {
                       ),
                       child: Text(
                         'P${index + 1}',
-                        style: GoogleFonts.outfit(
+                        style: SplodeTextStyles.outfit(
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
                           color: accent,
@@ -137,7 +137,7 @@ class PassAndPlayPlayerRow extends StatelessWidget {
                           required isFocused,
                           maxLength,
                         }) => null,
-                        style: GoogleFonts.outfit(
+                        style: SplodeTextStyles.outfit(
                           color: Colors.white,
                           fontSize: 16.5,
                           fontWeight: FontWeight.w700,
@@ -151,7 +151,7 @@ class PassAndPlayPlayerRow extends StatelessWidget {
                           hintText: seat.isAi
                               ? 'Bot ${index + 1}'
                               : 'Player ${index + 1}',
-                          hintStyle: GoogleFonts.outfit(
+                          hintStyle: SplodeTextStyles.outfit(
                             color: Colors.white38,
                             fontSize: 16.5,
                             fontWeight: FontWeight.w600,

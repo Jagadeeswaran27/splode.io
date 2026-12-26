@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/presentation/auth/providers/profile_provider.dart';
 import 'package:client/presentation/core/providers/audio_provider.dart';
 import 'package:client/presentation/core/providers/connectivity_provider.dart';
@@ -276,7 +276,7 @@ class _OnlineMatchmakingScreenState
                                       ? 'Matched by BP · Win or lose rating'
                                       : 'Matched casually · No BP change',
                                   textAlign: TextAlign.center,
-                                  style: GoogleFonts.inter(
+                                  style: SplodeTextStyles.inter(
                                     fontSize: 12,
                                     color: Colors.white38,
                                   ),

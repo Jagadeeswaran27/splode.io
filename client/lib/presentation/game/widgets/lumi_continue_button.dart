@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 
 /// Animated continue button for Lumi tutorial cards.
 class LumiContinueButton extends StatefulWidget {
@@ -87,7 +87,7 @@ class _LumiContinueButtonState extends State<LumiContinueButton>
             ],
             Text(
               text,
-              style: GoogleFonts.outfit(
+              style: SplodeTextStyles.outfit(
                 color: isCustom
                     ? const Color(0xFF1E1E24)
                     : SplodeColors.gold,

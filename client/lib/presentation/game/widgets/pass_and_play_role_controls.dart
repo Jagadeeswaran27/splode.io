@@ -1,7 +1,7 @@
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/domain/models/ai_difficulty.dart';
 import 'package:client/presentation/game/models/offline_lobby_player.dart';
 
@@ -96,7 +96,7 @@ class PassAndPlayHostBadge extends StatelessWidget {
           const SizedBox(width: 5),
           Text(
             'HUMAN',
-            style: GoogleFonts.outfit(
+            style: SplodeTextStyles.outfit(
               fontSize: 10.5,
               fontWeight: FontWeight.w800,
               color: Colors.white.withValues(alpha: 0.85),
@@ -159,7 +159,7 @@ class PassAndPlayRoleSelector extends StatelessWidget {
               const SizedBox(width: 10),
               Text(
                 'Human',
-                style: GoogleFonts.inter(
+                style: SplodeTextStyles.inter(
                   color: !seat.isAi ? SplodeColors.goldHighlight : Colors.white,
                   fontWeight: !seat.isAi ? FontWeight.w700 : FontWeight.w500,
                 ),
@@ -186,7 +186,7 @@ class PassAndPlayRoleSelector extends StatelessWidget {
                 const SizedBox(width: 10),
                 Text(
                   botsDisabled ? '$label (1 max)' : label,
-                  style: GoogleFonts.inter(
+                  style: SplodeTextStyles.inter(
                     color: isCurrent
                         ? SplodeColors.goldHighlight
                         : (botsDisabled ? Colors.white30 : Colors.white70),
@@ -223,7 +223,7 @@ class PassAndPlayRoleSelector extends StatelessWidget {
             const SizedBox(width: 5),
             Text(
               _label,
-              style: GoogleFonts.outfit(
+              style: SplodeTextStyles.outfit(
                 fontSize: 10.5,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 0.9,

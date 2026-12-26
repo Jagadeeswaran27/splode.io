@@ -2,10 +2,10 @@ import 'dart:ui';
 
 import 'package:flutter/services.dart';
 
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 
 /// Frosted-glass selectable mode card for the Online Multiplayer hub.
 ///
@@ -158,7 +158,7 @@ class _OnlineModeCardState extends State<OnlineModeCard>
                                   widget.title,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.outfit(
+                                  style: SplodeTextStyles.outfit(
                                     fontSize: 17,
                                     fontWeight: FontWeight.w800,
                                     color: enabled
@@ -191,7 +191,7 @@ class _OnlineModeCardState extends State<OnlineModeCard>
                                   ),
                                   child: Text(
                                     widget.badgeLabel!,
-                                    style: GoogleFonts.outfit(
+                                    style: SplodeTextStyles.outfit(
                                       fontSize: 9.5,
                                       fontWeight: FontWeight.w800,
                                       color: enabled
@@ -209,7 +209,7 @@ class _OnlineModeCardState extends State<OnlineModeCard>
                             widget.subtitle,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.inter(
+                            style: SplodeTextStyles.inter(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w400,
                               color: enabled ? Colors.white60 : Colors.white38,

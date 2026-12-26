@@ -1,8 +1,9 @@
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
-import 'package:client/presentation/online/models/online_history_models.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
+import 'package:client/domain/models/online_history_models.dart';
+import 'package:client/presentation/core/utils/online_history_player_color.dart';
 
 /// Compact summary header shown above the board in [OnlineMatchReplayScreen].
 class OnlineReplaySummaryHeader extends StatelessWidget {
@@ -70,7 +71,7 @@ class OnlineReplaySummaryHeader extends StatelessWidget {
                     ),
                     child: Text(
                       outcomeLabel,
-                      style: GoogleFonts.outfit(
+                      style: SplodeTextStyles.outfit(
                         fontSize: 9.5,
                         fontWeight: FontWeight.w900,
                         color: outcomeColor,
@@ -81,7 +82,7 @@ class OnlineReplaySummaryHeader extends StatelessWidget {
                   const SizedBox(height: 3),
                   Text(
                     match.endReasonLabel,
-                    style: GoogleFonts.inter(
+                    style: SplodeTextStyles.inter(
                       fontSize: 10,
                       color: Colors.white54,
                     ),
@@ -130,7 +131,7 @@ class _PlayerPill extends StatelessWidget {
         player!.username,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: GoogleFonts.outfit(
+        style: SplodeTextStyles.outfit(
           fontSize: 13,
           fontWeight: isWinner ? FontWeight.w800 : FontWeight.w600,
           color: isWinner ? SplodeColors.goldHighlight : Colors.white,
@@ -172,7 +173,7 @@ class _PlayerPill extends StatelessWidget {
           ratingText,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: GoogleFonts.inter(fontSize: 10.5, color: Colors.white54),
+          style: SplodeTextStyles.inter(fontSize: 10.5, color: Colors.white54),
         ),
       ],
     );

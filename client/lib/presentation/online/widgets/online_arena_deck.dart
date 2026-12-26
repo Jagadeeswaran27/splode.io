@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/presentation/online/models/online_queue_options.dart';
 import 'package:client/presentation/online/widgets/online_countdown_ring.dart';
 
@@ -55,7 +55,7 @@ class OnlineArenaDeck extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     'ENTERING ARENA',
-                    style: GoogleFonts.outfit(
+                    style: SplodeTextStyles.outfit(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
                       color: Colors.white38,
@@ -84,7 +84,7 @@ class OnlineArenaDeck extends StatelessWidget {
                     ),
                     child: Text(
                       formatElapsed(elapsedSeconds),
-                      style: GoogleFonts.outfit(
+                      style: SplodeTextStyles.outfit(
                         fontSize: 26,
                         fontWeight: FontWeight.w800,
                         color: Colors.white,

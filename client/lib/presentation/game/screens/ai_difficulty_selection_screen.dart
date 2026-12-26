@@ -2,10 +2,10 @@ import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/domain/models/ai_difficulty.dart';
 import 'package:client/domain/models/grid_size_option.dart';
 import 'package:client/domain/models/match_config.dart';
@@ -254,7 +254,7 @@ class _AiDifficultySelectionScreenState
             const SizedBox(width: 16),
             Text(
               title,
-              style: GoogleFonts.outfit(
+              style: SplodeTextStyles.outfit(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
                 color: SplodeColors.gold,

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 
 enum SnackbarType { info, error, success }
 
@@ -62,7 +62,7 @@ class SplodeSnackbar {
             Expanded(
               child: Text(
                 message,
-                style: GoogleFonts.inter(
+                style: SplodeTextStyles.inter(
                   color: Colors.white.withValues(alpha: 0.9),
                   fontSize: 14,
                   fontWeight: FontWeight.w500,

@@ -1,6 +1,6 @@
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/domain/models/match_config.dart';
 import 'package:client/presentation/core/utils/player_config_color.dart';
 import 'package:client/presentation/core/utils/responsive_layout.dart';
@@ -77,7 +77,7 @@ class LocalMatchTurnIndicator extends StatelessWidget {
                     currentPlayerConfig.isAi
                         ? 'BOT THINKING...'
                         : 'CURRENT TURN',
-                    style: GoogleFonts.inter(
+                    style: SplodeTextStyles.inter(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
                       color: Colors.white54,
@@ -86,7 +86,7 @@ class LocalMatchTurnIndicator extends StatelessWidget {
                   ),
                   Text(
                     currentPlayerConfig.name,
-                    style: GoogleFonts.outfit(
+                    style: SplodeTextStyles.outfit(
                       fontSize: 17,
                       fontWeight: FontWeight.bold,
                       color: color,

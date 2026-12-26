@@ -1,9 +1,9 @@
 import 'package:flutter/services.dart';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 
 /// The bottom banner for "ONLINE MULTIPLAYER".
 ///
@@ -124,7 +124,7 @@ class _HubOnlineBannerState extends State<HubOnlineBanner>
               Expanded(
                 child: Text(
                   'ONLINE MULTIPLAYER',
-                  style: GoogleFonts.outfit(
+                  style: SplodeTextStyles.outfit(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: isLive ? Colors.white : Colors.white70,
@@ -146,7 +146,7 @@ class _HubOnlineBannerState extends State<HubOnlineBanner>
                 ),
                 child: Text(
                   widget.badgeLabel,
-                  style: GoogleFonts.inter(
+                  style: SplodeTextStyles.inter(
                     fontSize: 9.5,
                     fontWeight: FontWeight.w700,
                     color: isLive ? amber : Colors.white38,

@@ -1,7 +1,7 @@
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 
 /// Sleek royal action row used on [ProfileScreen] for navigating to sub-pages
 /// such as Battle Archive and future settings options.
@@ -79,7 +79,7 @@ class ProfileMenuTile extends StatelessWidget {
                             title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.outfit(
+                            style: SplodeTextStyles.outfit(
                               fontSize: 15,
                               fontWeight: FontWeight.w800,
                               color: Colors.white,
@@ -104,7 +104,7 @@ class ProfileMenuTile extends StatelessWidget {
                             ),
                             child: Text(
                               badgeLabel!,
-                              style: GoogleFonts.outfit(
+                              style: SplodeTextStyles.outfit(
                                 fontSize: 9,
                                 fontWeight: FontWeight.w800,
                                 color: SplodeColors.goldHighlight,
@@ -120,7 +120,7 @@ class ProfileMenuTile extends StatelessWidget {
                       subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.inter(
+                      style: SplodeTextStyles.inter(
                         fontSize: 12,
                         color: Colors.white54,
                       ),

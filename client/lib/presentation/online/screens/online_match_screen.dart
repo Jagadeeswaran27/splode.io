@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/presentation/core/utils/splode_snackbar.dart';
 import 'package:client/presentation/core/widgets/constellation_background.dart';
 import 'package:client/presentation/core/widgets/match_replay_bar.dart';
@@ -53,7 +53,7 @@ class OnlineMatchScreen extends ConsumerWidget {
         body: Center(
           child: Text(
             'No active online match.',
-            style: GoogleFonts.inter(color: Colors.white60),
+            style: SplodeTextStyles.inter(color: Colors.white60),
           ),
         ),
       );
@@ -160,7 +160,7 @@ class OnlineMatchScreen extends ConsumerWidget {
                           : (matchState.isMyTurn
                                 ? 'YOUR TURN'
                                 : "OPPONENT'S TURN"),
-                      style: GoogleFonts.outfit(
+                      style: SplodeTextStyles.outfit(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 2.4,

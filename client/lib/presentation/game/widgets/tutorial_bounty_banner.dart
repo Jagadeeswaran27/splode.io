@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 
 /// A prominent Academy Bounty Banner displayed on the Training screen.
 ///
@@ -108,7 +108,7 @@ class TutorialBountyBanner extends StatelessWidget {
                         Flexible(
                           child: Text(
                             'ACADEMY BOUNTY',
-                            style: GoogleFonts.outfit(
+                            style: SplodeTextStyles.outfit(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w800,
                               color: brightAmber,
@@ -137,7 +137,7 @@ class TutorialBountyBanner extends StatelessWidget {
                           ),
                           child: Text(
                             isAllClaimed ? '✓ 50 BP' : '+50 BP',
-                            style: GoogleFonts.outfit(
+                            style: SplodeTextStyles.outfit(
                               fontSize: 10,
                               fontWeight: FontWeight.w800,
                               color: brightAmber,
@@ -152,7 +152,7 @@ class TutorialBountyBanner extends StatelessWidget {
                       isAllClaimed
                           ? 'Academy Mastered • All 50 BP claimed!'
                           : '$earnedBp of $totalBp BP earned • Complete modules to claim',
-                      style: GoogleFonts.inter(
+                      style: SplodeTextStyles.inter(
                         fontSize: 11,
                         fontWeight: FontWeight.w500,
                         color: Colors.white70,

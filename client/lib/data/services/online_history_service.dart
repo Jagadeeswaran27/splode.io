@@ -3,7 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:client/core/utils/app_logger.dart';
 import 'package:client/domain/engine/game_engine.dart';
 import 'package:client/domain/models/game_state.dart';
-import 'package:client/presentation/online/models/online_history_models.dart';
+import 'package:client/domain/models/online_history_models.dart';
 
 /// Fetches completed online multiplayer matches and move logs directly from
 /// Supabase (scoped by participant-only RLS policies) and deterministically

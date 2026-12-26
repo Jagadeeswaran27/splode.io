@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/presentation/online/models/online_match_models.dart';
 
 /// Displays both online players, whose turn it is, and the server-synced turn clock.
@@ -146,7 +146,7 @@ class _PlayerChip extends StatelessWidget {
                   isMe ? '${player.username} (You)' : player.username,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.outfit(
+                  style: SplodeTextStyles.outfit(
                     fontSize: 13,
                     fontWeight: isActive ? FontWeight.w800 : FontWeight.w600,
                     color: Colors.white,
@@ -154,7 +154,7 @@ class _PlayerChip extends StatelessWidget {
                 ),
                 Text(
                   '${player.rating} BP',
-                  style: GoogleFonts.inter(
+                  style: SplodeTextStyles.inter(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w600,
                     color: Colors.white54,
@@ -188,7 +188,7 @@ class _ClockPill extends StatelessWidget {
       ),
       child: Text(
         '${seconds}s',
-        style: GoogleFonts.outfit(
+        style: SplodeTextStyles.outfit(
           fontSize: 14,
           fontWeight: FontWeight.w800,
           color: isUrgent ? color : Colors.white,

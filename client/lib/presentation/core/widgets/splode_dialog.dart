@@ -1,7 +1,7 @@
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 
 /// Shared dark-royal dialog chrome used across confirmations and info modals.
 class SplodeDialog extends StatelessWidget {
@@ -43,7 +43,7 @@ class SplodeDialog extends StatelessWidget {
                 Flexible(
                   child: Text(
                     title,
-                    style: GoogleFonts.outfit(
+                    style: SplodeTextStyles.outfit(
                       color: Colors.white,
                       fontWeight: FontWeight.bold,
                     ),
@@ -53,7 +53,7 @@ class SplodeDialog extends StatelessWidget {
             )
           : Text(
               title,
-              style: GoogleFonts.outfit(
+              style: SplodeTextStyles.outfit(
                 color: Colors.white,
                 fontWeight: FontWeight.bold,
               ),
@@ -87,7 +87,7 @@ Future<bool> showSplodeConfirmDialog({
       borderColor: borderColor,
       content: Text(
         message,
-        style: GoogleFonts.inter(
+        style: SplodeTextStyles.inter(
           color: messageColor ?? Colors.white70,
           fontWeight: boldMessage ? FontWeight.w600 : FontWeight.normal,
           height: 1.45,
@@ -98,7 +98,7 @@ Future<bool> showSplodeConfirmDialog({
           onPressed: () => Navigator.of(dialogContext).pop(false),
           child: Text(
             cancelLabel,
-            style: GoogleFonts.outfit(
+            style: SplodeTextStyles.outfit(
               color: Colors.white60,
               fontWeight: FontWeight.bold,
             ),
@@ -108,7 +108,7 @@ Future<bool> showSplodeConfirmDialog({
           onPressed: () => Navigator.of(dialogContext).pop(true),
           child: Text(
             confirmLabel,
-            style: GoogleFonts.outfit(
+            style: SplodeTextStyles.outfit(
               color: confirmColor,
               fontWeight: FontWeight.bold,
             ),

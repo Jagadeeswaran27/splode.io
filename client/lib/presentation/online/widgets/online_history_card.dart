@@ -1,9 +1,10 @@
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
-import 'package:client/presentation/online/models/online_history_models.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
+import 'package:client/domain/models/online_history_models.dart';
+import 'package:client/presentation/core/utils/online_history_player_color.dart';
 
 /// Refined Minimal Compact match row: two crisp typographic lines, subtle
 /// tapered accent bar, opponent orb dot, tabular BP delta, and hairline chevron.
@@ -109,7 +110,7 @@ class OnlineHistoryCard extends StatelessWidget {
                             'vs $opponentName',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.outfit(
+                            style: SplodeTextStyles.outfit(
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
                               color: Colors.white,
@@ -120,7 +121,7 @@ class OnlineHistoryCard extends StatelessWidget {
                         const SizedBox(width: 10),
                         Text(
                           bpText,
-                          style: GoogleFonts.outfit(
+                          style: SplodeTextStyles.outfit(
                             fontSize: 14,
                             fontWeight: FontWeight.w800,
                             color: bpColor,
@@ -149,7 +150,7 @@ class OnlineHistoryCard extends StatelessWidget {
                                 children: [
                                   Text(
                                     outcomeLabel,
-                                    style: GoogleFonts.inter(
+                                    style: SplodeTextStyles.inter(
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w600,
                                       color: accent.withValues(alpha: 0.92),
@@ -157,7 +158,7 @@ class OnlineHistoryCard extends StatelessWidget {
                                   ),
                                   Text(
                                     ' · ${match.endReasonLabel} · $moveLabel · ',
-                                    style: GoogleFonts.inter(
+                                    style: SplodeTextStyles.inter(
                                       fontSize: 11.5,
                                       color: Colors.white.withValues(
                                         alpha: 0.48,
@@ -166,7 +167,7 @@ class OnlineHistoryCard extends StatelessWidget {
                                   ),
                                   Text(
                                     match.isRanked ? 'RANKED' : 'CASUAL',
-                                    style: GoogleFonts.inter(
+                                    style: SplodeTextStyles.inter(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w700,
                                       color: match.isRanked
@@ -185,7 +186,7 @@ class OnlineHistoryCard extends StatelessWidget {
                         const SizedBox(width: 10),
                         Text(
                           dateLabel,
-                          style: GoogleFonts.inter(
+                          style: SplodeTextStyles.inter(
                             fontSize: 11,
                             color: Colors.white38,
                             fontFeatures: const [FontFeature.tabularFigures()],
