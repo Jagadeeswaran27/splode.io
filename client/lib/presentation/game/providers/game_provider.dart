@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/legacy.dart';
 import 'package:client/application/ai/ai_isolate_worker.dart';
 import 'package:client/domain/engine/game_engine.dart';
 import 'package:client/domain/models/ai_difficulty.dart';
+import 'package:client/domain/models/bot_bp_rules.dart';
 import 'package:client/domain/models/fast_board.dart';
 import 'package:client/domain/models/game_state.dart';
 import 'package:client/domain/models/match_config.dart';
@@ -196,14 +197,11 @@ class GameStateNotifier extends StateNotifier<GameState> {
     final result = (state.winner == bot.id) ? 'loss' : 'win';
     final difficulty = bot.aiDifficulty?.name ?? 'easy';
 
-    int bpChange = 0;
-    if (config.isRanked) {
-      if (difficulty == 'hard') {
-        bpChange = result == 'win' ? 10 : -5;
-      } else if (difficulty == 'expert') {
-        bpChange = result == 'win' ? 20 : -5;
-      }
-    }
+    final bpChange = calculateBotBpDelta(
+      difficulty: difficulty,
+      result: result,
+      isRanked: config.isRanked,
+    );
 
     // Set UI state immediately!
     ref.read(bpChangeProvider.notifier).state = bpChange;

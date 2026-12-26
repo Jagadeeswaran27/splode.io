@@ -1,8 +1,7 @@
-import 'package:flutter/foundation.dart';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
+import 'package:client/core/utils/app_logger.dart';
 import 'package:client/domain/models/game_state.dart';
 import 'package:client/presentation/auth/providers/auth_provider.dart';
 import 'package:client/presentation/core/providers/connectivity_provider.dart';
@@ -100,7 +99,12 @@ class OnlineHistoryNotifier extends StateNotifier<OnlineHistoryListState> {
         hasMore: page.length == onlineHistoryPageSize,
       );
     } catch (e, st) {
-      debugPrint('OnlineHistoryNotifier.loadInitial failed: $e\n$st');
+      AppLogger.error(
+        'OnlineHistoryNotifier',
+        'loadInitial failed',
+        error: e,
+        stackTrace: st,
+      );
       if (gen != _generation) return;
       state = state.copyWith(
         isLoading: false,
@@ -141,7 +145,12 @@ class OnlineHistoryNotifier extends StateNotifier<OnlineHistoryListState> {
         hasMore: page.length == onlineHistoryPageSize,
       );
     } catch (e, st) {
-      debugPrint('OnlineHistoryNotifier.loadMore failed: $e\n$st');
+      AppLogger.error(
+        'OnlineHistoryNotifier',
+        'loadMore failed',
+        error: e,
+        stackTrace: st,
+      );
       if (gen != _generation) return;
       state = state.copyWith(
         isLoadingMore: false,

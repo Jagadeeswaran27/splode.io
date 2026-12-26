@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:client/core/utils/app_logger.dart';
 import 'package:client/domain/models/tutorial_module.dart';
 
 final tutorialProgressServiceProvider = Provider(
@@ -67,8 +68,13 @@ class TutorialProgressService {
             .whereType<TutorialModule>()
             .toSet();
       }
-    } catch (_) {
-      // Gracefully fallback to empty set if metadata parsing fails
+    } catch (e, st) {
+      AppLogger.warn(
+        'TutorialProgressService',
+        'Failed to parse cloud completed modules',
+        error: e,
+        stackTrace: st,
+      );
     }
     return <TutorialModule>{};
   }
@@ -86,8 +92,13 @@ class TutorialProgressService {
           },
         ),
       );
-    } catch (_) {
-      // Offline or network error - local storage remains source of truth
+    } catch (e, st) {
+      AppLogger.warn(
+        'TutorialProgressService',
+        'Failed to sync completed modules to cloud',
+        error: e,
+        stackTrace: st,
+      );
     }
   }
 
@@ -129,8 +140,13 @@ class TutorialProgressService {
           .eq('id', user.id);
 
       return newBp;
-    } catch (_) {
-      // Offline or network error - profile update will proceed gracefully
+    } catch (e, st) {
+      AppLogger.warn(
+        'TutorialProgressService',
+        'Failed to award module BP',
+        error: e,
+        stackTrace: st,
+      );
       return null;
     }
   }

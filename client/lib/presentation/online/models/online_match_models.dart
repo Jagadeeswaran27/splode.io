@@ -4,6 +4,7 @@ import 'package:client/domain/models/cell.dart';
 import 'package:client/domain/models/game_state.dart';
 import 'package:client/domain/models/match_config.dart';
 import 'package:client/domain/models/move_record.dart';
+import 'package:client/presentation/core/utils/color_utils.dart';
 
 /// A seated player returned inside server match snapshots.
 class OnlinePlayer {
@@ -27,7 +28,7 @@ class OnlinePlayer {
       userId: json['user_id'] as String,
       username: (name == null || name.isEmpty) ? 'Player' : name,
       seatIndex: json['seat_index'] as int? ?? 0,
-      color: _parseHexColor(json['color'] as String?),
+      color: parseHexColor(json['color'] as String?),
       rating: json['rating'] as int? ?? 1200,
     );
   }
@@ -212,10 +213,3 @@ GameState parseServerGameState(Map<String, dynamic> json) {
   );
 }
 
-Color _parseHexColor(String? hex) {
-  if (hex == null || hex.isEmpty) return const Color(0xFFD4A44C);
-  final clean = hex.replaceFirst('#', '');
-  final value = int.tryParse(clean.length == 6 ? 'FF$clean' : clean, radix: 16);
-  if (value == null) return const Color(0xFFD4A44C);
-  return Color(value);
-}

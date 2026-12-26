@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:client/core/config/env_config.dart';
+import 'package:client/core/utils/app_logger.dart';
 
 final backendApiClientProvider = Provider<BackendApiClient>((ref) {
   final client = BackendApiClient(
@@ -97,7 +98,12 @@ class BackendApiClient {
     try {
       final decoded = jsonDecode(response.body);
       body = decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
-    } catch (_) {
+    } catch (e) {
+      AppLogger.warn(
+        'BackendApiClient',
+        'Non-JSON response body (status ${response.statusCode})',
+        error: e,
+      );
       throw BackendApiException(
         'Invalid response from backend',
         statusCode: response.statusCode,

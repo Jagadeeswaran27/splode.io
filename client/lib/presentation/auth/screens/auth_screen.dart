@@ -11,9 +11,9 @@ import 'package:client/presentation/core/utils/splode_snackbar.dart';
 import 'package:client/presentation/core/widgets/auth_button.dart';
 import 'package:client/presentation/core/widgets/responsive_content_container.dart';
 
-/// The login/signup screen shown when the app first launches.
+/// The login/signup screen supporting Google Sign-In and anonymous Guest play.
 ///
-/// Uses a warm charcoal + amber aesthetic. No functionality yet — purely UI.
+/// Uses a warm charcoal + amber aesthetic.
 class AuthScreen extends ConsumerStatefulWidget {
   const AuthScreen({super.key});
 

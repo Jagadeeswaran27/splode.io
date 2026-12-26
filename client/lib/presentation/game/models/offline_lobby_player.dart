@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/domain/models/ai_difficulty.dart';
+export 'package:client/domain/models/grid_size_option.dart';
 
 /// Shared palette for local Pass & Play players.
 const List<Color> kPlayerColors = [
@@ -18,27 +19,6 @@ const List<AiDifficulty> kPassAndPlayBotDifficulties = [
   AiDifficulty.easy,
   AiDifficulty.medium,
 ];
-
-/// Available board sizes for Pass & Play setup.
-enum GridSizeOption {
-  small(6, 4, '6×4', '2 max', 2),
-  medium(9, 6, '9×6', '4 max', 4),
-  large(12, 8, '12×8', '4 max', 4);
-
-  final int rows;
-  final int cols;
-  final String label;
-  final String subtitle;
-  final int maxPlayers;
-
-  const GridSizeOption(
-    this.rows,
-    this.cols,
-    this.label,
-    this.subtitle,
-    this.maxPlayers,
-  );
-}
 
 /// Mutable seat state managed by `OfflineMatchSetupScreen`.
 class OfflineLobbySeat {

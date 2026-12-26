@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:client/core/utils/app_logger.dart';
 import 'package:client/domain/engine/game_engine.dart';
 import 'package:client/domain/models/game_state.dart';
 import 'package:client/presentation/online/models/online_history_models.dart';
@@ -116,7 +117,13 @@ class OnlineHistoryService {
         }
       }
       return map;
-    } catch (_) {
+    } catch (e, st) {
+      AppLogger.warn(
+        'OnlineHistoryService',
+        'Profile lookup failed; falling back to default names',
+        error: e,
+        stackTrace: st,
+      );
       return const {};
     }
   }

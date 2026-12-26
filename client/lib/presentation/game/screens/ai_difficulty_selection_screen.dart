@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:client/domain/models/ai_difficulty.dart';
+import 'package:client/domain/models/grid_size_option.dart';
 import 'package:client/domain/models/match_config.dart';
 import 'package:client/presentation/core/providers/connectivity_provider.dart';
 import 'package:client/presentation/core/utils/responsive_layout.dart';
@@ -15,7 +16,6 @@ import 'package:client/presentation/core/widgets/constellation_background.dart';
 import 'package:client/presentation/core/widgets/responsive_content_container.dart';
 import 'package:client/presentation/core/widgets/splode_app_bar.dart';
 import 'package:client/presentation/game/providers/game_provider.dart';
-import 'package:client/presentation/game/screens/offline_match_setup_screen.dart';
 import 'package:client/presentation/game/widgets/ranked_mode_prompt_dialog.dart';
 
 class AiDifficultySelectionScreen extends ConsumerStatefulWidget {

@@ -1,9 +1,9 @@
-import 'package:flutter/foundation.dart';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:client/core/utils/app_logger.dart';
+import 'package:client/domain/models/bot_bp_rules.dart';
 import 'package:client/presentation/auth/providers/auth_provider.dart';
 import 'package:client/presentation/auth/providers/profile_provider.dart';
 import 'package:client/presentation/core/providers/connectivity_provider.dart';
@@ -86,13 +86,11 @@ class BotHistoryManager {
           'played_at': record.playedAt.toIso8601String(),
         });
 
-        if (isRanked) {
-          if (difficulty == 'hard') {
-            bpChange = result == 'win' ? 10 : -5;
-          } else if (difficulty == 'expert') {
-            bpChange = result == 'win' ? 20 : -5;
-          }
-        }
+        bpChange = calculateBotBpDelta(
+          difficulty: difficulty,
+          result: result,
+          isRanked: isRanked,
+        );
 
         if (bpChange != 0) {
           final profileResponse = await Supabase.instance.client
@@ -214,7 +212,12 @@ class BotHistoryNotifier extends StateNotifier<BotHistoryListState> {
         hasMore: remoteRecords.length == botHistoryPageSize,
       );
     } catch (e, st) {
-      debugPrint('BotHistoryNotifier.loadInitial failed: $e\n$st');
+      AppLogger.error(
+        'BotHistoryNotifier',
+        'loadInitial failed',
+        error: e,
+        stackTrace: st,
+      );
       if (gen != _generation) return;
       localRecords.sort((a, b) => b.playedAt.compareTo(a.playedAt));
       state = BotHistoryListState(
@@ -265,7 +268,12 @@ class BotHistoryNotifier extends StateNotifier<BotHistoryListState> {
         hasMore: remoteRecords.length == botHistoryPageSize,
       );
     } catch (e, st) {
-      debugPrint('BotHistoryNotifier.loadMore failed: $e\n$st');
+      AppLogger.error(
+        'BotHistoryNotifier',
+        'loadMore failed',
+        error: e,
+        stackTrace: st,
+      );
       if (gen != _generation) return;
       state = state.copyWith(
         isLoadingMore: false,

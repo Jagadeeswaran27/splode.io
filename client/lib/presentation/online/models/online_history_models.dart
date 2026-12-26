@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/domain/models/match_config.dart';
+import 'package:client/presentation/core/utils/color_utils.dart';
 
 /// A participant row from `public.match_players` enriched with profile data.
 class OnlineHistoryPlayer {
@@ -39,7 +40,7 @@ class OnlineHistoryPlayer {
           : cleanName,
       avatarUrl: avatarUrl,
       seatIndex: json['seat_index'] as int? ?? 0,
-      color: _parseHexColor(json['color'] as String?),
+      color: parseHexColor(json['color'] as String?),
       ratingBefore: json['rating_before'] as int? ?? 1200,
       ratingAfter: json['rating_after'] as int?,
       ratingDelta: json['rating_delta'] as int? ?? 0,
@@ -216,10 +217,3 @@ class OnlineHistoryMove {
   }
 }
 
-Color _parseHexColor(String? hex) {
-  if (hex == null || hex.isEmpty) return const Color(0xFFD4A44C);
-  final clean = hex.replaceFirst('#', '');
-  final value = int.tryParse(clean.length == 6 ? 'FF$clean' : clean, radix: 16);
-  if (value == null) return const Color(0xFFD4A44C);
-  return Color(value);
-}
