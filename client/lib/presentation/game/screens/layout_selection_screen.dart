@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:client/core/utils/tap_debouncer.dart';
 import 'package:client/presentation/core/providers/audio_provider.dart';
 import 'package:client/presentation/core/providers/connectivity_provider.dart';
 import 'package:client/presentation/core/utils/responsive_layout.dart';
@@ -35,15 +36,10 @@ class LayoutSelectionScreen extends ConsumerStatefulWidget {
 }
 
 class _LayoutSelectionScreenState extends ConsumerState<LayoutSelectionScreen> {
-  static const _navDebounce = Duration(milliseconds: 500);
-  DateTime? _lastPushAt;
+  final _navDebouncer = TapDebouncer();
 
   void _pushOnce(String route) {
-    final now = DateTime.now();
-    if (_lastPushAt != null && now.difference(_lastPushAt!) < _navDebounce) {
-      return;
-    }
-    _lastPushAt = now;
+    if (!_navDebouncer.allow()) return;
     context.push(route);
   }
 

@@ -5,12 +5,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/domain/models/game_state.dart';
 import 'package:client/domain/models/match_config.dart';
 import 'package:client/presentation/core/providers/audio_provider.dart';
 import 'package:client/presentation/core/utils/responsive_layout.dart';
 import 'package:client/presentation/core/widgets/auth_button.dart';
+import 'package:client/presentation/core/widgets/match_replay_bar.dart';
 import 'package:client/presentation/core/widgets/splode_app_bar.dart';
+import 'package:client/presentation/core/widgets/splode_dialog.dart';
 import 'package:client/presentation/game/providers/game_provider.dart';
 import 'package:client/presentation/game/widgets/game_board_widget.dart';
 import 'package:client/presentation/game/widgets/move_history_bottom_sheet.dart';
@@ -77,59 +80,18 @@ class _LocalMatchScreenState extends ConsumerState<LocalMatchScreen>
           ? 'Are you sure you want to leave? This will count as a loss and you will lose 5 BP.'
           : 'Are you sure you want to leave? This match will be abandoned.';
 
-      final shouldExit = await showDialog<bool>(
+      final shouldExit = await showSplodeConfirmDialog(
         context: context,
-        builder: (context) => AlertDialog(
-          backgroundColor: const Color(0xFF1A1A1A),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: BorderSide(
-              color: Colors.white.withValues(alpha: 0.1),
-              width: 1,
-            ),
-          ),
-          title: Text(
-            'Quit Match?',
-            style: GoogleFonts.outfit(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          content: Text(
-            warningText,
-            style: GoogleFonts.inter(
-              color: isRankedPenalty ? const Color(0xFFF43F5E) : Colors.white70,
-              fontWeight: isRankedPenalty ? FontWeight.w600 : FontWeight.normal,
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => context.pop(false),
-              child: Text(
-                'CANCEL',
-                style: GoogleFonts.outfit(
-                  color: Colors.white54,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            TextButton(
-              onPressed: () {
-                ref.read(gameStateProvider.notifier).quitGame();
-                context.pop(true);
-              },
-              child: Text(
-                'QUIT',
-                style: GoogleFonts.outfit(
-                  color: const Color(0xFFF43F5E), // Rose red
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ],
-        ),
+        title: 'Quit Match?',
+        message: warningText,
+        confirmLabel: 'QUIT',
+        messageColor: isRankedPenalty ? SplodeColors.danger : Colors.white70,
+        boldMessage: isRankedPenalty,
       );
-      return shouldExit ?? false;
+      if (shouldExit) {
+        ref.read(gameStateProvider.notifier).quitGame();
+      }
+      return shouldExit;
     }
 
     final canExitWithoutPrompt =
@@ -717,101 +679,18 @@ class _PlaybackControls extends ConsumerWidget {
     if (history.isEmpty) return const SizedBox.shrink();
 
     final isLatest = currentIndex >= history.length - 1;
-    final lastMove = viewedState.lastMove;
+    final notifier = ref.read(gameStateProvider.notifier);
 
-    final canGoBack = currentIndex > 0;
-    final canGoForward = currentIndex < history.length - 1;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(
-          color: isLatest
-              ? Colors.white.withValues(alpha: 0.05)
-              : const Color(0xFFD4A44C).withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(32),
-          border: Border.all(
-            color: isLatest
-                ? Colors.white.withValues(alpha: 0.1)
-                : const Color(0xFFD4A44C).withValues(alpha: 0.3),
-            width: 1.5,
-          ),
-        ),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              IconButton(
-                icon: Icon(
-                  Icons.skip_previous_rounded,
-                  color: canGoBack ? Colors.white70 : Colors.white24,
-                ),
-                onPressed: canGoBack
-                    ? () => ref.read(gameStateProvider.notifier).jumpToStart()
-                    : null,
-              ),
-              IconButton(
-                icon: Icon(
-                  Icons.navigate_before_rounded,
-                  color: canGoBack ? Colors.white : Colors.white24,
-                ),
-                onPressed: canGoBack
-                    ? () => ref.read(gameStateProvider.notifier).stepBackward()
-                    : null,
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      lastMove != null
-                          ? 'Move ${lastMove.turnNumber} · ${lastMove.toGridLabel()}'
-                          : 'Start',
-                      style: GoogleFonts.outfit(
-                        color:
-                            isLatest ? Colors.white : const Color(0xFFD4A44C),
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14.5,
-                        letterSpacing: 0.6,
-                      ),
-                    ),
-                    if (lastMove != null && lastMove.causedExplosion) ...[
-                      const SizedBox(width: 4),
-                      const Icon(
-                        Icons.bolt_rounded,
-                        size: 15,
-                        color: Color(0xFFFFDF7D),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              IconButton(
-                icon: Icon(
-                  Icons.navigate_next_rounded,
-                  color: canGoForward ? Colors.white : Colors.white24,
-                ),
-                onPressed: canGoForward
-                    ? () => ref.read(gameStateProvider.notifier).stepForward()
-                    : null,
-              ),
-              IconButton(
-                icon: Icon(
-                  Icons.skip_next_rounded,
-                  color: canGoForward ? Colors.white70 : Colors.white24,
-                ),
-                onPressed: canGoForward
-                    ? () => ref.read(gameStateProvider.notifier).jumpToLatest()
-                    : null,
-              ),
-            ],
-          ),
-        ),
-      ),
+    return MatchReplayBar(
+      viewedState: viewedState,
+      viewIndex: currentIndex,
+      totalEntries: history.length,
+      isAtLatest: isLatest,
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+      onStart: notifier.jumpToStart,
+      onBack: notifier.stepBackward,
+      onForward: notifier.stepForward,
+      onLatest: notifier.jumpToLatest,
     );
   }
 }

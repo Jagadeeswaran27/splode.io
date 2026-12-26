@@ -1,52 +1,55 @@
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/domain/models/game_state.dart';
 
-/// Persistent replay scrubber shown at the bottom of [OnlineMatchScreen],
-/// matching local/bot match replay while adding a live-state indicator.
-class OnlineReplayBar extends StatelessWidget {
+/// Shared replay scrubber bar used by local/bot matches, live online matches,
+/// and archived online match replays.
+class MatchReplayBar extends StatelessWidget {
   final GameState viewedState;
   final int viewIndex;
   final int totalEntries;
-  final bool isLive;
+  final bool isAtLatest;
   final VoidCallback onStart;
   final VoidCallback onBack;
   final VoidCallback onForward;
-  final VoidCallback onLive;
+  final VoidCallback onLatest;
+  final EdgeInsetsGeometry padding;
 
-  const OnlineReplayBar({
+  const MatchReplayBar({
     super.key,
     required this.viewedState,
     required this.viewIndex,
     required this.totalEntries,
-    required this.isLive,
+    required this.isAtLatest,
     required this.onStart,
     required this.onBack,
     required this.onForward,
-    required this.onLive,
+    required this.onLatest,
+    this.padding = const EdgeInsets.fromLTRB(20, 4, 20, 12),
   });
 
   @override
   Widget build(BuildContext context) {
     final lastMove = viewedState.lastMove;
     final canGoBack = viewIndex > 0;
-    final canGoForward = !isLive && viewIndex < totalEntries - 1;
-    final accent = const Color(0xFFD4A44C);
+    final canGoForward = !isAtLatest && viewIndex < totalEntries - 1;
+    final canJumpLatest = canGoForward || !isAtLatest;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+      padding: padding,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(
-          color: isLive
+          color: isAtLatest
               ? Colors.white.withValues(alpha: 0.05)
-              : accent.withValues(alpha: 0.12),
+              : SplodeColors.gold.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(32),
           border: Border.all(
-            color: isLive
+            color: isAtLatest
                 ? Colors.white.withValues(alpha: 0.10)
-                : accent.withValues(alpha: 0.40),
+                : SplodeColors.gold.withValues(alpha: 0.40),
             width: 1.2,
           ),
         ),
@@ -79,7 +82,9 @@ class OnlineReplayBar extends StatelessWidget {
                           ? 'Move ${lastMove.turnNumber} · ${lastMove.toGridLabel()}'
                           : 'Start',
                       style: GoogleFonts.outfit(
-                        color: isLive ? Colors.white : const Color(0xFFFFDF7D),
+                        color: isAtLatest
+                            ? Colors.white
+                            : SplodeColors.goldHighlight,
                         fontWeight: FontWeight.w700,
                         fontSize: 13.5,
                       ),
@@ -89,7 +94,7 @@ class OnlineReplayBar extends StatelessWidget {
                       const Icon(
                         Icons.bolt_rounded,
                         size: 14,
-                        color: Color(0xFFFFDF7D),
+                        color: SplodeColors.goldHighlight,
                       ),
                     ],
                   ],
@@ -105,11 +110,9 @@ class OnlineReplayBar extends StatelessWidget {
               IconButton(
                 icon: Icon(
                   Icons.skip_next_rounded,
-                  color: canGoForward || !isLive
-                      ? Colors.white70
-                      : Colors.white24,
+                  color: canJumpLatest ? Colors.white70 : Colors.white24,
                 ),
-                onPressed: canGoForward || !isLive ? onLive : null,
+                onPressed: canJumpLatest ? onLatest : null,
               ),
             ],
           ),

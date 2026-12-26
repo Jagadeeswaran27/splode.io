@@ -1,5 +1,7 @@
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/presentation/core/widgets/splode_segmented_control.dart';
 
 enum BattleLogTab { online, bot }
 
@@ -16,84 +18,19 @@ class BattleLogTabBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.04),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.08),
-          width: 1,
-        ),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _TabPill(
-              label: 'ONLINE',
-              isSelected: selected == BattleLogTab.online,
-              onTap: () => onChanged(BattleLogTab.online),
-            ),
-          ),
-          const SizedBox(width: 4),
-          Expanded(
-            child: _TabPill(
-              label: 'VS BOT',
-              isSelected: selected == BattleLogTab.bot,
-              onTap: () => onChanged(BattleLogTab.bot),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _TabPill extends StatelessWidget {
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const _TabPill({
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    const accent = Color(0xFFD4A44C);
-
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOutCubic,
-        padding: const EdgeInsets.symmetric(vertical: 9),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? accent.withValues(alpha: 0.16)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: isSelected
-                ? accent.withValues(alpha: 0.48)
-                : Colors.transparent,
-            width: 1,
-          ),
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          label,
-          style: GoogleFonts.outfit(
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 1.8,
-            color: isSelected ? const Color(0xFFFFDF7D) : Colors.white54,
-          ),
-        ),
-      ),
+    return SplodeSegmentedControl<BattleLogTab>(
+      items: const [
+        SplodeSegmentItem(value: BattleLogTab.online, label: 'ONLINE'),
+        SplodeSegmentItem(value: BattleLogTab.bot, label: 'VS BOT'),
+      ],
+      selected: selected,
+      onChanged: onChanged,
+      accent: SplodeColors.gold,
+      fontSize: 12,
+      letterSpacing: 1.8,
+      borderColor: Colors.white.withValues(alpha: 0.08),
+      selectedLabelColor: SplodeColors.goldHighlight,
+      selectedBorderAlpha: 0.48,
     );
   }
 }

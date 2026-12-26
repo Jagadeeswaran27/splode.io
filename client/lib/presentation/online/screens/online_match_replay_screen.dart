@@ -5,12 +5,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:client/domain/models/game_state.dart';
 import 'package:client/presentation/auth/providers/auth_provider.dart';
 import 'package:client/presentation/core/widgets/constellation_background.dart';
+import 'package:client/presentation/core/widgets/match_replay_bar.dart';
 import 'package:client/presentation/core/widgets/match_replay_sheet.dart';
 import 'package:client/presentation/core/widgets/splode_app_bar.dart';
 import 'package:client/presentation/game/widgets/game_board_widget.dart';
 import 'package:client/presentation/online/models/online_history_models.dart';
 import 'package:client/presentation/online/providers/online_history_provider.dart';
-import 'package:client/presentation/online/widgets/online_replay_bar.dart';
 import 'package:client/presentation/online/widgets/online_replay_summary_header.dart';
 
 /// Read-only replay screen for a completed online multiplayer match fetched
@@ -179,15 +179,15 @@ class _OnlineMatchReplayScreenState
             ),
           ),
         ),
-        OnlineReplayBar(
+        MatchReplayBar(
           viewedState: viewedState,
           viewIndex: safeIndex,
           totalEntries: history.length,
-          isLive: isAtEnd,
+          isAtLatest: isAtEnd,
           onStart: () => _selectIndex(0, history.length),
           onBack: () => _selectIndex(safeIndex - 1, history.length),
           onForward: () => _selectIndex(safeIndex + 1, history.length),
-          onLive: () => _selectIndex(history.length - 1, history.length),
+          onLatest: () => _selectIndex(history.length - 1, history.length),
         ),
       ],
     );

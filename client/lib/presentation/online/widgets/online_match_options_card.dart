@@ -1,10 +1,10 @@
 import 'dart:ui';
 
-import 'package:flutter/services.dart';
-
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/presentation/core/widgets/splode_segmented_control.dart';
 import 'package:client/presentation/online/models/online_queue_options.dart';
 
 /// Single clean card housing mode, board size, and turn clock selectors.
@@ -30,8 +30,8 @@ class OnlineMatchOptionsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = mode == OnlineMode.ranked
-        ? const Color(0xFFD4A44C)
-        : const Color(0xFF14B8A6);
+        ? SplodeColors.gold
+        : SplodeColors.teal;
 
     return Container(
       decoration: BoxDecoration(
@@ -70,17 +70,21 @@ class OnlineMatchOptionsCard extends StatelessWidget {
                 // Mode segmented toggle
                 Padding(
                   padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
-                  child: _SegmentedRow<OnlineMode>(
+                  child: SplodeSegmentedControl<OnlineMode>(
                     accent: accent,
                     selected: mode,
                     onChanged: onModeChanged,
+                    enableHaptics: true,
+                    backgroundColor: Colors.black.withValues(alpha: 0.24),
+                    selectedFillAlpha: 0.18,
+                    selectedBorderAlpha: 0.55,
                     items: const [
-                      _SegItem(
+                      SplodeSegmentItem(
                         value: OnlineMode.ranked,
                         label: 'Ranked',
                         icon: Icons.emoji_events_rounded,
                       ),
-                      _SegItem(
+                      SplodeSegmentItem(
                         value: OnlineMode.casual,
                         label: 'Casual',
                         icon: Icons.sports_esports_rounded,
@@ -97,9 +101,18 @@ class OnlineMatchOptionsCard extends StatelessWidget {
                   selected: grid,
                   onChanged: onGridChanged,
                   items: const [
-                    _SegItem(value: OnlineGridOption.small, label: '6×4'),
-                    _SegItem(value: OnlineGridOption.medium, label: '9×6'),
-                    _SegItem(value: OnlineGridOption.large, label: '12×8'),
+                    SplodeSegmentItem(
+                      value: OnlineGridOption.small,
+                      label: '6×4',
+                    ),
+                    SplodeSegmentItem(
+                      value: OnlineGridOption.medium,
+                      label: '9×6',
+                    ),
+                    SplodeSegmentItem(
+                      value: OnlineGridOption.large,
+                      label: '12×8',
+                    ),
                   ],
                 ),
                 _divider(),
@@ -111,9 +124,18 @@ class OnlineMatchOptionsCard extends StatelessWidget {
                   selected: timeControl,
                   onChanged: onTimeChanged,
                   items: const [
-                    _SegItem(value: OnlineTimeControl.blitz, label: '15s'),
-                    _SegItem(value: OnlineTimeControl.rapid, label: '30s'),
-                    _SegItem(value: OnlineTimeControl.classic, label: '60s'),
+                    SplodeSegmentItem(
+                      value: OnlineTimeControl.blitz,
+                      label: '15s',
+                    ),
+                    SplodeSegmentItem(
+                      value: OnlineTimeControl.rapid,
+                      label: '30s',
+                    ),
+                    SplodeSegmentItem(
+                      value: OnlineTimeControl.classic,
+                      label: '60s',
+                    ),
                   ],
                 ),
               ],
@@ -133,20 +155,12 @@ class OnlineMatchOptionsCard extends StatelessWidget {
   }
 }
 
-class _SegItem<T> {
-  final T value;
-  final String label;
-  final IconData? icon;
-
-  const _SegItem({required this.value, required this.label, this.icon});
-}
-
 class _OptionRow<T> extends StatelessWidget {
   final String label;
   final Color accent;
   final T selected;
   final ValueChanged<T> onChanged;
-  final List<_SegItem<T>> items;
+  final List<SplodeSegmentItem<T>> items;
 
   const _OptionRow({
     required this.label,
@@ -174,103 +188,21 @@ class _OptionRow<T> extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: _SegmentedRow<T>(
+            child: SplodeSegmentedControl<T>(
               accent: accent,
               selected: selected,
               onChanged: onChanged,
               items: items,
               compact: true,
+              enableHaptics: true,
+              backgroundColor: Colors.black.withValues(alpha: 0.24),
+              outerRadius: 12,
+              innerRadius: 9,
+              selectedFillAlpha: 0.18,
+              selectedBorderAlpha: 0.55,
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _SegmentedRow<T> extends StatelessWidget {
-  final Color accent;
-  final T selected;
-  final ValueChanged<T> onChanged;
-  final List<_SegItem<T>> items;
-  final bool compact;
-
-  const _SegmentedRow({
-    required this.accent,
-    required this.selected,
-    required this.onChanged,
-    required this.items,
-    this.compact = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.24),
-        borderRadius: BorderRadius.circular(compact ? 12 : 14),
-      ),
-      child: Row(
-        children: items.map((item) {
-          final isSelected = item.value == selected;
-          return Expanded(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () {
-                HapticFeedback.selectionClick();
-                onChanged(item.value);
-              },
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                curve: Curves.easeOutCubic,
-                padding: EdgeInsets.symmetric(
-                  vertical: compact ? 8 : 10,
-                  horizontal: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? accent.withValues(alpha: 0.18)
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(compact ? 9 : 10),
-                  border: isSelected
-                      ? Border.all(
-                          color: accent.withValues(alpha: 0.55),
-                          width: 1,
-                        )
-                      : Border.all(color: Colors.transparent, width: 1),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (item.icon != null) ...[
-                      Icon(
-                        item.icon,
-                        size: 16,
-                        color: isSelected ? accent : Colors.white38,
-                      ),
-                      const SizedBox(width: 6),
-                    ],
-                    Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          item.label,
-                          style: GoogleFonts.outfit(
-                            fontSize: compact ? 13.5 : 14.5,
-                            fontWeight:
-                                isSelected ? FontWeight.w700 : FontWeight.w500,
-                            color: isSelected ? Colors.white : Colors.white54,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        }).toList(),
       ),
     );
   }

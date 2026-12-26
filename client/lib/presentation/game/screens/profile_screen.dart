@@ -3,12 +3,14 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/presentation/auth/providers/auth_provider.dart';
 import 'package:client/presentation/auth/providers/profile_provider.dart';
 import 'package:client/presentation/core/utils/responsive_layout.dart';
 import 'package:client/presentation/core/widgets/constellation_background.dart';
 import 'package:client/presentation/core/widgets/responsive_content_container.dart';
 import 'package:client/presentation/core/widgets/splode_app_bar.dart';
+import 'package:client/presentation/core/widgets/splode_dialog.dart';
 import 'package:client/presentation/game/widgets/profile_menu_tile.dart';
 
 class ProfileScreen extends ConsumerWidget {
@@ -116,59 +118,18 @@ class ProfileScreen extends ConsumerWidget {
       icon: const Icon(Icons.logout_rounded, color: Colors.white70),
       onPressed: () async {
         if (isGuest) {
-          final confirm = await showDialog<bool>(
+          final confirm = await showSplodeConfirmDialog(
             context: context,
-            builder: (context) => AlertDialog(
-              backgroundColor: const Color(0xFF1A1A1A),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: BorderSide(color: Colors.red.withValues(alpha: 0.3)),
-              ),
-              title: Row(
-                children: [
-                  const Icon(
-                    Icons.warning_amber_rounded,
-                    color: Colors.redAccent,
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    'Warning',
-                    style: GoogleFonts.outfit(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-              content: Text(
+            title: 'Warning',
+            icon: Icons.warning_amber_rounded,
+            iconColor: Colors.redAccent,
+            borderColor: Colors.red.withValues(alpha: 0.3),
+            message:
                 'You are playing as a Guest. Logging out will permanently delete your progress. Are you sure you want to log out?',
-                style: GoogleFonts.inter(color: Colors.white70, height: 1.5),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => context.pop(false),
-                  child: Text(
-                    'CANCEL',
-                    style: GoogleFonts.outfit(
-                      color: Colors.white70,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => context.pop(true),
-                  child: Text(
-                    'LOGOUT',
-                    style: GoogleFonts.outfit(
-                      color: Colors.redAccent,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            confirmLabel: 'LOGOUT',
+            confirmColor: Colors.redAccent,
           );
-          if (confirm != true) return;
+          if (!confirm) return;
         }
         await ref.read(authLogicProvider).signOut();
       },
@@ -304,30 +265,11 @@ class ProfileScreen extends ConsumerWidget {
   void _showBPInfoDialog(BuildContext context) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1A1A1A),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(
-            color: const Color(0xFFD4A44C).withValues(alpha: 0.3),
-          ),
-        ),
-        title: Row(
-          children: [
-            const Icon(
-              Icons.local_fire_department_rounded,
-              color: Color(0xFFD4A44C),
-            ),
-            const SizedBox(width: 12),
-            Text(
-              'Blast Points',
-              style: GoogleFonts.outfit(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ],
-        ),
+      builder: (context) => SplodeDialog(
+        title: 'Blast Points',
+        icon: Icons.local_fire_department_rounded,
+        iconColor: SplodeColors.gold,
+        borderColor: SplodeColors.gold.withValues(alpha: 0.3),
         content: Text(
           'Blast Points (BP) are your competitive rating. Earn BP by winning matches online or against Hard and Expert bots.\n\nClimb the ranks and prove you are the ultimate Splode strategist!',
           style: GoogleFonts.inter(color: Colors.white70, height: 1.5),
@@ -338,7 +280,7 @@ class ProfileScreen extends ConsumerWidget {
             child: Text(
               'GOT IT',
               style: GoogleFonts.outfit(
-                color: const Color(0xFFD4A44C),
+                color: SplodeColors.gold,
                 fontWeight: FontWeight.bold,
                 letterSpacing: 1,
               ),

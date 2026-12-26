@@ -1,10 +1,12 @@
 import 'package:flutter/services.dart';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/domain/models/ai_difficulty.dart';
 import 'package:client/presentation/core/utils/splode_snackbar.dart';
+import 'package:client/presentation/core/widgets/splode_dialog.dart';
 
 /// A simple, elegant dialog to choose between Ranked Mode and Casual Practice,
 /// matching the existing theme and UI style of the app.
@@ -25,23 +27,9 @@ class RankedModePromptDialog extends StatelessWidget {
     final bpReward = difficulty == AiDifficulty.expert ? '+20' : '+10';
     final bpLoss = difficulty == AiDifficulty.expert ? '-10' : '-5';
 
-    return AlertDialog(
-      backgroundColor: const Color(0xFF1A1A1A),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: const Color(0xFFD4A44C).withValues(alpha: 0.3),
-          width: 1,
-        ),
-      ),
-      title: Text(
-        'Select Match Mode',
-        style: GoogleFonts.outfit(
-          fontSize: 20,
-          fontWeight: FontWeight.bold,
-          color: Colors.white,
-        ),
-      ),
+    return SplodeDialog(
+      title: 'Select Match Mode',
+      borderColor: SplodeColors.gold.withValues(alpha: 0.3),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
