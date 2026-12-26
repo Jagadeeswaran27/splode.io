@@ -10,20 +10,25 @@ import 'package:client/presentation/online/models/online_history_models.dart';
 import 'package:client/presentation/online/providers/online_history_provider.dart';
 
 class _StubOnlineHistoryNotifier extends OnlineHistoryNotifier {
-  _StubOnlineHistoryNotifier(super.ref, OnlineHistoryListState initial) {
-    state = initial;
-  }
+  final OnlineHistoryListState _initial;
+
+  _StubOnlineHistoryNotifier(this._initial);
+
+  @override
+  OnlineHistoryListState build() => _initial;
 
   @override
   Future<void> loadInitial() async {}
 }
 
 class _StubBotHistoryNotifier extends BotHistoryNotifier {
+  final BotHistoryListState _initial;
   int loadMoreCalls = 0;
 
-  _StubBotHistoryNotifier(super.ref, BotHistoryListState initial) {
-    state = initial;
-  }
+  _StubBotHistoryNotifier(this._initial);
+
+  @override
+  BotHistoryListState build() => _initial;
 
   @override
   Future<void> loadInitial() async {}
@@ -90,14 +95,12 @@ void main() {
         overrides: [
           currentUserProvider.overrideWithValue(null),
           onlineHistoryProvider.overrideWith(
-            (ref) => _StubOnlineHistoryNotifier(
-              ref,
+            () => _StubOnlineHistoryNotifier(
               OnlineHistoryListState(matches: [onlineMatch]),
             ),
           ),
-          botMatchHistoryProvider.overrideWith((ref) {
+          botMatchHistoryProvider.overrideWith(() {
             botNotifier = _StubBotHistoryNotifier(
-              ref,
               BotHistoryListState(records: [botMatch], hasMore: true),
             );
             return botNotifier;

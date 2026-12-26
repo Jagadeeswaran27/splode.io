@@ -7,11 +7,13 @@ import 'package:client/presentation/online/providers/online_history_provider.dar
 import 'package:client/presentation/online/widgets/online_history_list.dart';
 
 class _FakeOnlineHistoryNotifier extends OnlineHistoryNotifier {
+  final OnlineHistoryListState _initial;
   int loadMoreCalls = 0;
 
-  _FakeOnlineHistoryNotifier(super.ref, OnlineHistoryListState initial) {
-    state = initial;
-  }
+  _FakeOnlineHistoryNotifier(this._initial);
+
+  @override
+  OnlineHistoryListState build() => _initial;
 
   @override
   Future<void> loadInitial() async {}
@@ -72,8 +74,7 @@ void main() {
       ProviderScope(
         overrides: [
           onlineHistoryProvider.overrideWith(
-            (ref) => _FakeOnlineHistoryNotifier(
-              ref,
+            () => _FakeOnlineHistoryNotifier(
               const OnlineHistoryListState(),
             ),
           ),
@@ -98,9 +99,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          onlineHistoryProvider.overrideWith((ref) {
+          onlineHistoryProvider.overrideWith(() {
             fakeNotifier = _FakeOnlineHistoryNotifier(
-              ref,
               OnlineHistoryListState(
                 matches: [
                   _match(id: '1', mode: 'ranked', result: 'win', delta: 16),
