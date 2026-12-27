@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:client/data/services/bot_history_service.dart';
 import 'package:client/data/services/game_persistence_service.dart';
 import 'package:client/domain/models/ai_difficulty.dart';
 import 'package:client/domain/models/match_config.dart';
@@ -9,7 +10,17 @@ import 'package:client/presentation/game/providers/bot_history_provider.dart';
 import 'package:client/presentation/game/providers/game_provider.dart';
 
 class _NoopBotHistoryManager extends BotHistoryManager {
-  final List<({String difficulty, String result, bool isRanked})> recorded = [];
+  final List<
+    ({
+      String difficulty,
+      String result,
+      bool isRanked,
+      int? rows,
+      int? cols,
+      int turnCount,
+      List<BotMatchMove> moves,
+    })
+  > recorded = [];
 
   _NoopBotHistoryManager(super.ref);
 
@@ -18,8 +29,20 @@ class _NoopBotHistoryManager extends BotHistoryManager {
     String difficulty,
     String result, {
     bool isRanked = false,
+    int? rows,
+    int? cols,
+    int turnCount = 0,
+    List<BotMatchMove> moves = const [],
   }) async {
-    recorded.add((difficulty: difficulty, result: result, isRanked: isRanked));
+    recorded.add((
+      difficulty: difficulty,
+      result: result,
+      isRanked: isRanked,
+      rows: rows,
+      cols: cols,
+      turnCount: turnCount,
+      moves: moves,
+    ));
     return isRanked ? -5 : 0;
   }
 }
@@ -78,6 +101,9 @@ void main() {
       expect(botManager.recorded, hasLength(1));
       expect(botManager.recorded.first.result, 'loss');
       expect(botManager.recorded.first.isRanked, isTrue);
+      expect(botManager.recorded.first.rows, 6);
+      expect(botManager.recorded.first.cols, 4);
+      expect(botManager.recorded.first.moves, hasLength(1));
 
       // Wait longer than the bot's 600ms thinking delay + isolate execution.
       await Future<void>.delayed(const Duration(milliseconds: 900));

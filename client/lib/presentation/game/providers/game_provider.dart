@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:client/application/ai/ai_isolate_worker.dart';
+import 'package:client/data/services/bot_history_service.dart';
 import 'package:client/data/services/game_persistence_service.dart';
 import 'package:client/domain/engine/game_engine.dart';
 import 'package:client/domain/models/ai_difficulty.dart';
@@ -178,9 +179,21 @@ class GameStateNotifier extends Notifier<GameState> {
       final bots = config.players.where((p) => p.isAi).toList();
       if (bots.isNotEmpty && config.isRanked) {
         final difficulty = bots.first.aiDifficulty?.name ?? 'easy';
+        final moves = botMatchMovesFromHistory(
+          ref.read(gameHistoryProvider),
+          config,
+        );
         ref
             .read(botHistoryManagerProvider)
-            .recordMatch(difficulty, 'loss', isRanked: true);
+            .recordMatch(
+              difficulty,
+              'loss',
+              isRanked: true,
+              rows: config.rows,
+              cols: config.cols,
+              turnCount: state.turnCount,
+              moves: moves,
+            );
       }
     }
   }
@@ -238,9 +251,21 @@ class GameStateNotifier extends Notifier<GameState> {
     );
     ref.read(bpChangeProvider.notifier).set(bpChange);
 
+    final moves = botMatchMovesFromHistory(
+      ref.read(gameHistoryProvider),
+      config,
+    );
     ref
         .read(botHistoryManagerProvider)
-        .recordMatch(difficulty, result, isRanked: config.isRanked);
+        .recordMatch(
+          difficulty,
+          result,
+          isRanked: config.isRanked,
+          rows: config.rows,
+          cols: config.cols,
+          turnCount: state.turnCount,
+          moves: moves,
+        );
   }
 
   void _checkAiTurn() async {

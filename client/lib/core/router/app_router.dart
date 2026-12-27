@@ -4,6 +4,7 @@ import 'package:internet_connection_checker_plus/internet_connection_checker_plu
 
 import 'package:client/core/providers/supabase_provider.dart';
 import 'package:client/core/router/router_refresh_stream.dart';
+import 'package:client/data/services/bot_history_service.dart';
 import 'package:client/domain/models/online_history_models.dart';
 import 'package:client/domain/models/tutorial_module.dart';
 import 'package:client/presentation/auth/screens/auth_screen.dart';
@@ -11,6 +12,7 @@ import 'package:client/presentation/core/providers/connectivity_provider.dart';
 import 'package:client/presentation/game/providers/tutorial_progress_provider.dart';
 import 'package:client/presentation/game/screens/ai_difficulty_selection_screen.dart';
 import 'package:client/presentation/game/screens/battle_archive_screen.dart';
+import 'package:client/presentation/game/screens/bot_match_replay_screen.dart';
 import 'package:client/presentation/game/screens/profile_screen.dart';
 import 'package:client/presentation/game/screens/layout_selection_screen.dart';
 import 'package:client/presentation/game/screens/local_match_screen.dart';
@@ -112,6 +114,15 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => OnlineMatchReplayScreen(
               match: state.extra is OnlineHistoryMatch
                   ? state.extra as OnlineHistoryMatch
+                  : null,
+            ),
+          ),
+          GoRoute(
+            path: 'bot_replay',
+            name: 'bot_replay',
+            builder: (context, state) => BotMatchReplayScreen(
+              record: state.extra is BotMatchRecord
+                  ? state.extra as BotMatchRecord
                   : null,
             ),
           ),

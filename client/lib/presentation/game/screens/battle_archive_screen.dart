@@ -8,6 +8,7 @@ import 'package:client/presentation/core/widgets/constellation_background.dart';
 import 'package:client/presentation/core/widgets/responsive_content_container.dart';
 import 'package:client/presentation/core/widgets/splode_app_bar.dart';
 import 'package:client/presentation/game/widgets/battle_log_tab_bar.dart';
+import 'package:client/presentation/game/widgets/bot_archive_info_dialog.dart';
 import 'package:client/presentation/game/widgets/bot_history_list.dart';
 import 'package:client/presentation/online/widgets/online_history_list.dart';
 
@@ -31,7 +32,20 @@ class _BattleArchiveScreenState extends ConsumerState<BattleArchiveScreen> {
     return Scaffold(
       extendBodyBehindAppBar: true,
       backgroundColor: SplodeColors.background,
-      appBar: const SplodeAppBar(title: 'BATTLE ARCHIVE'),
+      appBar: SplodeAppBar(
+        title: 'BATTLE ARCHIVE',
+        actions: [
+          if (_selectedTab == BattleLogTab.bot)
+            IconButton(
+              tooltip: 'What gets saved',
+              icon: const Icon(
+                Icons.info_outline_rounded,
+                color: Colors.white70,
+              ),
+              onPressed: () => showBotArchiveInfoDialog(context),
+            ),
+        ],
+      ),
       body: Stack(
         fit: StackFit.expand,
         children: [
