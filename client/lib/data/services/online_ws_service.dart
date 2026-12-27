@@ -114,6 +114,36 @@ class OnlineWsService {
 
   void resign(String matchId) => send('match.resign', {'match_id': matchId});
 
+  void subscribePresence() => send('presence.subscribe');
+
+  void sendChallenge({
+    required String targetUserId,
+    required int rows,
+    required int cols,
+    required int turnSeconds,
+  }) {
+    send('challenge.send', {
+      'target_user_id': targetUserId,
+      'rows': rows,
+      'cols': cols,
+      'turn_seconds': turnSeconds,
+    });
+  }
+
+  void respondChallenge({
+    required String challengeId,
+    required bool accept,
+  }) {
+    send('challenge.respond', {
+      'challenge_id': challengeId,
+      'accept': accept,
+    });
+  }
+
+  void cancelChallenge(String challengeId) {
+    send('challenge.cancel', {'challenge_id': challengeId});
+  }
+
   Future<void> disconnect() async {
     await _subscription?.cancel();
     _subscription = null;

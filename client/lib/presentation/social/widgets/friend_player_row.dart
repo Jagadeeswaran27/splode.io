@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/core/theme/splode_text_styles.dart';
+import 'package:client/domain/models/social_models.dart';
 
 /// Shared compact row card for accepted friends, requests, search results,
 /// and blocked users.
@@ -10,6 +11,7 @@ class FriendPlayerRow extends StatelessWidget {
   final String subtitle;
   final bool isGuest;
   final bool isMuted;
+  final FriendPresenceStatus? presenceStatus;
   final Widget trailing;
 
   const FriendPlayerRow({
@@ -18,6 +20,7 @@ class FriendPlayerRow extends StatelessWidget {
     required this.subtitle,
     this.isGuest = false,
     this.isMuted = false,
+    this.presenceStatus,
     required this.trailing,
   });
 
@@ -37,14 +40,40 @@ class FriendPlayerRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          CircleAvatar(
-            radius: 20,
-            backgroundColor: accent.withValues(alpha: 0.14),
-            child: Icon(
-              isGuest ? Icons.person_outline_rounded : Icons.person_rounded,
-              color: isMuted ? Colors.white38 : SplodeColors.goldHighlight,
-              size: 20,
-            ),
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              CircleAvatar(
+                radius: 20,
+                backgroundColor: accent.withValues(alpha: 0.14),
+                child: Icon(
+                  isGuest ? Icons.person_outline_rounded : Icons.person_rounded,
+                  color: isMuted ? Colors.white38 : SplodeColors.goldHighlight,
+                  size: 20,
+                ),
+              ),
+              if (presenceStatus != null)
+                Positioned(
+                  right: -1,
+                  bottom: -1,
+                  child: Container(
+                    width: 12,
+                    height: 12,
+                    decoration: BoxDecoration(
+                      color: switch (presenceStatus!) {
+                        FriendPresenceStatus.online => const Color(0xFF22C55E),
+                        FriendPresenceStatus.inMatch => SplodeColors.gold,
+                        FriendPresenceStatus.offline => Colors.white24,
+                      },
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: SplodeColors.background,
+                        width: 2,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ),
           const SizedBox(width: 12),
           Expanded(

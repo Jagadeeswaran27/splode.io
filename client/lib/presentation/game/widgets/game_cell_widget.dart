@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/domain/engine/game_engine.dart';
@@ -28,6 +30,7 @@ class GameCellWidget extends StatefulWidget {
   final bool isLastMove;
   final String? lastMovePlayerId;
   final bool isTutorialTarget;
+  final bool isOpponentCell;
   final VoidCallback onTap;
 
   const GameCellWidget({
@@ -42,6 +45,7 @@ class GameCellWidget extends StatefulWidget {
     this.isLastMove = false,
     this.lastMovePlayerId,
     this.isTutorialTarget = false,
+    this.isOpponentCell = false,
     required this.onTap,
   });
 
@@ -50,8 +54,9 @@ class GameCellWidget extends StatefulWidget {
 }
 
 class _GameCellWidgetState extends State<GameCellWidget>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _controller;
+  late final AnimationController _shakeController;
 
   @override
   void initState() {
@@ -59,6 +64,10 @@ class _GameCellWidgetState extends State<GameCellWidget>
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 2),
+    );
+    _shakeController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 260),
     );
     if (widget.cell.orbCount > 0 || widget.isTutorialTarget) {
       _controller.repeat();
@@ -80,49 +89,66 @@ class _GameCellWidgetState extends State<GameCellWidget>
   @override
   void dispose() {
     _controller.dispose();
+    _shakeController.dispose();
     super.dispose();
+  }
+
+  void _handleTap() {
+    if (widget.isOpponentCell) {
+      HapticFeedback.lightImpact();
+      _shakeController.forward(from: 0);
+      return;
+    }
+    widget.onTap();
   }
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: widget.onTap,
+      onTap: _handleTap,
       child: AnimatedBuilder(
-        animation: _controller,
+        animation: Listenable.merge([_controller, _shakeController]),
         builder: (context, child) {
           final rotation = _controller.value * 2 * math.pi;
           final pulse = _controller.value * 2 * math.pi * 2;
+          final t = _shakeController.value;
+          final shakeOffset = (t > 0 && t < 1)
+              ? math.sin(t * math.pi * 6) * (1 - t) * 5.0
+              : 0.0;
 
-          return Stack(
-            children: [
-              RepaintBoundary(
-                child: CustomPaint(
-                  size: Size(widget.cellSize, widget.cellSize),
-                  painter: CellPainter(
-                    cell: widget.cell,
-                    matchConfig: widget.matchConfig,
-                    rotation: rotation,
-                    pulse: pulse,
-                    criticalMass: GameEngine.getCriticalMass(
-                      widget.row,
-                      widget.col,
-                      widget.totalRows,
-                      widget.totalCols,
+          return Transform.translate(
+            offset: Offset(shakeOffset, 0),
+            child: Stack(
+              children: [
+                RepaintBoundary(
+                  child: CustomPaint(
+                    size: Size(widget.cellSize, widget.cellSize),
+                    painter: CellPainter(
+                      cell: widget.cell,
+                      matchConfig: widget.matchConfig,
+                      rotation: rotation,
+                      pulse: pulse,
+                      criticalMass: GameEngine.getCriticalMass(
+                        widget.row,
+                        widget.col,
+                        widget.totalRows,
+                        widget.totalCols,
+                      ),
+                      isLastMove: widget.isLastMove,
+                      lastMovePlayerId: widget.lastMovePlayerId,
+                      isTutorialTarget: widget.isTutorialTarget,
                     ),
-                    isLastMove: widget.isLastMove,
-                    lastMovePlayerId: widget.lastMovePlayerId,
-                    isTutorialTarget: widget.isTutorialTarget,
                   ),
                 ),
-              ),
-              if (widget.isTutorialTarget)
-                Positioned.fill(
-                  child: Align(
-                    alignment: Alignment.center,
-                    child: TutorialHandPointer(),
+                if (widget.isTutorialTarget)
+                  Positioned.fill(
+                    child: Align(
+                      alignment: Alignment.center,
+                      child: TutorialHandPointer(),
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           );
         },
       ),

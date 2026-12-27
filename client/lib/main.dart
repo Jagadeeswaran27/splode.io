@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:client/core/config/env_config.dart';
 import 'package:client/core/router/app_router.dart';
 import 'package:client/core/theme/splode_theme.dart';
+import 'package:client/presentation/social/widgets/social_realtime_host.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -31,6 +32,10 @@ class SplodeApp extends ConsumerWidget {
       title: 'Splode.io',
       theme: buildSplodeDarkTheme(context),
       routerConfig: router,
+      builder: (context, child) => SocialRealtimeHost(
+        router: router,
+        child: child ?? const SizedBox.shrink(),
+      ),
     );
   }
 }

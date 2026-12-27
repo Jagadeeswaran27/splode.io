@@ -15,6 +15,7 @@ class GameBoardWidget extends StatelessWidget {
   final MatchConfig matchConfig;
   final Function(int, int) onCellTapped;
   final bool Function(int row, int col)? isTutorialTarget;
+  final String? interactivePlayerId;
 
   const GameBoardWidget({
     super.key,
@@ -22,6 +23,7 @@ class GameBoardWidget extends StatelessWidget {
     required this.matchConfig,
     required this.onCellTapped,
     this.isTutorialTarget,
+    this.interactivePlayerId,
   });
 
   @override
@@ -94,6 +96,10 @@ class GameBoardWidget extends StatelessWidget {
                                   : null,
                           isTutorialTarget:
                               isTutorialTarget?.call(r, c) ?? false,
+                          isOpponentCell: interactivePlayerId != null &&
+                              gameState.board[r][c].ownerId != null &&
+                              gameState.board[r][c].ownerId !=
+                                  interactivePlayerId,
                           onTap: () => onCellTapped(r, c),
                         );
                       }),

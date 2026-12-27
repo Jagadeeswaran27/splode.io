@@ -179,6 +179,14 @@ func (s *Server) handleWSMessage(ctx context.Context, client *wsConn, user *supa
 		s.handleWSMove(ctx, client, user.ID, env.Payload)
 	case "match.resign":
 		s.handleWSResign(ctx, client, user.ID, env.Payload)
+	case "presence.subscribe":
+		s.handleWSPresenceSubscribe(ctx, client)
+	case "challenge.send":
+		s.handleWSChallengeSend(ctx, client, user.ID, env.Payload)
+	case "challenge.respond":
+		s.handleWSChallengeRespond(ctx, client, user.ID, env.Payload)
+	case "challenge.cancel":
+		s.handleWSChallengeCancel(ctx, client, user.ID, env.Payload)
 	default:
 		_ = client.send(ctx, "error", map[string]string{
 			"code":    "unknown_type",
@@ -377,6 +385,8 @@ func (s *Server) registerWSClient(client *wsConn) {
 		go func() {
 			_ = old.conn.Close(websocket.StatusNormalClosure, "replaced by new session")
 		}()
+	} else {
+		go s.notifyFriendsPresence(context.Background(), client.userID, s.presenceStatusOf(client.userID))
 	}
 }
 
@@ -394,6 +404,7 @@ func (s *Server) unregisterWSClient(client *wsConn) {
 	s.wsMu.Unlock()
 
 	s.matchmaker.Cancel(client.userID)
+	s.cancelUserChallenges(context.Background(), client.userID)
 
 	if active, exists := s.rooms.GetByUser(client.userID); exists {
 		_ = active.MarkDisconnected(client.userID)
@@ -401,13 +412,17 @@ func (s *Server) unregisterWSClient(client *wsConn) {
 			"user_id":       client.userID,
 			"grace_seconds": active.DisconnectGraceSeconds(),
 		})
+	} else {
+		go s.notifyFriendsPresence(context.Background(), client.userID, presenceStatusOffline)
 	}
 }
 
 func (s *Server) broadcastMatchFound(r *room.Room) {
-	s.broadcast(context.Background(), r.PlayerIDs(), "match.found", map[string]any{
+	playerIDs := r.PlayerIDs()
+	s.broadcast(context.Background(), playerIDs, "match.found", map[string]any{
 		"snapshot": r.Snapshot(),
 	})
+	go s.notifyPlayersPresence(playerIDs, presenceStatusInMatch)
 }
 
 func (s *Server) broadcastMatchOver(playerIDs []string, res room.Result, snap room.Snapshot) {
@@ -415,6 +430,7 @@ func (s *Server) broadcastMatchOver(playerIDs []string, res room.Result, snap ro
 		"result":   res,
 		"snapshot": snap,
 	})
+	go s.notifyPlayersPresence(playerIDs, "")
 }
 
 func (s *Server) broadcast(ctx context.Context, playerIDs []string, msgType string, payload any) {

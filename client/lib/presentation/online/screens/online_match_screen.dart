@@ -145,6 +145,11 @@ class OnlineMatchScreen extends ConsumerWidget {
                     child: GameBoardWidget(
                       gameState: boardState,
                       matchConfig: snapshot.toMatchConfig(),
+                      interactivePlayerId: (!matchState.isViewingHistory &&
+                              matchState.isMyTurn &&
+                              !matchState.isAnimating)
+                          ? matchState.myUserId
+                          : null,
                       onCellTapped: (row, col) {
                         ref
                             .read(onlineMatchProvider.notifier)

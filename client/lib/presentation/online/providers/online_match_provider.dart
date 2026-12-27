@@ -7,6 +7,7 @@ import 'package:client/core/providers/supabase_provider.dart';
 import 'package:client/core/services/backend_api_client.dart';
 import 'package:client/core/utils/app_logger.dart';
 import 'package:client/data/services/online_ws_service.dart';
+import 'package:client/domain/engine/game_engine.dart';
 import 'package:client/domain/models/game_state.dart';
 import 'package:client/presentation/auth/providers/profile_provider.dart';
 import 'package:client/presentation/online/models/online_match_models.dart';
@@ -246,7 +247,13 @@ class OnlineMatchNotifier extends Notifier<OnlineMatchState> {
 
   void submitMove(int row, int col) {
     final snap = state.snapshot;
-    if (snap == null || !state.isMyTurn || state.isAnimating) return;
+    final myUserId = state.myUserId;
+    if (snap == null || myUserId == null || !state.isMyTurn || state.isAnimating) {
+      return;
+    }
+    if (!GameEngine.isValidMove(snap.state, row, col, myUserId)) {
+      return;
+    }
 
     _ws.sendMove(
       matchId: snap.matchId,
@@ -342,6 +349,7 @@ class OnlineMatchNotifier extends Notifier<OnlineMatchState> {
         _pendingFinalSnapshot = null;
         state = state.copyWith(
           phase: OnlineMatchPhase.playing,
+          myUserId: _currentUserId() ?? state.myUserId,
           snapshot: () => snap,
           displayState: () => snap.state,
           result: () => null,
@@ -413,6 +421,10 @@ class OnlineMatchNotifier extends Notifier<OnlineMatchState> {
         break;
 
       case 'error':
+        final code = payload['code'] as String? ?? '';
+        if (code == 'invalid_move') {
+          break;
+        }
         final msg = payload['message'] as String? ?? 'Server error';
         state = state.copyWith(
           phase: state.phase == OnlineMatchPhase.connecting

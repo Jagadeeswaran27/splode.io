@@ -6,7 +6,9 @@ import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/domain/models/social_models.dart';
 import 'package:client/presentation/core/utils/splode_snackbar.dart';
 import 'package:client/presentation/core/widgets/splode_dialog.dart';
+import 'package:client/presentation/social/providers/presence_challenge_provider.dart';
 import 'package:client/presentation/social/providers/social_provider.dart';
+import 'package:client/presentation/social/widgets/challenge_friend_sheet.dart';
 import 'package:client/presentation/social/widgets/friend_code_card.dart';
 import 'package:client/presentation/social/widgets/friend_h2h_sheet.dart';
 import 'package:client/presentation/social/widgets/friend_player_row.dart';
@@ -69,6 +71,9 @@ class FriendsListTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(socialProvider);
+    final presence = ref.watch(
+      presenceChallengeProvider.select((s) => s.statuses),
+    );
     final friends = state.snapshot.friends;
     final blocked = state.snapshot.blockedUsers;
 
@@ -134,62 +139,102 @@ class FriendsListTab extends ConsumerWidget {
             _SectionHeading('FRIENDS (${friends.length})'),
             const SizedBox(height: 10),
             for (final friend in friends) ...[
-              InkWell(
-                borderRadius: BorderRadius.circular(16),
-                onTap: () => showFriendH2hSheet(
-                  context,
-                  friendUserId: friend.userId,
-                  username: friend.username,
-                  blastPoints: friend.blastPoints,
-                  totalWins: friend.totalWins,
-                  totalLosses: friend.totalLosses,
-                  isGuest: friend.isGuest,
-                ),
-                child: FriendPlayerRow(
-                  username: friend.username,
-                  isGuest: friend.isGuest,
-                  subtitle:
-                      '${friend.blastPoints} BP · ${friend.totalWins}W ${friend.totalLosses}L',
-                  trailing: state.busyIds.contains(friend.userId)
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: SplodeColors.gold,
-                          ),
-                        )
-                      : PopupMenuButton<_FriendMenuAction>(
-                          color: SplodeColors.dialogBackground,
-                          icon: const Icon(
-                            Icons.more_vert_rounded,
-                            color: Colors.white54,
-                            size: 20,
-                          ),
-                          onSelected: (action) =>
-                              _handleMenuAction(context, ref, friend, action),
-                          itemBuilder: (_) => [
-                            PopupMenuItem(
-                              value: _FriendMenuAction.remove,
-                              child: Text(
-                                'Remove friend',
-                                style: SplodeTextStyles.inter(
-                                  color: Colors.white,
-                                ),
+              Builder(
+                builder: (context) {
+                  final status =
+                      presence[friend.userId] ?? FriendPresenceStatus.offline;
+                  final statusSuffix = switch (status) {
+                    FriendPresenceStatus.online => ' · Online',
+                    FriendPresenceStatus.inMatch => ' · In match',
+                    FriendPresenceStatus.offline => '',
+                  };
+
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => showFriendH2hSheet(
+                      context,
+                      friendUserId: friend.userId,
+                      username: friend.username,
+                      blastPoints: friend.blastPoints,
+                      totalWins: friend.totalWins,
+                      totalLosses: friend.totalLosses,
+                      isGuest: friend.isGuest,
+                    ),
+                    child: FriendPlayerRow(
+                      username: friend.username,
+                      isGuest: friend.isGuest,
+                      presenceStatus: status,
+                      subtitle:
+                          '${friend.blastPoints} BP · ${friend.totalWins}W ${friend.totalLosses}L$statusSuffix',
+                      trailing: state.busyIds.contains(friend.userId)
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: SplodeColors.gold,
                               ),
-                            ),
-                            PopupMenuItem(
-                              value: _FriendMenuAction.block,
-                              child: Text(
-                                'Block player',
-                                style: SplodeTextStyles.inter(
-                                  color: SplodeColors.danger,
+                            )
+                          : Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (status == FriendPresenceStatus.online)
+                                  IconButton(
+                                    tooltip: 'Challenge to casual duel',
+                                    style: IconButton.styleFrom(
+                                      backgroundColor: SplodeColors.teal
+                                          .withValues(alpha: 0.14),
+                                    ),
+                                    icon: const Icon(
+                                      Icons.bolt_rounded,
+                                      color: SplodeColors.teal,
+                                      size: 18,
+                                    ),
+                                    onPressed: () => showChallengeFriendSheet(
+                                      context,
+                                      friendUserId: friend.userId,
+                                      friendName: friend.username,
+                                    ),
+                                  ),
+                                PopupMenuButton<_FriendMenuAction>(
+                                  color: SplodeColors.dialogBackground,
+                                  icon: const Icon(
+                                    Icons.more_vert_rounded,
+                                    color: Colors.white54,
+                                    size: 20,
+                                  ),
+                                  onSelected: (action) => _handleMenuAction(
+                                    context,
+                                    ref,
+                                    friend,
+                                    action,
+                                  ),
+                                  itemBuilder: (_) => [
+                                    PopupMenuItem(
+                                      value: _FriendMenuAction.remove,
+                                      child: Text(
+                                        'Remove friend',
+                                        style: SplodeTextStyles.inter(
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                    PopupMenuItem(
+                                      value: _FriendMenuAction.block,
+                                      child: Text(
+                                        'Block player',
+                                        style: SplodeTextStyles.inter(
+                                          color: SplodeColors.danger,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ),
+                              ],
                             ),
-                          ],
-                        ),
-                ),
+                    ),
+                  );
+                },
               ),
               const SizedBox(height: 10),
             ],

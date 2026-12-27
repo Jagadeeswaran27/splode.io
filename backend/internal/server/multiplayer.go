@@ -382,6 +382,7 @@ func (s *server) RunMatchmaker(ctx context.Context) {
 				s.logger.ErrorContext(ctx, "matchmaker tick failed", "err", err)
 			}
 			s.sweepExpiredRooms(ctx)
+			s.sweepExpiredChallenges(ctx)
 		}
 	}
 }

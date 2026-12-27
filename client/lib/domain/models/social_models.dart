@@ -351,3 +351,87 @@ class FriendLeaderboardEntry {
       ? '$h2hWins–$h2hLosses–$h2hDraws'
       : '$h2hWins–$h2hLosses';
 }
+
+/// Real-time friend presence status reported by the Go WebSocket hub.
+enum FriendPresenceStatus {
+  offline,
+  online,
+  inMatch;
+
+  static FriendPresenceStatus fromApi(String? value) {
+    return switch (value) {
+      'online' => FriendPresenceStatus.online,
+      'in_match' => FriendPresenceStatus.inMatch,
+      _ => FriendPresenceStatus.offline,
+    };
+  }
+}
+
+/// Incoming casual friend challenge pushed via `challenge.incoming`.
+class ChallengeInvite {
+  final String challengeId;
+  final String fromUserId;
+  final String fromUsername;
+  final int fromRating;
+  final int rows;
+  final int cols;
+  final int turnSeconds;
+  final int expiresAtMs;
+
+  const ChallengeInvite({
+    required this.challengeId,
+    required this.fromUserId,
+    required this.fromUsername,
+    required this.fromRating,
+    required this.rows,
+    required this.cols,
+    required this.turnSeconds,
+    required this.expiresAtMs,
+  });
+
+  factory ChallengeInvite.fromJson(Map<String, dynamic> json) {
+    final name = (json['from_username'] as String?)?.trim();
+    return ChallengeInvite(
+      challengeId: json['challenge_id'] as String? ?? '',
+      fromUserId: json['from_user_id'] as String? ?? '',
+      fromUsername: (name == null || name.isEmpty) ? 'Friend' : name,
+      fromRating: json['from_rating'] as int? ?? 1200,
+      rows: json['rows'] as int? ?? 9,
+      cols: json['cols'] as int? ?? 6,
+      turnSeconds: json['turn_seconds'] as int? ?? 30,
+      expiresAtMs: json['expires_at_ms'] as int? ?? 0,
+    );
+  }
+
+  String get boardLabel => '$rows×$cols';
+}
+
+/// Pending outgoing casual friend challenge confirmed via `challenge.sent`.
+class OutgoingChallenge {
+  final String challengeId;
+  final String targetUserId;
+  final int rows;
+  final int cols;
+  final int turnSeconds;
+  final int expiresAtMs;
+
+  const OutgoingChallenge({
+    required this.challengeId,
+    required this.targetUserId,
+    required this.rows,
+    required this.cols,
+    required this.turnSeconds,
+    required this.expiresAtMs,
+  });
+
+  factory OutgoingChallenge.fromJson(Map<String, dynamic> json) {
+    return OutgoingChallenge(
+      challengeId: json['challenge_id'] as String? ?? '',
+      targetUserId: json['target_user_id'] as String? ?? '',
+      rows: json['rows'] as int? ?? 9,
+      cols: json['cols'] as int? ?? 6,
+      turnSeconds: json['turn_seconds'] as int? ?? 30,
+      expiresAtMs: json['expires_at_ms'] as int? ?? 0,
+    );
+  }
+}

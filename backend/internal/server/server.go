@@ -28,6 +28,7 @@ type Options struct {
 	Matchmaker *matchmaker.Matchmaker
 	Rooms      *room.Manager
 	Store      MatchStore
+	Friends    FriendStore
 }
 
 // Server owns the HTTP handler and background matchmaker coordinator.
@@ -37,11 +38,15 @@ type Server struct {
 	matchmaker     *matchmaker.Matchmaker
 	rooms          *room.Manager
 	store          MatchStore
+	friends        FriendStore
 	handler        http.Handler
 	onMatchCreated func(*room.Room)
 
 	wsMu      sync.Mutex
 	wsClients map[string]*wsConn
+
+	challengeMu sync.Mutex
+	challenges  map[string]*pendingChallenge
 }
 
 type server = Server
@@ -103,13 +108,22 @@ func NewServer(sb SupabaseClient, opts Options) *Server {
 		rooms = room.NewManager(nil)
 	}
 
+	friends := opts.Friends
+	if friends == nil {
+		if fs, ok := opts.Store.(FriendStore); ok {
+			friends = fs
+		}
+	}
+
 	s := &Server{
 		supabase:   sb,
 		logger:     logger,
 		matchmaker: mm,
 		rooms:      rooms,
 		store:      opts.Store,
+		friends:    friends,
 		wsClients:  make(map[string]*wsConn),
+		challenges: make(map[string]*pendingChallenge),
 	}
 	s.onMatchCreated = s.broadcastMatchFound
 

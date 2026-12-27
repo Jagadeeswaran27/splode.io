@@ -3,9 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:client/data/services/online_ws_service.dart';
 import 'package:client/data/services/social_service.dart';
 import 'package:client/domain/models/social_models.dart';
 import 'package:client/presentation/auth/providers/auth_provider.dart';
+import 'package:client/presentation/online/providers/online_match_provider.dart';
 import 'package:client/presentation/social/providers/social_provider.dart';
 import 'package:client/presentation/social/screens/friends_screen.dart';
 import 'package:client/presentation/social/widgets/friend_player_row.dart';
@@ -126,6 +128,11 @@ void main() {
         ProviderScope(
           overrides: [
             currentUserProvider.overrideWithValue(_makeUser('u-1')),
+            onlineWsServiceProvider.overrideWith((ref) {
+              final ws = OnlineWsService();
+              ref.onDispose(ws.dispose);
+              return ws;
+            }),
             socialServiceProvider.overrideWithValue(
               _StubSocialService(snapshot),
             ),
