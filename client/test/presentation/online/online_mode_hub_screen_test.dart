@@ -61,7 +61,7 @@ void main() {
       expect(find.text('1V1'), findsOneWidget);
       expect(find.text('LIVE'), findsNothing);
       expect(find.text('ROOM'), findsOneWidget);
-      expect(find.text('SOON'), findsOneWidget);
+      expect(find.text('SOON'), findsNothing);
 
       await tester.tap(find.text('1V1'));
       await tester.pumpAndSettle();
@@ -70,22 +70,39 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('shows coming soon snackbar when ROOM is tapped', (
+    testWidgets('navigates to /online/rooms when ROOM is tapped', (
       tester,
     ) async {
+      final router = GoRouter(
+        initialLocation: '/online',
+        routes: [
+          GoRoute(
+            path: '/online',
+            builder: (context, state) => const OnlineModeHubScreen(),
+            routes: [
+              GoRoute(
+                path: 'rooms',
+                builder: (context, state) =>
+                    const Scaffold(body: Center(child: Text('ROOMS SCREEN'))),
+              ),
+            ],
+          ),
+        ],
+      );
+
       await tester.pumpWidget(
         ProviderScope(
           overrides: _overrides(),
-          child: const MaterialApp(home: OnlineModeHubScreen()),
+          child: MaterialApp.router(routerConfig: router),
         ),
       );
       await tester.pump();
       await tester.pump();
 
       await tester.tap(find.text('ROOM'));
-      await tester.pump();
+      await tester.pumpAndSettle();
 
-      expect(find.text('Private rooms are coming soon.'), findsOneWidget);
+      expect(find.text('ROOMS SCREEN'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

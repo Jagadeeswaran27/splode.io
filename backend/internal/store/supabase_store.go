@@ -48,6 +48,12 @@ func (s *SupabaseStore) CreateMatch(ctx context.Context, cfg room.Config) error 
 		"turn_seconds": cfg.TurnSeconds,
 		"status":       "in_progress",
 	}
+	if cfg.RoomCode != "" {
+		matchRow["room_code"] = cfg.RoomCode
+	}
+	if cfg.HostID != "" {
+		matchRow["host_id"] = cfg.HostID
+	}
 	if err := s.client.RestPost(ctx, supabase.RestPostRequest{
 		Table: "matches",
 		Body:  matchRow,
@@ -97,18 +103,29 @@ func (s *SupabaseStore) RecordMatchResult(ctx context.Context, res room.Result) 
 		}
 	}
 
+	eliminations := make([]map[string]any, len(res.Eliminations))
+	for i, e := range res.Eliminations {
+		eliminations[i] = map[string]any{
+			"user_id":    e.UserID,
+			"after_turn": e.AfterTurn,
+			"reason":     e.Reason,
+			"at":         e.At,
+		}
+	}
+
 	var winner any
 	if res.WinnerID != "" {
 		winner = res.WinnerID
 	}
 
 	params := map[string]any{
-		"p_match_id":   res.MatchID,
-		"p_winner_id":  winner,
-		"p_end_reason": res.EndReason,
-		"p_turn_count": res.TurnCount,
-		"p_players":    players,
-		"p_moves":      moves,
+		"p_match_id":     res.MatchID,
+		"p_winner_id":    winner,
+		"p_end_reason":   res.EndReason,
+		"p_turn_count":   res.TurnCount,
+		"p_players":      players,
+		"p_moves":        moves,
+		"p_eliminations": eliminations,
 	}
 	if err := s.client.CallRPC(ctx, "record_match_result", params, nil); err != nil {
 		return fmt.Errorf("store: record_match_result rpc: %w", err)

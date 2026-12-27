@@ -20,6 +20,7 @@ import 'package:client/presentation/game/widgets/hub_profile_header.dart';
 import 'package:client/presentation/game/widgets/hub_secondary_mode_tile.dart';
 import 'package:client/presentation/game/widgets/resume_game_dialog.dart';
 import 'package:client/presentation/online/providers/online_match_provider.dart';
+import 'package:client/presentation/online/providers/online_room_provider.dart';
 
 /// The central Tactical Command Hub screen for Splode.
 ///
@@ -72,6 +73,13 @@ class _LayoutSelectionScreenState extends ConsumerState<LayoutSelectionScreen> {
       if (mounted) {
         ref.read(audioProvider).playMenuMusic();
       }
+      return true;
+    }
+    if (!mounted) return false;
+    final rejoinedRoom =
+        await ref.read(onlineRoomProvider.notifier).rejoinActiveRoom();
+    if (rejoinedRoom && mounted) {
+      await context.push('/online/rooms/lobby');
       return true;
     }
     return false;

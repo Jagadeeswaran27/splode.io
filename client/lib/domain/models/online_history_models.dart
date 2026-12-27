@@ -53,10 +53,37 @@ class OnlineHistoryPlayer {
   }
 }
 
+/// Non-board elimination event persisted on `public.matches.eliminations` so
+/// 3–4 player custom room replays reconstruct accurately across timeouts,
+/// disconnects, and resignations.
+class OnlineHistoryElimination {
+  final String userId;
+  final int afterTurn;
+  final String reason;
+  final DateTime? at;
+
+  const OnlineHistoryElimination({
+    required this.userId,
+    required this.afterTurn,
+    required this.reason,
+    this.at,
+  });
+
+  factory OnlineHistoryElimination.fromJson(Map<String, dynamic> json) {
+    return OnlineHistoryElimination(
+      userId: json['user_id'] as String? ?? '',
+      afterTurn: (json['after_turn'] as num?)?.toInt() ?? 0,
+      reason: json['reason'] as String? ?? 'timeout',
+      at: json['at'] is String ? DateTime.tryParse(json['at'] as String) : null,
+    );
+  }
+}
+
 /// Completed online multiplayer match summary from `public.matches`.
 class OnlineHistoryMatch {
   final String id;
   final String mode;
+  final String? roomCode;
   final int rows;
   final int cols;
   final int turnSeconds;
@@ -67,10 +94,12 @@ class OnlineHistoryMatch {
   final DateTime startedAt;
   final DateTime? endedAt;
   final List<OnlineHistoryPlayer> players;
+  final List<OnlineHistoryElimination> eliminations;
 
   const OnlineHistoryMatch({
     required this.id,
     required this.mode,
+    this.roomCode,
     required this.rows,
     required this.cols,
     required this.turnSeconds,
@@ -81,6 +110,7 @@ class OnlineHistoryMatch {
     required this.startedAt,
     this.endedAt,
     required this.players,
+    this.eliminations = const [],
   });
 
   factory OnlineHistoryMatch.fromJson(
@@ -103,9 +133,23 @@ class OnlineHistoryMatch {
           );
         }).toList()..sort((a, b) => a.seatIndex.compareTo(b.seatIndex));
 
+    final rawElims = json['eliminations'];
+    final parsedElims = rawElims is List
+        ? rawElims
+              .whereType<Map>()
+              .map(
+                (e) => OnlineHistoryElimination.fromJson(
+                  Map<String, dynamic>.from(e),
+                ),
+              )
+              .where((e) => e.userId.isNotEmpty)
+              .toList(growable: false)
+        : const <OnlineHistoryElimination>[];
+
     return OnlineHistoryMatch(
       id: json['id'] as String,
       mode: (json['mode'] as String?) ?? 'ranked',
+      roomCode: json['room_code'] as String?,
       rows: json['rows'] as int? ?? 9,
       cols: json['cols'] as int? ?? 6,
       turnSeconds: json['turn_seconds'] as int? ?? 30,
@@ -118,10 +162,13 @@ class OnlineHistoryMatch {
           ? DateTime.parse(json['ended_at'] as String)
           : null,
       players: parsedPlayers,
+      eliminations: parsedElims,
     );
   }
 
   bool get isRanked => mode == 'ranked';
+  bool get isCustomRoom => roomCode != null && roomCode!.isNotEmpty;
+  bool get isMultiplayerRoom => players.length > 2;
 
   String get boardLabel => '$rows×$cols';
 
@@ -153,13 +200,15 @@ class OnlineHistoryMatch {
   }
 
   OnlineHistoryPlayer? opponentOf(String? userId) {
+    final others = opponentsOf(userId);
+    return others.isNotEmpty ? others.first : null;
+  }
+
+  List<OnlineHistoryPlayer> opponentsOf(String? userId) {
     if (userId == null) {
-      return players.length > 1 ? players[1] : null;
+      return players.length > 1 ? players.sublist(1) : const [];
     }
-    for (final p in players) {
-      if (p.userId != userId) return p;
-    }
-    return null;
+    return players.where((p) => p.userId != userId).toList(growable: false);
   }
 
   String resultFor(String? userId) {

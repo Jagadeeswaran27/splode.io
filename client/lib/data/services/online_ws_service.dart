@@ -114,6 +114,27 @@ class OnlineWsService {
 
   void resign(String matchId) => send('match.resign', {'match_id': matchId});
 
+  void createRoom({
+    required int maxPlayers,
+    required int rows,
+    required int cols,
+    required int turnSeconds,
+  }) {
+    send('room.create', {
+      'mode': 'casual',
+      'max_players': maxPlayers,
+      'rows': rows,
+      'cols': cols,
+      'turn_seconds': turnSeconds,
+    });
+  }
+
+  void joinRoom(String code) => send('room.join', {'code': code.trim()});
+
+  void leaveRoom() => send('room.leave');
+
+  void startRoom(String code) => send('room.start', {'code': code.trim()});
+
   void subscribePresence() => send('presence.subscribe');
 
   void sendChallenge({

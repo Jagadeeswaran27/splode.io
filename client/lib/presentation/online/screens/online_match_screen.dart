@@ -16,6 +16,7 @@ import 'package:client/presentation/online/widgets/match_emote_bubble.dart';
 import 'package:client/presentation/online/widgets/match_emote_picker.dart';
 import 'package:client/presentation/online/widgets/online_connection_banners.dart';
 import 'package:client/presentation/online/widgets/online_match_over_overlay.dart';
+import 'package:client/presentation/online/widgets/online_spectator_banner.dart';
 import 'package:client/presentation/online/widgets/online_turn_header.dart';
 
 /// Live real-time multiplayer match screen driven by the Go WebSocket server.
@@ -46,6 +47,15 @@ class OnlineMatchScreen extends ConsumerWidget {
         );
         ref.read(onlineMatchProvider.notifier).clearError();
       }
+      if (next.noticeMessage != null &&
+          next.noticeMessage != prev?.noticeMessage) {
+        SplodeSnackbar.show(
+          context: context,
+          message: next.noticeMessage!,
+          type: SnackbarType.info,
+        );
+        ref.read(onlineMatchProvider.notifier).clearNotice();
+      }
     });
 
     if (snapshot == null || boardState == null) {
@@ -62,9 +72,11 @@ class OnlineMatchScreen extends ConsumerWidget {
     }
 
     final isFinished = matchState.phase == OnlineMatchPhase.finished;
+    final isSpectating = matchState.isSpectating;
+    final canExitFreely = isFinished || isSpectating;
 
     return PopScope(
-      canPop: isFinished,
+      canPop: canExitFreely,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) {
           if (isFinished) {
@@ -80,10 +92,14 @@ class OnlineMatchScreen extends ConsumerWidget {
       child: Scaffold(
         backgroundColor: SplodeColors.background,
         appBar: SplodeAppBar(
-          title: snapshot.mode == 'ranked' ? 'RANKED MATCH' : 'CASUAL MATCH',
+          title: snapshot.isCustomRoom
+              ? 'ROOM • ${snapshot.roomCode}'
+              : (snapshot.mode == 'ranked' ? 'RANKED MATCH' : 'CASUAL MATCH'),
           onBack: () async {
-            if (isFinished) {
-              ref.read(onlineMatchProvider.notifier).leaveMatch();
+            if (canExitFreely) {
+              if (isFinished) {
+                ref.read(onlineMatchProvider.notifier).leaveMatch();
+              }
               context.pop();
               return;
             }
@@ -124,7 +140,7 @@ class OnlineMatchScreen extends ConsumerWidget {
                 );
               },
             ),
-            if (!isFinished)
+            if (!canExitFreely)
               IconButton(
                 tooltip: 'Resign',
                 icon: const Icon(Icons.flag_rounded, color: Colors.white70),
@@ -149,6 +165,8 @@ class OnlineMatchScreen extends ConsumerWidget {
                   ),
                   if (matchState.isReconnecting && !isFinished)
                     const OnlineReconnectingBanner(),
+                  if (isSpectating && !isFinished)
+                    const OnlineSpectatorBanner(),
                   if (matchState.opponentDisconnected && !isFinished)
                     OnlineOpponentDisconnectBanner(
                       deadlineMs: matchState.opponentDisconnectDeadlineMs,
@@ -201,9 +219,11 @@ class OnlineMatchScreen extends ConsumerWidget {
                     child: Text(
                       matchState.isViewingHistory
                           ? 'VIEWING REPLAY'
-                          : (matchState.isMyTurn
-                                ? 'YOUR TURN'
-                                : "OPPONENT'S TURN"),
+                          : (isSpectating
+                                ? 'SPECTATING'
+                                : (matchState.isMyTurn
+                                      ? 'YOUR TURN'
+                                      : "OPPONENT'S TURN")),
                       style: SplodeTextStyles.outfit(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w800,
@@ -211,7 +231,9 @@ class OnlineMatchScreen extends ConsumerWidget {
                         color: (matchState.isMyTurn ||
                                 matchState.isViewingHistory)
                             ? SplodeColors.gold
-                            : Colors.white38,
+                            : (isSpectating
+                                  ? SplodeColors.teal
+                                  : Colors.white38),
                       ),
                     ),
                   ),
@@ -236,10 +258,12 @@ class OnlineMatchScreen extends ConsumerWidget {
               OnlineMatchOverOverlay(
                 result: matchState.result!,
                 myUserId: matchState.myUserId,
-                opponentUserId: snapshot.players
-                    .where((p) => p.userId != matchState.myUserId)
-                    .firstOrNull
-                    ?.userId,
+                opponentUserId: snapshot.isCustomRoom
+                    ? null
+                    : snapshot.players
+                          .where((p) => p.userId != matchState.myUserId)
+                          .firstOrNull
+                          ?.userId,
                 opponentName: snapshot.players
                     .where((p) => p.userId != matchState.myUserId)
                     .firstOrNull

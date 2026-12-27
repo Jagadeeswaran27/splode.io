@@ -146,4 +146,117 @@ void main() {
     expect(find.text('No moves were recorded for this match.'), findsOneWidget);
     expect(find.text('Start'), findsOneWidget);
   });
+
+  testWidgets('renders 3-player custom room header and elimination scrubber', (
+    tester,
+  ) async {
+    final roomMatch = OnlineHistoryMatch(
+      id: 'room-replay-1',
+      mode: 'casual',
+      roomCode: '48291',
+      rows: 9,
+      cols: 6,
+      turnSeconds: 30,
+      status: 'finished',
+      winnerId: 'u3',
+      endReason: 'timeout',
+      turnCount: 3,
+      startedAt: DateTime.utc(2026, 12, 27, 10, 0),
+      endedAt: DateTime.utc(2026, 12, 27, 10, 2),
+      players: const [
+        OnlineHistoryPlayer(
+          userId: 'u1',
+          username: 'Hero',
+          seatIndex: 0,
+          colorValue: 0xFFD4A44C,
+          ratingBefore: 1200,
+          ratingAfter: 1200,
+          ratingDelta: 0,
+          result: 'loss',
+        ),
+        OnlineHistoryPlayer(
+          userId: 'u2',
+          username: 'Beta',
+          seatIndex: 1,
+          colorValue: 0xFFF5F0E8,
+          ratingBefore: 1200,
+          ratingAfter: 1200,
+          ratingDelta: 0,
+          result: 'loss',
+        ),
+        OnlineHistoryPlayer(
+          userId: 'u3',
+          username: 'Gamma',
+          seatIndex: 2,
+          colorValue: 0xFF14B8A6,
+          ratingBefore: 1200,
+          ratingAfter: 1200,
+          ratingDelta: 0,
+          result: 'win',
+        ),
+      ],
+      eliminations: const [
+        OnlineHistoryElimination(
+          userId: 'u2',
+          afterTurn: 2,
+          reason: 'timeout',
+        ),
+        OnlineHistoryElimination(
+          userId: 'u1',
+          afterTurn: 3,
+          reason: 'resign',
+        ),
+      ],
+    );
+    final history = OnlineHistoryService.reconstructHistory(
+      roomMatch,
+      [
+        OnlineHistoryMove(
+          turnNumber: 1,
+          userId: 'u1',
+          row: 0,
+          col: 0,
+          causedExplosion: false,
+          playedAt: DateTime.utc(2026, 12, 27, 10, 0, 5),
+        ),
+        OnlineHistoryMove(
+          turnNumber: 2,
+          userId: 'u2',
+          row: 4,
+          col: 2,
+          causedExplosion: false,
+          playedAt: DateTime.utc(2026, 12, 27, 10, 0, 10),
+        ),
+        OnlineHistoryMove(
+          turnNumber: 3,
+          userId: 'u3',
+          row: 8,
+          col: 5,
+          causedExplosion: false,
+          playedAt: DateTime.utc(2026, 12, 27, 10, 0, 45),
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          currentUserProvider.overrideWithValue(null),
+          onlineMatchReplayProvider(roomMatch)
+              .overrideWith((_) async => history),
+        ],
+        child: MaterialApp(home: OnlineMatchReplayScreen(match: roomMatch)),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('ROOM REPLAY'), findsOneWidget);
+    expect(find.text('Timeout · Room 48291'), findsOneWidget);
+    expect(find.text('Hero'), findsOneWidget);
+    expect(find.text('Beta'), findsOneWidget);
+    expect(find.text('Gamma'), findsOneWidget);
+    expect(find.text('Player out'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

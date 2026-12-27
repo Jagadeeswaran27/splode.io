@@ -38,10 +38,13 @@ class OnlinePlayer {
 class OnlineMatchSnapshot {
   final String matchId;
   final String mode;
+  final String? roomCode;
+  final String? hostId;
   final int turnSeconds;
   final int turnDeadlineMs;
   final int serverNowMs;
   final int receivedAtMs;
+  final Map<String, int> disconnectedDeadlinesMs;
   final List<OnlinePlayer> players;
   final GameState state;
   final String? endReason;
@@ -49,26 +52,44 @@ class OnlineMatchSnapshot {
   const OnlineMatchSnapshot({
     required this.matchId,
     required this.mode,
+    this.roomCode,
+    this.hostId,
     required this.turnSeconds,
     required this.turnDeadlineMs,
     this.serverNowMs = 0,
     this.receivedAtMs = 0,
+    this.disconnectedDeadlinesMs = const {},
     required this.players,
     required this.state,
     this.endReason,
   });
 
+  bool get isCustomRoom => roomCode != null && roomCode!.isNotEmpty;
+
   factory OnlineMatchSnapshot.fromJson(
     Map<String, dynamic> json, {
     int? receivedAtMs,
   }) {
+    final rawDeadlines =
+        json['disconnected_deadlines_ms'] as Map<String, dynamic>?;
+    final deadlines = <String, int>{};
+    if (rawDeadlines != null) {
+      for (final entry in rawDeadlines.entries) {
+        if (entry.value is num) {
+          deadlines[entry.key] = (entry.value as num).toInt();
+        }
+      }
+    }
     return OnlineMatchSnapshot(
       matchId: json['match_id'] as String,
       mode: json['mode'] as String? ?? 'ranked',
+      roomCode: json['room_code'] as String?,
+      hostId: json['host_id'] as String?,
       turnSeconds: json['turn_seconds'] as int? ?? 30,
       turnDeadlineMs: json['turn_deadline_ms'] as int? ?? 0,
       serverNowMs: json['server_now_ms'] as int? ?? 0,
       receivedAtMs: receivedAtMs ?? DateTime.now().millisecondsSinceEpoch,
+      disconnectedDeadlinesMs: deadlines,
       players: (json['players'] as List<dynamic>? ?? const [])
           .map((p) => OnlinePlayer.fromJson(p as Map<String, dynamic>))
           .toList(),
@@ -206,6 +227,9 @@ GameState parseServerGameState(Map<String, dynamic> json) {
     cols: json['cols'] as int,
     players: (json['players'] as List<dynamic>).cast<String>(),
     currentPlayerIndex: json['current_player_index'] as int? ?? 0,
+    eliminatedPlayers:
+        (json['eliminated_players'] as List<dynamic>?)?.cast<String>() ??
+        const [],
     isGameOver: json['is_game_over'] as bool? ?? false,
     winner: (winner == null || winner.isEmpty) ? null : winner,
     turnCount: json['turn_count'] as int? ?? 0,

@@ -59,7 +59,9 @@ class _OnlineMatchReplayScreenState
     return Scaffold(
       backgroundColor: SplodeColors.background,
       appBar: SplodeAppBar(
-        title: match.isRanked ? 'RANKED REPLAY' : 'CASUAL REPLAY',
+        title: match.isCustomRoom
+            ? 'ROOM REPLAY'
+            : (match.isRanked ? 'RANKED REPLAY' : 'CASUAL REPLAY'),
         actions: [
           if (replayAsync.value != null)
             IconButton(
@@ -149,17 +151,18 @@ class _OnlineMatchReplayScreenState
     final viewedState = history[safeIndex];
     final isAtEnd = safeIndex == history.length - 1;
     final hasMoves = history.length > 1;
-    final opponent = match.opponentOf(currentUserId);
+    final opponents = match.opponentsOf(currentUserId);
+    final singleOpponent = opponents.length == 1 ? opponents.first : null;
 
     return Column(
       children: [
         OnlineReplaySummaryHeader(match: match, currentUserId: currentUserId),
-        if (opponent != null && opponent.userId != currentUserId)
+        if (singleOpponent != null && singleOpponent.userId != currentUserId)
           Padding(
             padding: const EdgeInsets.only(bottom: 4),
             child: AddFriendActionButton(
-              targetUserId: opponent.userId,
-              targetName: opponent.username,
+              targetUserId: singleOpponent.userId,
+              targetName: singleOpponent.username,
               compact: true,
             ),
           ),
