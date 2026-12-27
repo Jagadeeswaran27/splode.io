@@ -79,6 +79,15 @@ func TestCustomRoomForcesCasualAndTimeoutEliminatesPlayer(t *testing.T) {
 			t.Fatalf("expected 0 rating delta in custom room, got %+v", p)
 		}
 	}
+	if len(ev.Result.Eliminations) != 2 {
+		t.Fatalf("eliminations = %+v, want 2 entries", ev.Result.Eliminations)
+	}
+	if ev.Result.Eliminations[0].UserID != "p1" || ev.Result.Eliminations[0].Reason != "timeout" || ev.Result.Eliminations[0].AfterTurn != 0 {
+		t.Fatalf("unexpected first elimination: %+v", ev.Result.Eliminations[0])
+	}
+	if ev.Result.Eliminations[1].UserID != "p2" || ev.Result.Eliminations[1].Reason != "timeout" || ev.Result.Eliminations[1].AfterTurn != 0 {
+		t.Fatalf("unexpected second elimination: %+v", ev.Result.Eliminations[1])
+	}
 }
 
 func TestCustomRoomOffTurnGraceIsOneMinute(t *testing.T) {

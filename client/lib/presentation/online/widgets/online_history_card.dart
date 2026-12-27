@@ -32,9 +32,24 @@ class OnlineHistoryCard extends StatelessWidget {
     final outcomeLabel = isWin ? 'Victory' : (isDraw ? 'Draw' : 'Defeat');
 
     final mine = match.playerFor(currentUserId);
-    final opponent = match.opponentOf(currentUserId);
+    final opponents = match.opponentsOf(currentUserId);
+    final opponent = opponents.isNotEmpty ? opponents.first : null;
     final opponentName = opponent?.username ?? 'Opponent';
     final opponentColor = opponent?.color ?? SplodeColors.cream;
+    final isMultiRoom = match.isMultiplayerRoom;
+    final titleText = isMultiRoom
+        ? (match.isCustomRoom
+              ? 'Room ${match.roomCode} · ${match.players.length}P'
+              : '${match.players.length}-Player Match')
+        : 'vs $opponentName';
+    final modeLabel = match.isCustomRoom
+        ? 'ROOM'
+        : (match.isRanked ? 'RANKED' : 'CASUAL');
+    final modeColor = match.isCustomRoom
+        ? SplodeColors.teal.withValues(alpha: 0.9)
+        : (match.isRanked
+              ? SplodeColors.gold.withValues(alpha: 0.78)
+              : Colors.white38);
 
     final delta = mine?.ratingDelta ?? 0;
     final bpText = match.isRanked
@@ -87,27 +102,30 @@ class OnlineHistoryCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Line 1: orb dot + vs Opponent | BP delta + subtle chevron
+                    // Line 1: orb dot(s) + title | BP delta + subtle chevron
                     Row(
                       children: [
-                        Container(
-                          width: 7,
-                          height: 7,
-                          decoration: BoxDecoration(
-                            color: opponentColor,
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color: opponentColor.withValues(alpha: 0.45),
-                                blurRadius: 5,
-                              ),
-                            ],
+                        if (isMultiRoom)
+                          _PlayerDotCluster(players: match.players)
+                        else
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              color: opponentColor,
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: opponentColor.withValues(alpha: 0.45),
+                                  blurRadius: 5,
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'vs $opponentName',
+                            titleText,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: SplodeTextStyles.outfit(
@@ -166,15 +184,11 @@ class OnlineHistoryCard extends StatelessWidget {
                                     ),
                                   ),
                                   Text(
-                                    match.isRanked ? 'RANKED' : 'CASUAL',
+                                    modeLabel,
                                     style: SplodeTextStyles.inter(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w700,
-                                      color: match.isRanked
-                                          ? SplodeColors.gold.withValues(
-                                              alpha: 0.78,
-                                            )
-                                          : Colors.white38,
+                                      color: modeColor,
                                       letterSpacing: 0.7,
                                     ),
                                   ),
@@ -200,6 +214,43 @@ class OnlineHistoryCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _PlayerDotCluster extends StatelessWidget {
+  final List<OnlineHistoryPlayer> players;
+
+  const _PlayerDotCluster({required this.players});
+
+  @override
+  Widget build(BuildContext context) {
+    final visible = players.take(4).toList(growable: false);
+    final width = 7.0 + ((visible.length - 1) * 5.0);
+    return SizedBox(
+      width: width,
+      height: 10,
+      child: Stack(
+        alignment: Alignment.centerLeft,
+        children: [
+          for (int i = 0; i < visible.length; i++)
+            Positioned(
+              left: i * 5.0,
+              child: Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  color: visible[i].color,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: SplodeColors.background,
+                    width: 0.8,
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

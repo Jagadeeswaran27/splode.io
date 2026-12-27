@@ -135,4 +135,79 @@ void main() {
 
     expect(fakeNotifier.loadMoreCalls, 1);
   });
+
+  testWidgets('renders 3-player custom room card cleanly on 320px', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final roomMatch = OnlineHistoryMatch(
+      id: 'room-1',
+      mode: 'casual',
+      roomCode: '48291',
+      rows: 9,
+      cols: 6,
+      turnSeconds: 30,
+      status: 'finished',
+      winnerId: 'u1',
+      endReason: 'timeout',
+      turnCount: 6,
+      startedAt: DateTime.utc(2026, 12, 27, 10, 0),
+      endedAt: DateTime.utc(2026, 12, 27, 10, 3),
+      players: const [
+        OnlineHistoryPlayer(
+          userId: 'u1',
+          username: 'Hero',
+          seatIndex: 0,
+          colorValue: 0xFFD4A44C,
+          ratingBefore: 1200,
+          ratingAfter: 1200,
+          ratingDelta: 0,
+          result: 'win',
+        ),
+        OnlineHistoryPlayer(
+          userId: 'u2',
+          username: 'Beta',
+          seatIndex: 1,
+          colorValue: 0xFFF5F0E8,
+          ratingBefore: 1200,
+          ratingAfter: 1200,
+          ratingDelta: 0,
+          result: 'loss',
+        ),
+        OnlineHistoryPlayer(
+          userId: 'u3',
+          username: 'Gamma',
+          seatIndex: 2,
+          colorValue: 0xFF14B8A6,
+          ratingBefore: 1200,
+          ratingAfter: 1200,
+          ratingDelta: 0,
+          result: 'loss',
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          onlineHistoryProvider.overrideWith(
+            () => _FakeOnlineHistoryNotifier(
+              OnlineHistoryListState(matches: [roomMatch]),
+            ),
+          ),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(body: OnlineHistoryList(currentUserId: 'u1')),
+        ),
+      ),
+    );
+
+    expect(find.text('Room 48291 · 3P'), findsOneWidget);
+    expect(find.text('ROOM'), findsOneWidget);
+    expect(find.text('UNRATED'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

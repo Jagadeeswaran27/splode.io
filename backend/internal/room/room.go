@@ -60,6 +60,15 @@ type PlayedMove struct {
 	PlayedAt        time.Time `json:"played_at"`
 }
 
+// EliminationEvent records a non-board elimination (timeout, abandon, resign)
+// so archived 3-4 player room replays reconstruct deterministically.
+type EliminationEvent struct {
+	UserID    string    `json:"user_id"`
+	AfterTurn int       `json:"after_turn"`
+	Reason    string    `json:"reason"`
+	At        time.Time `json:"at"`
+}
+
 // PlayerResult summarizes a player's outcome when a match ends.
 type PlayerResult struct {
 	UserID       string `json:"user_id"`
@@ -71,15 +80,16 @@ type PlayerResult struct {
 
 // Result is the durable outcome emitted when a match finishes.
 type Result struct {
-	MatchID    string         `json:"match_id"`
-	Mode       string         `json:"mode"`
-	WinnerID   string         `json:"winner_id,omitempty"`
-	EndReason  string         `json:"end_reason"`
-	TurnCount  int            `json:"turn_count"`
-	Players    []PlayerResult `json:"players"`
-	Moves      []PlayedMove   `json:"moves"`
-	StartedAt  time.Time      `json:"started_at"`
-	FinishedAt time.Time      `json:"finished_at"`
+	MatchID      string             `json:"match_id"`
+	Mode         string             `json:"mode"`
+	WinnerID     string             `json:"winner_id,omitempty"`
+	EndReason    string             `json:"end_reason"`
+	TurnCount    int                `json:"turn_count"`
+	Players      []PlayerResult     `json:"players"`
+	Moves        []PlayedMove       `json:"moves"`
+	Eliminations []EliminationEvent `json:"eliminations,omitempty"`
+	StartedAt    time.Time          `json:"started_at"`
+	FinishedAt   time.Time          `json:"finished_at"`
 }
 
 // Snapshot is the authoritative state sent on match start and reconnect.
@@ -115,6 +125,7 @@ type Room struct {
 	cfg                 Config
 	state               game.State
 	moves               []PlayedMove
+	eliminations        []EliminationEvent
 	disconnectedAt      map[string]time.Time
 	turnDisconnected    map[string]bool
 	turnDisconnectReset bool
@@ -311,6 +322,12 @@ func (r *Room) CheckExpiryEvents() (ExpiryEvent, bool) {
 					continue
 				}
 				r.state = next
+				r.eliminations = append(r.eliminations, EliminationEvent{
+					UserID:    userID,
+					AfterTurn: r.state.TurnCount,
+					Reason:    "abandon",
+					At:        now,
+				})
 				if next.IsGameOver {
 					res := r.finalizeLocked(next.Winner, "abandon", now)
 					return ExpiryEvent{
@@ -335,6 +352,12 @@ func (r *Room) CheckExpiryEvents() (ExpiryEvent, bool) {
 				return ExpiryEvent{}, false
 			}
 			r.state = next
+			r.eliminations = append(r.eliminations, EliminationEvent{
+				UserID:    timedOut,
+				AfterTurn: r.state.TurnCount,
+				Reason:    "timeout",
+				At:        now,
+			})
 			if next.IsGameOver {
 				res := r.finalizeLocked(next.Winner, "timeout", now)
 				return ExpiryEvent{
@@ -521,6 +544,12 @@ func (r *Room) ResignOrEliminate(userID string) (*Result, error) {
 		}
 		wasTurn := r.state.CurrentPlayer() == userID
 		r.state = next
+		r.eliminations = append(r.eliminations, EliminationEvent{
+			UserID:    userID,
+			AfterTurn: r.state.TurnCount,
+			Reason:    "resign",
+			At:        now,
+		})
 		if next.IsGameOver {
 			res := r.finalizeLocked(next.Winner, "resign", now)
 			return &res, nil
@@ -674,14 +703,15 @@ func (r *Room) finalizeLocked(winnerID, reason string, finishedAt time.Time) Res
 	}
 
 	return Result{
-		MatchID:    r.cfg.MatchID,
-		Mode:       r.cfg.Mode,
-		WinnerID:   winnerID,
-		EndReason:  reason,
-		TurnCount:  r.state.TurnCount,
-		Players:    results,
-		Moves:      slices.Clone(r.moves),
-		StartedAt:  r.startedAt,
-		FinishedAt: finishedAt,
+		MatchID:      r.cfg.MatchID,
+		Mode:         r.cfg.Mode,
+		WinnerID:     winnerID,
+		EndReason:    reason,
+		TurnCount:    r.state.TurnCount,
+		Players:      results,
+		Moves:        slices.Clone(r.moves),
+		Eliminations: slices.Clone(r.eliminations),
+		StartedAt:    r.startedAt,
+		FinishedAt:   finishedAt,
 	}
 }

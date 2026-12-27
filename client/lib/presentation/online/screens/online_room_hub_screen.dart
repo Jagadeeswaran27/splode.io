@@ -15,11 +15,38 @@ import 'package:client/presentation/online/widgets/online_create_room_card.dart'
 import 'package:client/presentation/online/widgets/online_join_room_card.dart';
 
 /// Entry screen for unranked custom rooms (create or join by 5-digit code).
-class OnlineRoomHubScreen extends ConsumerWidget {
+class OnlineRoomHubScreen extends ConsumerStatefulWidget {
   const OnlineRoomHubScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<OnlineRoomHubScreen> createState() =>
+      _OnlineRoomHubScreenState();
+}
+
+class _OnlineRoomHubScreenState extends ConsumerState<OnlineRoomHubScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _checkExistingRoom();
+    });
+  }
+
+  Future<void> _checkExistingRoom() async {
+    if (ref.read(onlineRoomProvider).phase == OnlineLobbyPhase.inLobby) {
+      if (ModalRoute.of(context)?.isCurrent == true) {
+        context.push('/online/rooms/lobby');
+      }
+      return;
+    }
+    final isOnline = ref.read(connectivityProvider).value ?? true;
+    if (!isOnline) return;
+    await ref.read(onlineRoomProvider.notifier).rejoinActiveRoom();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final isOnline = ref.watch(connectivityProvider).value ?? true;
     final roomState = ref.watch(onlineRoomProvider);
     final isLoading = roomState.phase == OnlineLobbyPhase.connecting;
@@ -34,14 +61,16 @@ class OnlineRoomHubScreen extends ConsumerWidget {
         ref.read(onlineRoomProvider.notifier).clearError();
       }
       if (next.phase == OnlineLobbyPhase.inLobby &&
-          prev?.phase != OnlineLobbyPhase.inLobby) {
+          prev?.phase != OnlineLobbyPhase.inLobby &&
+          ModalRoute.of(context)?.isCurrent == true) {
         context.push('/online/rooms/lobby');
       }
     });
 
     ref.listen<OnlineMatchState>(onlineMatchProvider, (prev, next) {
       if (next.phase == OnlineMatchPhase.playing &&
-          prev?.phase != OnlineMatchPhase.playing) {
+          prev?.phase != OnlineMatchPhase.playing &&
+          ModalRoute.of(context)?.isCurrent == true) {
         context.push('/online/match');
       }
     });

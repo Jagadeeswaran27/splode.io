@@ -32,6 +32,7 @@ class OnlineHistoryService {
         .select('''
           id,
           mode,
+          room_code,
           rows,
           cols,
           turn_seconds,
@@ -39,6 +40,7 @@ class OnlineHistoryService {
           winner_id,
           end_reason,
           turn_count,
+          eliminations,
           started_at,
           ended_at,
           match_players (
@@ -157,6 +159,28 @@ class OnlineHistoryService {
     final sortedMoves = List<OnlineHistoryMove>.from(moves)
       ..sort((a, b) => a.turnNumber.compareTo(b.turnNumber));
 
+    final elimsByTurn = <int, List<OnlineHistoryElimination>>{};
+    for (final elim in match.eliminations) {
+      elimsByTurn.putIfAbsent(elim.afterTurn, () => []).add(elim);
+    }
+
+    void applyEliminationsAt(int turn) {
+      final events = elimsByTurn[turn];
+      if (events == null) return;
+      for (final elim in events) {
+        if (current.isGameOver || current.isEliminated(elim.userId)) continue;
+        final next = GameEngine.eliminatePlayer(current, elim.userId).copyWith(
+          lastMove: () => null,
+        );
+        if (next != current) {
+          current = next;
+          history.add(current);
+        }
+      }
+    }
+
+    applyEliminationsAt(0);
+
     for (final move in sortedMoves) {
       if (current.isGameOver) break;
       if (current.currentPlayer != move.userId) break;
@@ -169,6 +193,7 @@ class OnlineHistoryService {
       if (steps.isEmpty) break;
       current = steps.last;
       history.add(current);
+      applyEliminationsAt(current.turnCount);
     }
 
     return history;

@@ -44,7 +44,7 @@ class OnlineHistoryList extends ConsumerWidget {
       return const _OnlineHistoryMessage(
         icon: Icons.public_rounded,
         title: 'NO ONLINE MATCHES YET',
-        subtitle: 'Finish a 1v1 duel to build your replay archive.',
+        subtitle: 'Finish a duel or room match to build your replay archive.',
       );
     }
 

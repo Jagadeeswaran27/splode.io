@@ -46,7 +46,8 @@ class OnlineRoomLobbyScreen extends ConsumerWidget {
 
     ref.listen<OnlineMatchState>(onlineMatchProvider, (prev, next) {
       if (next.phase == OnlineMatchPhase.playing &&
-          prev?.phase != OnlineMatchPhase.playing) {
+          prev?.phase != OnlineMatchPhase.playing &&
+          ModalRoute.of(context)?.isCurrent == true) {
         context.pushReplacement('/online/match');
       }
     });

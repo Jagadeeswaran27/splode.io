@@ -137,12 +137,19 @@ class OnlineRoomNotifier extends Notifier<OnlineLobbyState> {
   }
 
   Future<bool> rejoinActiveRoom() async {
+    if (state.phase == OnlineLobbyPhase.inLobby && state.lobby != null) {
+      return true;
+    }
     final userId = _currentUserId();
     if (userId == null) return false;
     try {
       final raw = await ref.read(backendApiClientProvider).fetchActiveRoom();
       if (raw == null || !ref.mounted) return false;
       final snap = OnlineLobbySnapshot.fromJson(raw);
+      if (state.phase == OnlineLobbyPhase.inLobby &&
+          state.lobby?.code == snap.code) {
+        return true;
+      }
       state = state.copyWith(
         phase: OnlineLobbyPhase.inLobby,
         myUserId: userId,
@@ -215,6 +222,16 @@ class OnlineRoomNotifier extends Notifier<OnlineLobbyState> {
 
       case 'error':
         final code = payload['code'] as String? ?? '';
+        if (code == 'already_in_room') {
+          state = state.copyWith(
+            phase: state.phase == OnlineLobbyPhase.connecting
+                ? OnlineLobbyPhase.idle
+                : state.phase,
+            errorMessage: () => null,
+          );
+          unawaited(rejoinActiveRoom());
+          break;
+        }
         final isRoomError = code.contains('room') ||
             code == 'not_host' ||
             code == 'not_enough_players' ||

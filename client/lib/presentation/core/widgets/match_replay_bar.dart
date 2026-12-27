@@ -80,7 +80,7 @@ class MatchReplayBar extends StatelessWidget {
                     Text(
                       lastMove != null
                           ? 'Move ${lastMove.turnNumber} · ${lastMove.toGridLabel()}'
-                          : 'Start',
+                          : (viewIndex > 0 ? 'Player out' : 'Start'),
                       style: SplodeTextStyles.outfit(
                         color: isAtLatest
                             ? Colors.white
