@@ -113,6 +113,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.text('BATTLE ARCHIVE'), findsOneWidget);
+    expect(find.byTooltip('What gets saved'), findsNothing);
     expect(find.text('vs Rival'), findsOneWidget);
     expect(find.text('RANKED'), findsOneWidget);
 
@@ -120,9 +121,21 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
+    expect(find.byTooltip('What gets saved'), findsOneWidget);
     expect(find.text('vs Hard Bot'), findsOneWidget);
     expect(find.text('BOT'), findsOneWidget);
     expect(find.text('LOAD MORE'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('What gets saved'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.text('What Gets Saved'), findsOneWidget);
+    expect(find.text('SAVED IN DATABASE'), findsOneWidget);
+    expect(find.text('NOT SAVED'), findsOneWidget);
+    await tester.tap(find.text('GOT IT'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.text('What Gets Saved'), findsNothing);
 
     await tester.tap(find.text('LOAD MORE'));
     await tester.pump();

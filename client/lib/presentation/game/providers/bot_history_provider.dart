@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:client/core/providers/supabase_provider.dart';
 import 'package:client/core/utils/app_logger.dart';
 import 'package:client/data/services/bot_history_service.dart';
+import 'package:client/domain/models/game_state.dart';
 import 'package:client/presentation/auth/providers/auth_provider.dart';
 import 'package:client/presentation/auth/providers/profile_provider.dart';
 import 'package:client/presentation/core/providers/connectivity_provider.dart';
@@ -17,7 +18,8 @@ typedef BotHistoryRemoteFetcher = Future<List<BotMatchRecord>> Function({
 
 final botHistoryServiceProvider = Provider((ref) => BotHistoryService());
 
-/// Injectable remote page fetcher for `bot_match_history` (easy to stub in tests).
+/// Injectable remote page fetcher for `bot_match_history` (summary columns only;
+/// `moves` is lazy-loaded when a specific match replay is opened).
 final botHistoryRemoteFetcherProvider = Provider<BotHistoryRemoteFetcher>((ref) {
   return ({
     required String userId,
@@ -27,7 +29,9 @@ final botHistoryRemoteFetcherProvider = Provider<BotHistoryRemoteFetcher>((ref) 
     final response = await ref
         .read(supabaseClientProvider)
         .from('bot_match_history')
-        .select()
+        .select(
+          'id, difficulty, result, played_at, rows, cols, is_ranked, bp_delta, turn_count',
+        )
         .eq('user_id', userId)
         .order('played_at', ascending: false)
         .range(offset, offset + limit - 1);
@@ -38,6 +42,44 @@ final botHistoryRemoteFetcherProvider = Provider<BotHistoryRemoteFetcher>((ref) 
         .toList();
   };
 });
+
+typedef BotMatchMovesFetcher = Future<List<BotMatchMove>> Function(
+  String recordId,
+);
+
+/// Lazy-loads `moves` for a single `bot_match_history` row when replay opens.
+final botMatchMovesFetcherProvider = Provider<BotMatchMovesFetcher>((ref) {
+  return (String recordId) async {
+    final response = await ref
+        .read(supabaseClientProvider)
+        .from('bot_match_history')
+        .select('moves')
+        .eq('id', recordId)
+        .single();
+
+    final rawMoves = response['moves'];
+    if (rawMoves is! List) return const <BotMatchMove>[];
+    return rawMoves
+        .whereType<Map>()
+        .map((m) => BotMatchMove.fromJson(Map<String, dynamic>.from(m)))
+        .toList(growable: false);
+  };
+});
+
+/// Reconstructs board states for a specific [BotMatchRecord], lazy-fetching
+/// `moves` from Supabase when not already in memory (e.g. unsynced offline games).
+final botMatchReplayProvider = FutureProvider.autoDispose
+    .family<List<GameState>, BotMatchRecord>((ref, record) async {
+      if (record.moves.isNotEmpty) {
+        return record.reconstructHistory();
+      }
+      final id = record.id;
+      if (id == null || id.isEmpty) {
+        return const [];
+      }
+      final moves = await ref.read(botMatchMovesFetcherProvider)(id);
+      return record.copyWith(moves: moves).reconstructHistory();
+    });
 
 final botHistorySyncProvider = Provider<void>((ref) {
   ref.listen<AsyncValue<bool>>(connectivityProvider, (previous, next) {
@@ -63,6 +105,11 @@ Future<void> _syncOfflineMatches(Ref ref) async {
             'difficulty': r.difficulty,
             'result': r.result,
             'played_at': r.playedAt.toIso8601String(),
+            'rows': r.rows,
+            'cols': r.cols,
+            'is_ranked': r.isRanked,
+            'turn_count': r.turnCount,
+            'moves': r.moves.map((m) => m.toJson()).toList(),
           },
         )
         .toList();
@@ -92,11 +139,20 @@ class BotHistoryManager {
     String difficulty,
     String result, {
     bool isRanked = false,
+    int? rows,
+    int? cols,
+    int turnCount = 0,
+    List<BotMatchMove> moves = const [],
   }) async {
     final record = BotMatchRecord(
       difficulty: difficulty,
       result: result,
       playedAt: DateTime.now().toUtc(),
+      rows: rows,
+      cols: cols,
+      isRanked: isRanked,
+      turnCount: turnCount,
+      moves: moves,
     );
 
     final isOnline = ref.read(connectivityProvider).value ?? false;
@@ -113,6 +169,10 @@ class BotHistoryManager {
                 'p_result': record.result,
                 'p_is_ranked': isRanked,
                 'p_played_at': record.playedAt.toIso8601String(),
+                'p_rows': record.rows,
+                'p_cols': record.cols,
+                'p_turn_count': record.turnCount,
+                'p_moves': record.moves.map((m) => m.toJson()).toList(),
               },
             );
         final bpChange = (rawDelta as num?)?.toInt() ?? 0;

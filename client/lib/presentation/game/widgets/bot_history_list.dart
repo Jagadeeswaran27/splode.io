@@ -1,12 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/core/theme/splode_text_styles.dart';
+import 'package:client/data/services/bot_history_service.dart';
 import 'package:client/presentation/core/widgets/load_more_button.dart';
 import 'package:client/presentation/game/providers/bot_history_provider.dart';
-import 'package:client/data/services/bot_history_service.dart';
 
 /// Paginated list of VS Bot match outcomes styled to match [OnlineHistoryList].
 class BotHistoryList extends ConsumerWidget {
@@ -169,16 +170,22 @@ class _BotHistoryCard extends StatelessWidget {
         : (isDraw ? Colors.white54 : SplodeColors.defeat);
     final outcomeLabel = isWin ? 'Victory' : (isDraw ? 'Draw' : 'Defeat');
 
-    final diffLabel = record.difficulty
-        .split('_')
-        .where((part) => part.isNotEmpty)
-        .map((e) => e[0].toUpperCase() + e.substring(1))
-        .join(' ');
+    final diffLabel = record.formattedDifficulty;
     final dateLabel = DateFormat(
       'MMM d, h:mm a',
     ).format(record.playedAt.toLocal());
+    final canReplay = record.hasReplay;
+    final moveLabel = record.turnCount == 1
+        ? '1 move'
+        : '${record.turnCount} moves';
+    final badgeText = record.bpDelta != 0
+        ? '${record.bpDelta > 0 ? '+' : ''}${record.bpDelta} BP'
+        : (isWin ? 'WIN' : (isDraw ? 'DRAW' : 'LOSS'));
+    final badgeColor = record.bpDelta > 0
+        ? SplodeColors.goldHighlight
+        : (record.bpDelta < 0 ? SplodeColors.defeat : accent);
 
-    return Padding(
+    final rowContent = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 14),
       child: IntrinsicHeight(
         child: Row(
@@ -229,14 +236,23 @@ class _BotHistoryCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 10),
                       Text(
-                        isWin ? 'WIN' : (isDraw ? 'DRAW' : 'LOSS'),
+                        badgeText,
                         style: SplodeTextStyles.outfit(
-                          fontSize: 12,
+                          fontSize: record.bpDelta != 0 ? 14 : 12,
                           fontWeight: FontWeight.w800,
-                          color: accent,
-                          letterSpacing: 1.0,
+                          color: badgeColor,
+                          letterSpacing: record.bpDelta != 0 ? 0 : 1.0,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
+                      if (canReplay) ...[
+                        const SizedBox(width: 2),
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          size: 16,
+                          color: Colors.white24,
+                        ),
+                      ],
                     ],
                   ),
                   const SizedBox(height: 5),
@@ -259,18 +275,26 @@ class _BotHistoryCard extends StatelessWidget {
                                   ),
                                 ),
                                 Text(
-                                  ' · ',
+                                  canReplay
+                                      ? ' · ${record.boardLabel} · $moveLabel · '
+                                      : ' · ',
                                   style: SplodeTextStyles.inter(
                                     fontSize: 11.5,
                                     color: Colors.white.withValues(alpha: 0.48),
                                   ),
                                 ),
                                 Text(
-                                  'BOT',
+                                  canReplay
+                                      ? (record.isRanked ? 'RANKED' : 'CASUAL')
+                                      : 'BOT',
                                   style: SplodeTextStyles.inter(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w700,
-                                    color: Colors.white38,
+                                    color: canReplay && record.isRanked
+                                        ? SplodeColors.gold.withValues(
+                                            alpha: 0.78,
+                                          )
+                                        : Colors.white38,
                                     letterSpacing: 0.7,
                                   ),
                                 ),
@@ -296,6 +320,16 @@ class _BotHistoryCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+
+    if (!canReplay) return rowContent;
+
+    return InkWell(
+      onTap: () => context.push('/profile/bot_replay', extra: record),
+      borderRadius: BorderRadius.circular(12),
+      splashColor: accent.withValues(alpha: 0.10),
+      highlightColor: accent.withValues(alpha: 0.05),
+      child: rowContent,
     );
   }
 }
