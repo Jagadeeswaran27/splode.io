@@ -137,22 +137,26 @@ type Room struct {
 	nowFunc             func() time.Time
 }
 
-// Manager tracks active rooms by match ID and by participating user ID.
+// Manager tracks active rooms by match ID, room code, active player, and spectator.
 type Manager struct {
-	mu       sync.Mutex
-	byMatch  map[string]*Room
-	byUser   map[string]*Room
-	recorder Recorder
-	nowFunc  func() time.Time
+	mu          sync.Mutex
+	byMatch     map[string]*Room
+	byCode      map[string]*Room
+	byUser      map[string]*Room
+	bySpectator map[string]*Room
+	recorder    Recorder
+	nowFunc     func() time.Time
 }
 
 // NewManager creates a Manager using the optional Recorder for match persistence.
 func NewManager(recorder Recorder) *Manager {
 	return &Manager{
-		byMatch:  make(map[string]*Room),
-		byUser:   make(map[string]*Room),
-		recorder: recorder,
-		nowFunc:  time.Now,
+		byMatch:     make(map[string]*Room),
+		byCode:      make(map[string]*Room),
+		byUser:      make(map[string]*Room),
+		bySpectator: make(map[string]*Room),
+		recorder:    recorder,
+		nowFunc:     time.Now,
 	}
 }
 
@@ -209,8 +213,12 @@ func (m *Manager) Create(cfg Config) (*Room, error) {
 	}
 
 	m.byMatch[cfg.MatchID] = r
+	if cfg.RoomCode != "" {
+		m.byCode[cfg.RoomCode] = r
+	}
 	for _, p := range cfg.Players {
 		m.byUser[p.UserID] = r
+		delete(m.bySpectator, p.UserID)
 	}
 	return r, nil
 }
@@ -223,12 +231,84 @@ func (m *Manager) Get(matchID string) (*Room, bool) {
 	return r, ok
 }
 
-// GetByUser returns the active room a user is currently participating in.
+// GetByUser returns the active match a non-eliminated user is currently playing.
 func (m *Manager) GetByUser(userID string) (*Room, bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	r, ok := m.byUser[userID]
 	return r, ok
+}
+
+// GetSpectating returns the active room a user is currently spectating, if any.
+func (m *Manager) GetSpectating(userID string) (*Room, bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	r, ok := m.bySpectator[userID]
+	return r, ok
+}
+
+// SyncEliminated releases eliminated players from active-match lock (byUser)
+// so they can join another room immediately, while keeping them attached as
+// spectators of r until they join another room/queue/match.
+func (m *Manager) SyncEliminated(r *Room) []string {
+	elimIDs := r.EliminatedIDs()
+	if len(elimIDs) == 0 {
+		return nil
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var detached []string
+	for _, id := range elimIDs {
+		if m.byUser[id] == r {
+			delete(m.byUser, id)
+			if _, exists := m.byMatch[r.cfg.MatchID]; exists {
+				m.bySpectator[id] = r
+			}
+			detached = append(detached, id)
+		}
+	}
+	return detached
+}
+
+// AttachSpectator re-attaches an eliminated participant to an in-progress custom
+// room by code, provided they are not actively playing another match.
+func (m *Manager) AttachSpectator(roomCode, userID string) (*Room, bool) {
+	if roomCode == "" {
+		return nil, false
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if _, playing := m.byUser[userID]; playing {
+		return nil, false
+	}
+	r, ok := m.byCode[roomCode]
+	if !ok || !r.HasPlayer(userID) || !r.IsEliminated(userID) {
+		return nil, false
+	}
+	m.bySpectator[userID] = r
+	return r, true
+}
+
+// DetachSpectator stops routing spectated room broadcasts to userID without
+// removing them from any room's durable player list.
+func (m *Manager) DetachSpectator(userID string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	delete(m.bySpectator, userID)
+}
+
+// AudienceIDs returns active players plus spectators currently watching r.
+func (m *Manager) AudienceIDs(r *Room) []string {
+	ids := r.PlayerIDs()
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	audience := make([]string, 0, len(ids))
+	for _, id := range ids {
+		if m.byUser[id] == r || (m.bySpectator[id] == r && m.byUser[id] == nil) {
+			audience = append(audience, id)
+		}
+	}
+	return audience
 }
 
 // ActiveRooms returns a snapshot slice of all currently tracked active rooms.
@@ -262,6 +342,20 @@ func (r *Room) IsEliminated(userID string) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return r.state.IsEliminated(userID)
+}
+
+// HasPlayer reports whether userID is a seated participant in this room.
+func (r *Room) HasPlayer(userID string) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.hasPlayer(userID)
+}
+
+// EliminatedIDs returns a defensive copy of all eliminated player IDs.
+func (r *Room) EliminatedIDs() []string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return slices.Clone(r.state.EliminatedPlayers)
 }
 
 // DisconnectDeadlineMS returns the active reconnect deadline in Unix milliseconds
@@ -405,8 +499,16 @@ func (m *Manager) Finish(ctx context.Context, matchID string, res Result) error 
 	r, ok := m.byMatch[matchID]
 	if ok {
 		delete(m.byMatch, matchID)
+		if r.cfg.RoomCode != "" {
+			delete(m.byCode, r.cfg.RoomCode)
+		}
 		for _, p := range r.cfg.Players {
-			delete(m.byUser, p.UserID)
+			if m.byUser[p.UserID] == r {
+				delete(m.byUser, p.UserID)
+			}
+			if m.bySpectator[p.UserID] == r {
+				delete(m.bySpectator, p.UserID)
+			}
 		}
 	}
 	recorder := m.recorder

@@ -134,6 +134,7 @@ func (s *server) handleQueueJoin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	s.rooms.DetachSpectator(user.ID)
 	// Attempt immediate pairing so the second player gets the match snapshot directly.
 	if err := s.pairWaitingPlayers(r.Context()); err != nil {
 		s.logger.ErrorContext(r.Context(), "failed to pair queued players", "err", err)
@@ -200,6 +201,9 @@ func (s *server) handleActiveMatch(w http.ResponseWriter, r *http.Request) {
 	}
 
 	active, exists := s.rooms.GetByUser(user.ID)
+	if !exists {
+		active, exists = s.rooms.GetSpectating(user.ID)
+	}
 	if !exists {
 		s.writeJSON(w, http.StatusNotFound, errorResponse{Error: "no active match"})
 		return
@@ -396,13 +400,18 @@ func (s *server) sweepExpiredRooms(ctx context.Context) {
 		}
 		snap := r.Snapshot()
 		if ev.Result != nil {
+			audience := s.rooms.AudienceIDs(r)
 			if err := s.rooms.Finish(ctx, r.MatchID(), *ev.Result); err != nil {
 				s.logger.ErrorContext(ctx, "failed to persist expired match", "match_id", r.MatchID(), "reason", ev.Result.EndReason, "err", err)
 			}
-			s.broadcastMatchOver(r.PlayerIDs(), *ev.Result, snap)
+			s.broadcastMatchOver(audience, *ev.Result, snap)
 			continue
 		}
-		s.broadcast(ctx, r.PlayerIDs(), "match.player_eliminated", map[string]any{
+		detached := s.rooms.SyncEliminated(r)
+		if len(detached) > 0 {
+			go s.notifyPlayersPresence(detached, "")
+		}
+		s.broadcast(ctx, s.rooms.AudienceIDs(r), "match.player_eliminated", map[string]any{
 			"user_id":  ev.EliminatedUserID,
 			"reason":   ev.Reason,
 			"snapshot": snap,

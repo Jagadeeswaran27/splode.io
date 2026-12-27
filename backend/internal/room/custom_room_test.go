@@ -176,3 +176,67 @@ func TestCustomRoomOnTurnDisconnectResetsOnceToHostDuration(t *testing.T) {
 		t.Fatalf("expected p1 timeout elimination, got %+v (expired=%v)", ev, expired)
 	}
 }
+
+func TestEliminatedSpectatorCanJoinAnotherRoomAndReturn(t *testing.T) {
+	t.Parallel()
+
+	now := time.Date(2026, 12, 27, 14, 0, 0, 0, time.UTC)
+	mgr, roomA := newCustomThreePlayerRoom(t, &now)
+
+	// Eliminate p1 via resign; p1 should leave active lock while staying a spectator.
+	res, err := roomA.ResignOrEliminate("p1")
+	if err != nil || res != nil {
+		t.Fatalf("ResignOrEliminate(p1) = (%v, %v), want (nil, nil)", res, err)
+	}
+	detached := mgr.SyncEliminated(roomA)
+	if len(detached) != 1 || detached[0] != "p1" {
+		t.Fatalf("detached = %v, want [p1]", detached)
+	}
+	if _, playing := mgr.GetByUser("p1"); playing {
+		t.Fatal("eliminated player must not stay locked in byUser")
+	}
+	if spec, ok := mgr.GetSpectating("p1"); !ok || spec != roomA {
+		t.Fatal("eliminated player should stay attached as spectator of roomA")
+	}
+
+	// p1 can immediately enter room B while room A is still live.
+	mgr.DetachSpectator("p1")
+	roomB, err := mgr.Create(Config{
+		MatchID:     "custom-2",
+		Mode:        "casual",
+		RoomCode:    "67890",
+		HostID:      "p1",
+		Rows:        6,
+		Cols:        4,
+		TurnSeconds: 30,
+		Players: []Player{
+			{UserID: "p1", Username: "P1", SeatIndex: 0, Color: "#D4A44C", Rating: 1200},
+			{UserID: "p4", Username: "P4", SeatIndex: 1, Color: "#F5F0E8", Rating: 1200},
+		},
+	})
+	if err != nil {
+		t.Fatalf("eliminated spectator should be allowed to join roomB: %v", err)
+	}
+	// While playing room B, p1 must not receive room A broadcasts.
+	for _, id := range mgr.AudienceIDs(roomA) {
+		if id == "p1" {
+			t.Fatal("p1 playing roomB must not be in roomA audience")
+		}
+	}
+
+	// Once room B ends, p1 can re-attach to spectate room A by room code.
+	resB, err := roomB.Resign("p4")
+	if err != nil {
+		t.Fatalf("resign roomB: %v", err)
+	}
+	if err := mgr.Finish(t.Context(), roomB.MatchID(), resB); err != nil {
+		t.Fatalf("finish roomB: %v", err)
+	}
+	reattached, ok := mgr.AttachSpectator("12345", "p1")
+	if !ok || reattached != roomA {
+		t.Fatal("expected p1 to re-attach as spectator of roomA")
+	}
+	if !roomA.HasPlayer("p1") {
+		t.Fatal("p1 must remain in roomA durable player list")
+	}
+}

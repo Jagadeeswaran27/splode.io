@@ -416,6 +416,9 @@ class OnlineMatchNotifier extends Notifier<OnlineMatchState> {
         final snap = OnlineMatchSnapshot.fromJson(
           payload['snapshot'] as Map<String, dynamic>,
         );
+        if (state.snapshot != null && snap.matchId != state.snapshot!.matchId) {
+          return;
+        }
         final rawFrames = payload['frames'] as List<dynamic>? ?? const [];
         final frames = rawFrames
             .map((f) => parseServerGameState(f as Map<String, dynamic>))
@@ -440,6 +443,9 @@ class OnlineMatchNotifier extends Notifier<OnlineMatchState> {
         final snap = OnlineMatchSnapshot.fromJson(
           payload['snapshot'] as Map<String, dynamic>,
         );
+        if (state.snapshot != null && snap.matchId != state.snapshot!.matchId) {
+          return;
+        }
         final nextHistory = List<GameState>.from(state.history);
         if (nextHistory.isEmpty ||
             nextHistory.last != snap.state) {
@@ -473,6 +479,12 @@ class OnlineMatchNotifier extends Notifier<OnlineMatchState> {
         break;
 
       case 'match.opponent_disconnected':
+        final eventMatchId = payload['match_id'] as String?;
+        if (eventMatchId != null &&
+            state.snapshot != null &&
+            eventMatchId != state.snapshot!.matchId) {
+          return;
+        }
         final graceSeconds = payload['grace_seconds'] as int? ?? 45;
         final droppedUserId = payload['user_id'] as String?;
         final rawDeadline = payload['deadline_ms'] as int?;
@@ -491,6 +503,12 @@ class OnlineMatchNotifier extends Notifier<OnlineMatchState> {
         break;
 
       case 'match.opponent_reconnected':
+        final eventMatchId = payload['match_id'] as String?;
+        if (eventMatchId != null &&
+            state.snapshot != null &&
+            eventMatchId != state.snapshot!.matchId) {
+          return;
+        }
         final returnedUserId = payload['user_id'] as String?;
         final nextDeadlines = Map<String, int>.from(state.disconnectedDeadlinesMs);
         if (returnedUserId != null) {
@@ -510,6 +528,9 @@ class OnlineMatchNotifier extends Notifier<OnlineMatchState> {
         final res = OnlineMatchResult.fromJson(
           payload['result'] as Map<String, dynamic>,
         );
+        if (state.snapshot != null && res.matchId != state.snapshot!.matchId) {
+          return;
+        }
         final snap = payload['snapshot'] is Map<String, dynamic>
             ? OnlineMatchSnapshot.fromJson(
                 payload['snapshot'] as Map<String, dynamic>,

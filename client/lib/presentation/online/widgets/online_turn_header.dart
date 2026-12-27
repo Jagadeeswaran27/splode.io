@@ -5,8 +5,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/presentation/online/models/online_match_models.dart';
+import 'package:client/presentation/online/widgets/online_player_chip.dart';
+import 'package:client/presentation/online/widgets/online_players_popover.dart';
 
-/// Displays both online players, whose turn it is, and the server-synced turn clock.
+/// Displays online players, whose turn it is, and the server-synced turn clock.
+///
+/// For 3–4 player rooms, renders a single compact active-player pill (keeping
+/// the game board full-size) that opens a floating 2×2 roster popover on tap.
 class OnlineTurnHeader extends StatefulWidget {
   final OnlineMatchSnapshot snapshot;
   final String? myUserId;
@@ -67,46 +72,25 @@ class _OnlineTurnHeaderState extends State<OnlineTurnHeader> {
     final isOver = widget.snapshot.state.isGameOver;
 
     if (players.length > 2) {
+      final activePlayer = players
+              .where((p) => p.userId == activeId)
+              .firstOrNull ??
+          players.first;
       return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        child: Column(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+        child: Row(
           children: [
-            _ClockPill(seconds: _remainingSeconds),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                for (int i = 0; i < 2 && i < players.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 8),
-                  Expanded(
-                    child: _PlayerChip(
-                      player: players[i],
-                      isActive: players[i].userId == activeId && !isOver,
-                      isEliminated: widget.snapshot.state
-                          .isEliminated(players[i].userId),
-                      isMe: players[i].userId == widget.myUserId,
-                    ),
-                  ),
-                ],
-              ],
+            Expanded(
+              child: _ActivePlayerDropdownPill(
+                activePlayer: activePlayer,
+                players: players,
+                eliminatedIds: widget.snapshot.state.eliminatedPlayers,
+                isMe: activePlayer.userId == widget.myUserId,
+                onTap: () => showOnlinePlayersPopover(context),
+              ),
             ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                for (int i = 2; i < players.length; i++) ...[
-                  if (i > 2) const SizedBox(width: 8),
-                  Expanded(
-                    child: _PlayerChip(
-                      player: players[i],
-                      isActive: players[i].userId == activeId && !isOver,
-                      isEliminated: widget.snapshot.state
-                          .isEliminated(players[i].userId),
-                      isMe: players[i].userId == widget.myUserId,
-                    ),
-                  ),
-                ],
-                if (players.length == 3) const Spacer(),
-              ],
-            ),
+            const SizedBox(width: 8),
+            _ClockPill(seconds: _remainingSeconds, compact: true),
           ],
         ),
       );
@@ -123,7 +107,7 @@ class _OnlineTurnHeaderState extends State<OnlineTurnHeader> {
               const SizedBox(width: 8),
             ],
             Expanded(
-              child: _PlayerChip(
+              child: OnlinePlayerChip(
                 player: players[i],
                 isActive: players[i].userId == activeId && !isOver,
                 isEliminated:
@@ -138,86 +122,112 @@ class _OnlineTurnHeaderState extends State<OnlineTurnHeader> {
   }
 }
 
-class _PlayerChip extends StatelessWidget {
-  final OnlinePlayer player;
-  final bool isActive;
-  final bool isEliminated;
+class _ActivePlayerDropdownPill extends StatelessWidget {
+  final OnlinePlayer activePlayer;
+  final List<OnlinePlayer> players;
+  final List<String> eliminatedIds;
   final bool isMe;
+  final VoidCallback onTap;
 
-  const _PlayerChip({
-    required this.player,
-    required this.isActive,
-    required this.isEliminated,
+  const _ActivePlayerDropdownPill({
+    required this.activePlayer,
+    required this.players,
+    required this.eliminatedIds,
     required this.isMe,
+    required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final effectiveActive = isActive && !isEliminated;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: effectiveActive
-            ? player.color.withValues(alpha: 0.14)
-            : Colors.white.withValues(alpha: isEliminated ? 0.02 : 0.04),
+    final visible = players.take(4).toList(growable: false);
+    final dotsWidth = 8.0 + ((visible.length - 1) * 6.0);
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: effectiveActive
-              ? player.color.withValues(alpha: 0.75)
-              : Colors.white.withValues(alpha: isEliminated ? 0.04 : 0.08),
-          width: effectiveActive ? 1.5 : 1.0,
-        ),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 10,
-            height: 10,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: isEliminated
-                  ? player.color.withValues(alpha: 0.3)
-                  : player.color,
-              boxShadow: effectiveActive
-                  ? [
-                      BoxShadow(
-                        color: player.color.withValues(alpha: 0.65),
-                        blurRadius: 8,
-                      ),
-                    ]
-                  : const [],
+        splashColor: activePlayer.color.withValues(alpha: 0.16),
+        highlightColor: activePlayer.color.withValues(alpha: 0.08),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: activePlayer.color.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: activePlayer.color.withValues(alpha: 0.78),
+              width: 1.3,
             ),
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  isMe ? '${player.username} (You)' : player.username,
+          child: Row(
+            children: [
+              Container(
+                width: 9,
+                height: 9,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: activePlayer.color,
+                  boxShadow: [
+                    BoxShadow(
+                      color: activePlayer.color.withValues(alpha: 0.7),
+                      blurRadius: 8,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  isMe
+                      ? '${activePlayer.username} (You)'
+                      : activePlayer.username,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: SplodeTextStyles.outfit(
-                    fontSize: 13,
-                    fontWeight:
-                        effectiveActive ? FontWeight.w800 : FontWeight.w600,
-                    color: isEliminated ? Colors.white38 : Colors.white,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
                   ),
                 ),
-                Text(
-                  isEliminated ? 'OUT' : '${player.rating} BP',
-                  style: SplodeTextStyles.inter(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w600,
-                    color: isEliminated ? SplodeColors.danger : Colors.white54,
-                  ),
+              ),
+              const SizedBox(width: 8),
+              SizedBox(
+                width: dotsWidth,
+                height: 10,
+                child: Stack(
+                  alignment: Alignment.centerLeft,
+                  children: [
+                    for (int i = 0; i < visible.length; i++)
+                      Positioned(
+                        left: i * 6.0,
+                        child: Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: eliminatedIds.contains(visible[i].userId)
+                                ? visible[i].color.withValues(alpha: 0.25)
+                                : visible[i].color,
+                            border: Border.all(
+                              color: SplodeColors.background,
+                              width: 1.0,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 4),
+              const Icon(
+                Icons.keyboard_arrow_down_rounded,
+                size: 18,
+                color: Colors.white70,
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -225,8 +235,9 @@ class _PlayerChip extends StatelessWidget {
 
 class _ClockPill extends StatelessWidget {
   final int seconds;
+  final bool compact;
 
-  const _ClockPill({required this.seconds});
+  const _ClockPill({required this.seconds, this.compact = false});
 
   @override
   Widget build(BuildContext context) {
@@ -234,7 +245,10 @@ class _ClockPill extends StatelessWidget {
     final color = isUrgent ? SplodeColors.danger : SplodeColors.gold;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: EdgeInsets.symmetric(
+        horizontal: 10,
+        vertical: compact ? 7 : 6,
+      ),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(12),
@@ -243,9 +257,10 @@ class _ClockPill extends StatelessWidget {
       child: Text(
         '${seconds}s',
         style: SplodeTextStyles.outfit(
-          fontSize: 14,
+          fontSize: compact ? 13 : 14,
           fontWeight: FontWeight.w800,
           color: isUrgent ? color : Colors.white,
+          fontFeatures: const [FontFeature.tabularFigures()],
         ),
       ),
     );

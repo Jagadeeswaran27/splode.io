@@ -113,6 +113,7 @@ func (s *Server) handleWSRoomCreate(ctx context.Context, client *wsConn, user *s
 		return
 	}
 
+	s.rooms.DetachSpectator(user.ID)
 	_ = client.send(ctx, "room.updated", map[string]any{"lobby": snap})
 }
 
@@ -149,6 +150,12 @@ func (s *Server) handleWSRoomJoin(ctx context.Context, client *wsConn, user *sup
 		Rating:   rating,
 	})
 	if err != nil {
+		if errors.Is(err, lobby.ErrLobbyNotFound) {
+			if specRoom, ok := s.rooms.AttachSpectator(req.Code, user.ID); ok {
+				_ = client.send(ctx, "match.state", map[string]any{"snapshot": specRoom.Snapshot()})
+				return
+			}
+		}
 		code := "room_join_failed"
 		switch {
 		case errors.Is(err, lobby.ErrInvalidCode):
@@ -167,6 +174,7 @@ func (s *Server) handleWSRoomJoin(ctx context.Context, client *wsConn, user *sup
 		return
 	}
 
+	s.rooms.DetachSpectator(user.ID)
 	s.broadcastLobby(ctx, snap, "room.updated", map[string]any{"lobby": snap})
 }
 

@@ -108,19 +108,22 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 	// Send periodic keepalive pings to detect dead mobile sockets promptly.
 	go s.wsPingLoop(ctx, client)
 
-	// On connect/reconnect, immediately resync active match or lobby state.
+	// On connect/reconnect, immediately resync active match, waiting lobby, or spectated room.
 	if active, exists := s.rooms.GetByUser(user.ID); exists {
 		_ = active.MarkReconnected(user.ID)
 		snap := active.Snapshot()
 		_ = client.send(ctx, "match.state", map[string]any{"snapshot": snap})
 		if !active.IsEliminated(user.ID) {
-			s.sendToOpponents(ctx, active.PlayerIDs(), user.ID, "match.opponent_reconnected", map[string]any{
-				"user_id": user.ID,
+			s.sendToOpponents(ctx, s.rooms.AudienceIDs(active), user.ID, "match.opponent_reconnected", map[string]any{
+				"match_id": active.MatchID(),
+				"user_id":  user.ID,
 			})
 		}
 	} else if activeLobby, exists := s.lobbies.GetByUser(user.ID); exists {
 		s.lobbies.MarkReconnected(user.ID)
 		_ = client.send(ctx, "room.updated", map[string]any{"lobby": activeLobby})
+	} else if specRoom, exists := s.rooms.GetSpectating(user.ID); exists {
+		_ = client.send(ctx, "match.state", map[string]any{"snapshot": specRoom.Snapshot()})
 	} else {
 		status := "idle"
 		if s.matchmaker.IsQueued(user.ID) {
@@ -281,6 +284,7 @@ func (s *Server) handleWSQueueJoin(ctx context.Context, client *wsConn, user *su
 		return
 	}
 
+	s.rooms.DetachSpectator(user.ID)
 	_ = client.send(ctx, "queue.status", map[string]any{
 		"status":     "queued",
 		"queue_size": s.matchmaker.QueueSize(),
@@ -331,18 +335,27 @@ func (s *Server) handleWSMove(ctx context.Context, client *wsConn, userID string
 	}
 
 	snap := active.Snapshot()
-	playerIDs := active.PlayerIDs()
-	s.broadcast(ctx, playerIDs, "match.move_applied", map[string]any{
-		"frames":   frames,
-		"snapshot": snap,
-	})
-
 	if completed != nil {
+		audience := s.rooms.AudienceIDs(active)
+		s.broadcast(ctx, audience, "match.move_applied", map[string]any{
+			"frames":   frames,
+			"snapshot": snap,
+		})
 		if err := s.rooms.Finish(ctx, req.MatchID, *completed); err != nil {
 			s.logger.ErrorContext(ctx, "ws failed to persist match result", "match_id", req.MatchID, "err", err)
 		}
-		s.broadcastMatchOver(playerIDs, *completed, snap)
+		s.broadcastMatchOver(audience, *completed, snap)
+		return
 	}
+	detached := s.rooms.SyncEliminated(active)
+	if len(detached) > 0 {
+		go s.notifyPlayersPresence(detached, "")
+	}
+	audience := s.rooms.AudienceIDs(active)
+	s.broadcast(ctx, audience, "match.move_applied", map[string]any{
+		"frames":   frames,
+		"snapshot": snap,
+	})
 }
 
 type wsResignPayload struct {
@@ -378,19 +391,23 @@ func (s *Server) handleWSResign(ctx context.Context, client *wsConn, userID stri
 	}
 
 	snap := active.Snapshot()
-	playerIDs := active.PlayerIDs()
 	if res == nil {
-		s.broadcast(ctx, playerIDs, "match.player_eliminated", map[string]any{
+		detached := s.rooms.SyncEliminated(active)
+		if len(detached) > 0 {
+			go s.notifyPlayersPresence(detached, "")
+		}
+		s.broadcast(ctx, s.rooms.AudienceIDs(active), "match.player_eliminated", map[string]any{
 			"user_id":  userID,
 			"reason":   "resign",
 			"snapshot": snap,
 		})
 		return
 	}
+	audience := s.rooms.AudienceIDs(active)
 	if err := s.rooms.Finish(ctx, req.MatchID, *res); err != nil {
 		s.logger.ErrorContext(ctx, "ws failed to persist resigned match", "match_id", req.MatchID, "err", err)
 	}
-	s.broadcastMatchOver(playerIDs, *res, snap)
+	s.broadcastMatchOver(audience, *res, snap)
 }
 
 func (s *Server) registerWSClient(client *wsConn) {
@@ -437,13 +454,14 @@ func (s *Server) unregisterWSClient(client *wsConn) {
 		}
 		_ = active.MarkDisconnected(client.userID)
 		payload := map[string]any{
+			"match_id":      active.MatchID(),
 			"user_id":       client.userID,
 			"grace_seconds": active.DisconnectGraceSeconds(),
 		}
 		if deadlineMS := active.DisconnectDeadlineMS(client.userID); deadlineMS > 0 {
 			payload["deadline_ms"] = deadlineMS
 		}
-		s.sendToOpponents(context.Background(), active.PlayerIDs(), client.userID, "match.opponent_disconnected", payload)
+		s.sendToOpponents(context.Background(), s.rooms.AudienceIDs(active), client.userID, "match.opponent_disconnected", payload)
 	} else {
 		go s.notifyFriendsPresence(context.Background(), client.userID, presenceStatusOffline)
 	}

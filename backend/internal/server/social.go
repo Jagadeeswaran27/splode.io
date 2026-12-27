@@ -532,7 +532,7 @@ func (s *Server) handleWSEmote(ctx context.Context, client *wsConn, userID strin
 	s.lastEmoteAt[userID] = now
 	s.emoteMu.Unlock()
 
-	s.broadcast(ctx, playerIDs, "match.emote", map[string]any{
+	s.broadcast(ctx, s.rooms.AudienceIDs(active), "match.emote", map[string]any{
 		"match_id":   req.MatchID,
 		"user_id":    userID,
 		"emote_id":   req.EmoteID,

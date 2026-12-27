@@ -11,6 +11,7 @@ import 'package:client/presentation/core/widgets/match_replay_sheet.dart';
 import 'package:client/presentation/core/widgets/splode_app_bar.dart';
 import 'package:client/presentation/core/widgets/splode_dialog.dart';
 import 'package:client/presentation/game/widgets/game_board_widget.dart';
+import 'package:client/presentation/online/models/online_match_models.dart';
 import 'package:client/presentation/online/providers/online_match_provider.dart';
 import 'package:client/presentation/online/widgets/match_emote_bubble.dart';
 import 'package:client/presentation/online/widgets/match_emote_picker.dart';
@@ -215,7 +216,7 @@ class OnlineMatchScreen extends ConsumerWidget {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.only(top: 4),
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
                     child: Text(
                       matchState.isViewingHistory
                           ? 'VIEWING REPLAY'
@@ -223,7 +224,9 @@ class OnlineMatchScreen extends ConsumerWidget {
                                 ? 'SPECTATING'
                                 : (matchState.isMyTurn
                                       ? 'YOUR TURN'
-                                      : "OPPONENT'S TURN")),
+                                      : _opponentTurnLabel(snapshot))),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: SplodeTextStyles.outfit(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w800,
@@ -277,5 +280,15 @@ class OnlineMatchScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  String _opponentTurnLabel(OnlineMatchSnapshot snapshot) {
+    if (snapshot.players.length <= 2) return "OPPONENT'S TURN";
+    final activeId = snapshot.state.currentPlayer;
+    final active = snapshot.players
+        .where((p) => p.userId == activeId)
+        .firstOrNull;
+    if (active == null) return "OPPONENT'S TURN";
+    return "${active.username.toUpperCase()}'S TURN";
   }
 }
