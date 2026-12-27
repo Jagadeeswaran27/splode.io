@@ -89,4 +89,59 @@ void main() {
       expect(FriendRelation.fromApi(null), FriendRelation.none);
     });
   });
+
+  group('Phase 2 models', () {
+    test('FriendH2hStats.fromJson parses counts and computes winRate', () {
+      final stats = FriendH2hStats.fromJson({
+        'wins': 3,
+        'losses': 1,
+        'draws': 1,
+        'total_matches': 5,
+        'ranked_wins': 2,
+        'ranked_losses': 1,
+        'ranked_draws': 0,
+        'last_played_at': '2026-12-27T06:00:00Z',
+        'last_result': 'win',
+      });
+
+      expect(stats.totalMatches, 5);
+      expect(stats.winRate, closeTo(0.6, 0.0001));
+      expect(stats.rankedWins, 2);
+      expect(stats.lastResult, 'win');
+      expect(const FriendH2hStats().winRate, 0.0);
+    });
+
+    test('FriendLeaderboardEntry.fromJson formats H2H label properly', () {
+      final noDraws = FriendLeaderboardEntry.fromJson({
+        'rank': 1,
+        'user_id': 'u-2',
+        'username': 'Maya',
+        'blast_points': 1350,
+        'total_wins': 10,
+        'total_losses': 4,
+        'is_guest': false,
+        'is_me': false,
+        'h2h_wins': 2,
+        'h2h_losses': 1,
+        'h2h_draws': 0,
+      });
+      final withDraws = FriendLeaderboardEntry.fromJson({
+        'rank': 2,
+        'user_id': 'u-3',
+        'username': 'Arun',
+        'blast_points': 1290,
+        'total_wins': 7,
+        'total_losses': 5,
+        'is_guest': true,
+        'is_me': false,
+        'h2h_wins': 1,
+        'h2h_losses': 1,
+        'h2h_draws': 2,
+      });
+
+      expect(noDraws.hasH2h, isTrue);
+      expect(noDraws.h2hLabel, '2–1');
+      expect(withDraws.h2hLabel, '1–1–2');
+    });
+  });
 }

@@ -10,6 +10,8 @@ import 'package:client/presentation/social/providers/social_provider.dart';
 class _FakeSocialService extends SocialService {
   SocialSnapshot nextSnapshot = const SocialSnapshot();
   List<PlayerSearchResult> nextSearchResults = const [];
+  FriendH2hStats nextH2hStats = const FriendH2hStats();
+  List<FriendLeaderboardEntry> nextLeaderboard = const [];
   String sendReturnStatus = 'pending';
   final List<String> calls = [];
   void Function()? _onChange;
@@ -78,6 +80,18 @@ class _FakeSocialService extends SocialService {
   @override
   Future<void> unblockUser(String targetUserId) async {
     calls.add('unblock:$targetUserId');
+  }
+
+  @override
+  Future<FriendH2hStats> fetchFriendH2hStats(String friendUserId) async {
+    calls.add('h2h:$friendUserId');
+    return nextH2hStats;
+  }
+
+  @override
+  Future<List<FriendLeaderboardEntry>> fetchFriendsLeaderboard() async {
+    calls.add('leaderboard');
+    return nextLeaderboard;
   }
 }
 
@@ -261,5 +275,58 @@ void main() {
 
     container.dispose();
     expect(fake.unsubscribedCount, greaterThanOrEqualTo(1));
+  });
+
+  test('loads H2H stats and friends leaderboard providers', () async {
+    final fake = _FakeSocialService()
+      ..nextH2hStats = const FriendH2hStats(
+        wins: 4,
+        losses: 2,
+        draws: 0,
+        totalMatches: 6,
+        rankedWins: 3,
+        rankedLosses: 1,
+      )
+      ..nextLeaderboard = const [
+        FriendLeaderboardEntry(
+          rank: 1,
+          userId: 'u-1',
+          username: 'Hero',
+          blastPoints: 1400,
+          totalWins: 12,
+          totalLosses: 4,
+          isGuest: false,
+          isMe: true,
+        ),
+        FriendLeaderboardEntry(
+          rank: 2,
+          userId: 'u-2',
+          username: 'Maya',
+          blastPoints: 1320,
+          totalWins: 8,
+          totalLosses: 5,
+          isGuest: false,
+          isMe: false,
+          h2hWins: 4,
+          h2hLosses: 2,
+        ),
+      ];
+
+    final container = ProviderContainer(
+      overrides: [
+        currentUserProvider.overrideWithValue(_makeUser('u-1')),
+        socialServiceProvider.overrideWithValue(fake),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final h2h = await container.read(friendH2hStatsProvider('u-2').future);
+    final board = await container.read(friendsLeaderboardProvider.future);
+
+    expect(h2h.wins, 4);
+    expect(h2h.losses, 2);
+    expect(board, hasLength(2));
+    expect(board.first.isMe, isTrue);
+    expect(board.last.h2hLabel, '4–2');
   });
 }

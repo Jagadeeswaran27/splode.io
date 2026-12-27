@@ -326,3 +326,21 @@ class SocialNotifier extends Notifier<SocialState> {
 final socialProvider = NotifierProvider<SocialNotifier, SocialState>(
   SocialNotifier.new,
 );
+
+/// Head-to-head online match record against an accepted friend.
+final friendH2hStatsProvider = FutureProvider.autoDispose
+    .family<FriendH2hStats, String>((ref, friendUserId) async {
+      final user = ref.watch(currentUserProvider);
+      if (user == null) return const FriendH2hStats();
+      return ref.watch(socialServiceProvider).fetchFriendH2hStats(friendUserId);
+    });
+
+/// Friends Leaderboard (self + accepted friends, sorted by BP).
+/// Auto-refreshes whenever the friend count changes.
+final friendsLeaderboardProvider =
+    FutureProvider.autoDispose<List<FriendLeaderboardEntry>>((ref) async {
+      final user = ref.watch(currentUserProvider);
+      if (user == null) return const [];
+      ref.watch(socialProvider.select((s) => s.snapshot.friends.length));
+      return ref.watch(socialServiceProvider).fetchFriendsLeaderboard();
+    });

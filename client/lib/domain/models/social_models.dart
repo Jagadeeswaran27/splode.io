@@ -249,3 +249,105 @@ class SocialSnapshot {
     return null;
   }
 }
+
+/// Head-to-head online match record against an accepted friend.
+class FriendH2hStats {
+  final int wins;
+  final int losses;
+  final int draws;
+  final int totalMatches;
+  final int rankedWins;
+  final int rankedLosses;
+  final int rankedDraws;
+  final DateTime? lastPlayedAt;
+  final String? lastResult;
+
+  const FriendH2hStats({
+    this.wins = 0,
+    this.losses = 0,
+    this.draws = 0,
+    this.totalMatches = 0,
+    this.rankedWins = 0,
+    this.rankedLosses = 0,
+    this.rankedDraws = 0,
+    this.lastPlayedAt,
+    this.lastResult,
+  });
+
+  factory FriendH2hStats.fromJson(Map<String, dynamic> json) {
+    final wins = json['wins'] as int? ?? 0;
+    final losses = json['losses'] as int? ?? 0;
+    final draws = json['draws'] as int? ?? 0;
+    return FriendH2hStats(
+      wins: wins,
+      losses: losses,
+      draws: draws,
+      totalMatches: json['total_matches'] as int? ?? (wins + losses + draws),
+      rankedWins: json['ranked_wins'] as int? ?? 0,
+      rankedLosses: json['ranked_losses'] as int? ?? 0,
+      rankedDraws: json['ranked_draws'] as int? ?? 0,
+      lastPlayedAt: json['last_played_at'] != null
+          ? DateTime.parse(json['last_played_at'] as String)
+          : null,
+      lastResult: json['last_result'] as String?,
+    );
+  }
+
+  double get winRate => totalMatches == 0 ? 0.0 : wins / totalMatches;
+}
+
+/// A row in the Friends Leaderboard sorted by Blast Points (BP).
+class FriendLeaderboardEntry {
+  final int rank;
+  final String userId;
+  final String username;
+  final String? avatarUrl;
+  final int blastPoints;
+  final int totalWins;
+  final int totalLosses;
+  final bool isGuest;
+  final bool isMe;
+  final int h2hWins;
+  final int h2hLosses;
+  final int h2hDraws;
+
+  const FriendLeaderboardEntry({
+    required this.rank,
+    required this.userId,
+    required this.username,
+    this.avatarUrl,
+    required this.blastPoints,
+    required this.totalWins,
+    required this.totalLosses,
+    required this.isGuest,
+    required this.isMe,
+    this.h2hWins = 0,
+    this.h2hLosses = 0,
+    this.h2hDraws = 0,
+  });
+
+  factory FriendLeaderboardEntry.fromJson(Map<String, dynamic> json) {
+    return FriendLeaderboardEntry(
+      rank: json['rank'] as int? ?? 1,
+      userId: json['user_id'] as String,
+      username: (json['username'] as String?)?.trim().isNotEmpty == true
+          ? (json['username'] as String).trim()
+          : 'Player',
+      avatarUrl: json['avatar_url'] as String?,
+      blastPoints: json['blast_points'] as int? ?? 1200,
+      totalWins: json['total_wins'] as int? ?? 0,
+      totalLosses: json['total_losses'] as int? ?? 0,
+      isGuest: json['is_guest'] as bool? ?? false,
+      isMe: json['is_me'] as bool? ?? false,
+      h2hWins: json['h2h_wins'] as int? ?? 0,
+      h2hLosses: json['h2h_losses'] as int? ?? 0,
+      h2hDraws: json['h2h_draws'] as int? ?? 0,
+    );
+  }
+
+  bool get hasH2h => (h2hWins + h2hLosses + h2hDraws) > 0;
+
+  String get h2hLabel => h2hDraws > 0
+      ? '$h2hWins–$h2hLosses–$h2hDraws'
+      : '$h2hWins–$h2hLosses';
+}

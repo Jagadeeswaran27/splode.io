@@ -10,11 +10,12 @@ import 'package:client/presentation/core/widgets/splode_segmented_control.dart';
 import 'package:client/presentation/social/providers/social_provider.dart';
 import 'package:client/presentation/social/widgets/add_friend_tab.dart';
 import 'package:client/presentation/social/widgets/friend_requests_tab.dart';
+import 'package:client/presentation/social/widgets/friends_leaderboard_tab.dart';
 import 'package:client/presentation/social/widgets/friends_list_tab.dart';
 
-enum FriendsTab { friends, requests, add }
+enum FriendsTab { friends, ranks, requests, add }
 
-/// Friends hub with `FRIENDS`, `REQUESTS`, and `ADD` tabs reusing
+/// Friends hub with `FRIENDS`, `RANKS`, `REQUESTS`, and `ADD` tabs reusing
 /// [SplodeSegmentedControl].
 class FriendsScreen extends ConsumerStatefulWidget {
   const FriendsScreen({super.key});
@@ -74,13 +75,17 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
                     padding: const EdgeInsets.fromLTRB(24, 10, 24, 12),
                     child: SplodeSegmentedControl<FriendsTab>(
                       compact: true,
-                      fontSize: 12,
-                      letterSpacing: 1.0,
+                      fontSize: 11,
+                      letterSpacing: 0.7,
                       selectedLabelColor: SplodeColors.goldHighlight,
                       items: [
                         const SplodeSegmentItem(
                           value: FriendsTab.friends,
                           label: 'FRIENDS',
+                        ),
+                        const SplodeSegmentItem(
+                          value: FriendsTab.ranks,
+                          label: 'RANKS',
                         ),
                         SplodeSegmentItem(
                           value: FriendsTab.requests,
@@ -103,6 +108,11 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
                       child: switch (_selectedTab) {
                         FriendsTab.friends => FriendsListTab(
                           key: const ValueKey('social_friends'),
+                          onAddTap: () =>
+                              setState(() => _selectedTab = FriendsTab.add),
+                        ),
+                        FriendsTab.ranks => FriendsLeaderboardTab(
+                          key: const ValueKey('social_ranks'),
                           onAddTap: () =>
                               setState(() => _selectedTab = FriendsTab.add),
                         ),

@@ -31,6 +31,45 @@ class _StubSocialService extends SocialService {
   ];
 
   @override
+  Future<List<FriendLeaderboardEntry>> fetchFriendsLeaderboard() async => const [
+    FriendLeaderboardEntry(
+      rank: 1,
+      userId: 'u-2',
+      username: 'Maya',
+      blastPoints: 1320,
+      totalWins: 8,
+      totalLosses: 3,
+      isGuest: false,
+      isMe: false,
+      h2hWins: 2,
+      h2hLosses: 1,
+    ),
+    FriendLeaderboardEntry(
+      rank: 2,
+      userId: 'u-1',
+      username: 'Hero',
+      blastPoints: 1250,
+      totalWins: 5,
+      totalLosses: 4,
+      isGuest: false,
+      isMe: true,
+    ),
+  ];
+
+  @override
+  Future<FriendH2hStats> fetchFriendH2hStats(String friendUserId) async =>
+      FriendH2hStats(
+        wins: 2,
+        losses: 1,
+        draws: 0,
+        totalMatches: 3,
+        rankedWins: 1,
+        rankedLosses: 1,
+        lastPlayedAt: DateTime.utc(2026, 12, 27),
+        lastResult: 'win',
+      );
+
+  @override
   void Function()? subscribeToFriendships({
     required String userId,
     required void Function() onChange,
@@ -100,6 +139,26 @@ void main() {
       expect(find.text('SPL-K7M9P2'), findsOneWidget);
       expect(find.text('Maya'), findsOneWidget);
       expect(find.text('REQUESTS (1)'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // Tap friend row to open head-to-head sheet.
+      await tester.tap(find.text('Maya'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('HEAD-TO-HEAD'), findsOneWidget);
+      expect(find.text('67% win rate · 3 matches'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      Navigator.of(tester.element(find.text('HEAD-TO-HEAD'))).pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+
+      // Switch to Ranks (Leaderboard) tab.
+      await tester.tap(find.text('RANKS'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 260));
+      expect(find.text('#1'), findsOneWidget);
+      expect(find.text('YOU'), findsOneWidget);
+      expect(find.text('8W 3L · H2H 2–1'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
       // Switch to Requests tab.

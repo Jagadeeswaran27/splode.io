@@ -8,6 +8,7 @@ import 'package:client/presentation/core/utils/splode_snackbar.dart';
 import 'package:client/presentation/core/widgets/splode_dialog.dart';
 import 'package:client/presentation/social/providers/social_provider.dart';
 import 'package:client/presentation/social/widgets/friend_code_card.dart';
+import 'package:client/presentation/social/widgets/friend_h2h_sheet.dart';
 import 'package:client/presentation/social/widgets/friend_player_row.dart';
 
 enum _FriendMenuAction { remove, block }
@@ -133,50 +134,62 @@ class FriendsListTab extends ConsumerWidget {
             _SectionHeading('FRIENDS (${friends.length})'),
             const SizedBox(height: 10),
             for (final friend in friends) ...[
-              FriendPlayerRow(
-                username: friend.username,
-                isGuest: friend.isGuest,
-                subtitle:
-                    '${friend.blastPoints} BP · ${friend.totalWins}W ${friend.totalLosses}L',
-                trailing: state.busyIds.contains(friend.userId)
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: SplodeColors.gold,
-                        ),
-                      )
-                    : PopupMenuButton<_FriendMenuAction>(
-                        color: SplodeColors.dialogBackground,
-                        icon: const Icon(
-                          Icons.more_vert_rounded,
-                          color: Colors.white54,
-                          size: 20,
-                        ),
-                        onSelected: (action) =>
-                            _handleMenuAction(context, ref, friend, action),
-                        itemBuilder: (_) => [
-                          PopupMenuItem(
-                            value: _FriendMenuAction.remove,
-                            child: Text(
-                              'Remove friend',
-                              style: SplodeTextStyles.inter(
-                                color: Colors.white,
+              InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: () => showFriendH2hSheet(
+                  context,
+                  friendUserId: friend.userId,
+                  username: friend.username,
+                  blastPoints: friend.blastPoints,
+                  totalWins: friend.totalWins,
+                  totalLosses: friend.totalLosses,
+                  isGuest: friend.isGuest,
+                ),
+                child: FriendPlayerRow(
+                  username: friend.username,
+                  isGuest: friend.isGuest,
+                  subtitle:
+                      '${friend.blastPoints} BP · ${friend.totalWins}W ${friend.totalLosses}L',
+                  trailing: state.busyIds.contains(friend.userId)
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: SplodeColors.gold,
+                          ),
+                        )
+                      : PopupMenuButton<_FriendMenuAction>(
+                          color: SplodeColors.dialogBackground,
+                          icon: const Icon(
+                            Icons.more_vert_rounded,
+                            color: Colors.white54,
+                            size: 20,
+                          ),
+                          onSelected: (action) =>
+                              _handleMenuAction(context, ref, friend, action),
+                          itemBuilder: (_) => [
+                            PopupMenuItem(
+                              value: _FriendMenuAction.remove,
+                              child: Text(
+                                'Remove friend',
+                                style: SplodeTextStyles.inter(
+                                  color: Colors.white,
+                                ),
                               ),
                             ),
-                          ),
-                          PopupMenuItem(
-                            value: _FriendMenuAction.block,
-                            child: Text(
-                              'Block player',
-                              style: SplodeTextStyles.inter(
-                                color: SplodeColors.danger,
+                            PopupMenuItem(
+                              value: _FriendMenuAction.block,
+                              child: Text(
+                                'Block player',
+                                style: SplodeTextStyles.inter(
+                                  color: SplodeColors.danger,
+                                ),
                               ),
                             ),
-                          ),
-                        ],
-                      ),
+                          ],
+                        ),
+                ),
               ),
               const SizedBox(height: 10),
             ],

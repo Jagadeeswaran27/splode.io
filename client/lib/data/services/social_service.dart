@@ -82,6 +82,31 @@ class SocialService {
     await _client.rpc('unblock_user', params: {'p_target_id': targetUserId});
   }
 
+  Future<FriendH2hStats> fetchFriendH2hStats(String friendUserId) async {
+    final result = await _client.rpc(
+      'get_friend_h2h_stats',
+      params: {'p_friend_id': friendUserId},
+    );
+    if (result is Map<String, dynamic>) {
+      return FriendH2hStats.fromJson(result);
+    }
+    if (result is Map) {
+      return FriendH2hStats.fromJson(Map<String, dynamic>.from(result));
+    }
+    return const FriendH2hStats();
+  }
+
+  Future<List<FriendLeaderboardEntry>> fetchFriendsLeaderboard() async {
+    final result = await _client.rpc('get_friends_leaderboard');
+    if (result is! List) return const [];
+    return result
+        .whereType<Map>()
+        .map(
+          (e) => FriendLeaderboardEntry.fromJson(Map<String, dynamic>.from(e)),
+        )
+        .toList(growable: false);
+  }
+
   /// Subscribes to realtime Postgres changes on `public.friendships` for
   /// [userId]. Returns a cancel callback that unsubscribes and removes the channel.
   void Function()? subscribeToFriendships({
