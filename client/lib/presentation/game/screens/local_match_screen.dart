@@ -234,9 +234,14 @@ class _LocalMatchScreenState extends ConsumerState<LocalMatchScreen>
     GameState viewedState,
     MatchConfig matchConfig,
   ) {
+    final isInteractive = liveState.turnCount == viewedState.turnCount &&
+        !liveState.isGameOver &&
+        !matchConfig.players[liveState.currentPlayerIndex].isAi;
+
     return GameBoardWidget(
       gameState: viewedState,
       matchConfig: matchConfig,
+      interactivePlayerId: isInteractive ? liveState.currentPlayer : null,
       onCellTapped: (row, col) {
         if (liveState.turnCount != viewedState.turnCount ||
             liveState.isGameOver) {

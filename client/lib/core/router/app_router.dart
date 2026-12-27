@@ -21,6 +21,7 @@ import 'package:client/presentation/online/screens/online_match_replay_screen.da
 import 'package:client/presentation/online/screens/online_match_screen.dart';
 import 'package:client/presentation/online/screens/online_matchmaking_screen.dart';
 import 'package:client/presentation/online/screens/online_mode_hub_screen.dart';
+import 'package:client/presentation/social/screens/friends_screen.dart';
 
 /// Provider for the application's GoRouter instance.
 /// It uses a refreshListenable to handle auth redirects dynamically.
@@ -97,6 +98,11 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             path: 'archive',
             name: 'battle_archive',
             builder: (context, state) => const BattleArchiveScreen(),
+          ),
+          GoRoute(
+            path: 'friends',
+            name: 'friends',
+            builder: (context, state) => const FriendsScreen(),
           ),
           GoRoute(
             path: 'replay',

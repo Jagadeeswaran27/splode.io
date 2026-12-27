@@ -2,9 +2,31 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'package:client/presentation/online/providers/online_match_provider.dart';
+import 'package:client/core/providers/supabase_provider.dart';
 import 'package:client/data/services/online_ws_service.dart';
+import 'package:client/presentation/online/providers/online_match_provider.dart';
+
+class _FakeGoTrueClient implements GoTrueClient {
+  final Session? session;
+  _FakeGoTrueClient(this.session);
+
+  @override
+  Session? get currentSession => session;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeSupabaseClient implements SupabaseClient {
+  @override
+  final GoTrueClient auth;
+  _FakeSupabaseClient(this.auth);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 class _FakeWsService extends OnlineWsService {
   final _controller = StreamController<OnlineWsEvent>.broadcast();
@@ -208,6 +230,88 @@ void main() {
       expect(after.isAnimating, isFalse);
       expect(after.phase, OnlineMatchPhase.finished);
       expect(after.result?.winnerId, 'u-1');
+    });
+
+    test('populates myUserId on match.found when bypassing startQueue',
+        () async {
+      final ws = _FakeWsService();
+      final user = User(
+        id: 'u-challenger',
+        appMetadata: const {},
+        userMetadata: const {},
+        aud: 'authenticated',
+        createdAt: '2026-12-27T00:00:00.000Z',
+      );
+      final fakeSb = _FakeSupabaseClient(
+        _FakeGoTrueClient(
+          Session(
+            accessToken: 'tok',
+            tokenType: 'bearer',
+            user: user,
+          ),
+        ),
+      );
+
+      final container = ProviderContainer(
+        overrides: [
+          supabaseClientProvider.overrideWithValue(fakeSb),
+          onlineWsServiceProvider.overrideWith((ref) {
+            ref.onDispose(ws.dispose);
+            return ws;
+          }),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      container.read(onlineMatchProvider);
+
+      ws.emit('match.found', {
+        'snapshot': {
+          'match_id': 'm-duel',
+          'mode': 'casual',
+          'turn_seconds': 30,
+          'turn_deadline_ms': 0,
+          'players': [
+            {
+              'user_id': 'u-challenger',
+              'username': 'Jagadeeswaran',
+              'seat_index': 0,
+              'color': '#D4A44C',
+              'rating': 1223,
+            },
+            {
+              'user_id': 'u-guest',
+              'username': 'Guest_6894a',
+              'seat_index': 1,
+              'color': '#F5F0E8',
+              'rating': 1200,
+            },
+          ],
+          'state': {
+            'rows': 2,
+            'cols': 2,
+            'players': ['u-challenger', 'u-guest'],
+            'current_player_index': 0,
+            'is_game_over': false,
+            'turn_count': 0,
+            'board': [
+              [
+                {'owner_id': null, 'orb_count': 0},
+                {'owner_id': null, 'orb_count': 0},
+              ],
+              [
+                {'owner_id': null, 'orb_count': 0},
+                {'owner_id': null, 'orb_count': 0},
+              ],
+            ],
+          },
+        },
+      });
+      await pumpEventQueue();
+
+      final matchState = container.read(onlineMatchProvider);
+      expect(matchState.myUserId, 'u-challenger');
+      expect(matchState.isMyTurn, isTrue);
     });
   });
 }

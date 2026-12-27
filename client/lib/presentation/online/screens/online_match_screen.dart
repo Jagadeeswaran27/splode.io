@@ -12,6 +12,8 @@ import 'package:client/presentation/core/widgets/splode_app_bar.dart';
 import 'package:client/presentation/core/widgets/splode_dialog.dart';
 import 'package:client/presentation/game/widgets/game_board_widget.dart';
 import 'package:client/presentation/online/providers/online_match_provider.dart';
+import 'package:client/presentation/online/widgets/match_emote_bubble.dart';
+import 'package:client/presentation/online/widgets/match_emote_picker.dart';
 import 'package:client/presentation/online/widgets/online_connection_banners.dart';
 import 'package:client/presentation/online/widgets/online_match_over_overlay.dart';
 import 'package:client/presentation/online/widgets/online_turn_header.dart';
@@ -91,6 +93,17 @@ class OnlineMatchScreen extends ConsumerWidget {
             }
           },
           actions: [
+            if (!isFinished)
+              IconButton(
+                tooltip: 'Emotes',
+                icon: const Icon(Icons.mood_rounded, color: Colors.white),
+                onPressed: () => showMatchEmoteSheet(
+                  context,
+                  onSelect: (emote) {
+                    ref.read(onlineMatchProvider.notifier).sendEmote(emote);
+                  },
+                ),
+              ),
             IconButton(
               tooltip: 'Match replay',
               icon: const Icon(Icons.history_rounded, color: Colors.white),
@@ -142,14 +155,45 @@ class OnlineMatchScreen extends ConsumerWidget {
                       fallbackSeconds: matchState.disconnectGraceSeconds,
                     ),
                   Expanded(
-                    child: GameBoardWidget(
-                      gameState: boardState,
-                      matchConfig: snapshot.toMatchConfig(),
-                      onCellTapped: (row, col) {
-                        ref
-                            .read(onlineMatchProvider.notifier)
-                            .submitMove(row, col);
-                      },
+                    child: Stack(
+                      children: [
+                        GameBoardWidget(
+                          gameState: boardState,
+                          matchConfig: snapshot.toMatchConfig(),
+                          interactivePlayerId: (!matchState.isViewingHistory &&
+                                  matchState.isMyTurn &&
+                                  !matchState.isAnimating)
+                              ? matchState.myUserId
+                              : null,
+                          onCellTapped: (row, col) {
+                            ref
+                                .read(onlineMatchProvider.notifier)
+                                .submitMove(row, col);
+                          },
+                        ),
+                        if (matchState.activeEmote != null)
+                          Builder(
+                            builder: (_) {
+                              final emoteEvent = matchState.activeEmote!;
+                              final seatIndex = snapshot.players.indexWhere(
+                                (p) => p.userId == emoteEvent.userId,
+                              );
+                              final senderColor = seatIndex >= 0
+                                  ? snapshot.players[seatIndex].color
+                                  : SplodeColors.gold;
+                              return Positioned(
+                                top: 0,
+                                left: 0,
+                                right: 0,
+                                child: MatchEmoteBubble(
+                                  event: emoteEvent,
+                                  accentColor: senderColor,
+                                  alignLeft: seatIndex <= 0,
+                                ),
+                              );
+                            },
+                          ),
+                      ],
                     ),
                   ),
                   Padding(
@@ -192,6 +236,14 @@ class OnlineMatchScreen extends ConsumerWidget {
               OnlineMatchOverOverlay(
                 result: matchState.result!,
                 myUserId: matchState.myUserId,
+                opponentUserId: snapshot.players
+                    .where((p) => p.userId != matchState.myUserId)
+                    .firstOrNull
+                    ?.userId,
+                opponentName: snapshot.players
+                    .where((p) => p.userId != matchState.myUserId)
+                    .firstOrNull
+                    ?.username,
                 onDone: () {
                   ref.read(onlineMatchProvider.notifier).leaveMatch();
                   context.pop();

@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"fmt"
+	"net/url"
 
 	"github.com/Jagadeeswaran27/splode.io/backend/internal/room"
 	"github.com/Jagadeeswaran27/splode.io/backend/internal/supabase"
@@ -113,4 +114,53 @@ func (s *SupabaseStore) RecordMatchResult(ctx context.Context, res room.Result) 
 		return fmt.Errorf("store: record_match_result rpc: %w", err)
 	}
 	return nil
+}
+
+type friendshipPairRow struct {
+	RequesterID string `json:"requester_id"`
+	AddresseeID string `json:"addressee_id"`
+}
+
+// GetAcceptedFriendIDs returns all accepted friend user IDs for userID.
+func (s *SupabaseStore) GetAcceptedFriendIDs(ctx context.Context, userID string) ([]string, error) {
+	var rows []friendshipPairRow
+	err := s.client.RestGet(
+		ctx,
+		supabase.RestGetRequest{
+			Table: "friendships",
+			Query: url.Values{
+				"select": []string{"requester_id,addressee_id"},
+				"status": []string{"eq.accepted"},
+				"or":     []string{fmt.Sprintf("(requester_id.eq.%s,addressee_id.eq.%s)", userID, userID)},
+			},
+		},
+		&rows,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("store: fetch accepted friends: %w", err)
+	}
+
+	ids := make([]string, 0, len(rows))
+	for _, row := range rows {
+		if row.RequesterID == userID {
+			ids = append(ids, row.AddresseeID)
+		} else {
+			ids = append(ids, row.RequesterID)
+		}
+	}
+	return ids, nil
+}
+
+// AreFriends reports whether userA and userB have an accepted friendship.
+func (s *SupabaseStore) AreFriends(ctx context.Context, userA, userB string) (bool, error) {
+	ids, err := s.GetAcceptedFriendIDs(ctx, userA)
+	if err != nil {
+		return false, err
+	}
+	for _, id := range ids {
+		if id == userB {
+			return true, nil
+		}
+	}
+	return false, nil
 }

@@ -1,4 +1,5 @@
 import 'package:client/domain/models/game_state.dart';
+import 'package:client/domain/models/match_emote.dart';
 import 'package:client/presentation/online/models/online_match_models.dart';
 
 enum OnlineMatchPhase { idle, connecting, queued, playing, finished }
@@ -18,6 +19,7 @@ class OnlineMatchState {
   final bool isAnimating;
   final List<GameState> history;
   final int? viewIndex;
+  final ActiveEmoteEvent? activeEmote;
   final String? errorMessage;
 
   const OnlineMatchState({
@@ -34,6 +36,7 @@ class OnlineMatchState {
     this.isAnimating = false,
     this.history = const [],
     this.viewIndex,
+    this.activeEmote,
     this.errorMessage,
   });
 
@@ -51,6 +54,7 @@ class OnlineMatchState {
     bool? isAnimating,
     List<GameState>? history,
     int? Function()? viewIndex,
+    ActiveEmoteEvent? Function()? activeEmote,
     String? Function()? errorMessage,
   }) {
     return OnlineMatchState(
@@ -69,6 +73,7 @@ class OnlineMatchState {
       isAnimating: isAnimating ?? this.isAnimating,
       history: history ?? this.history,
       viewIndex: viewIndex != null ? viewIndex() : this.viewIndex,
+      activeEmote: activeEmote != null ? activeEmote() : this.activeEmote,
       errorMessage: errorMessage != null ? errorMessage() : this.errorMessage,
     );
   }
