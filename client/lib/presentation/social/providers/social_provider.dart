@@ -10,8 +10,16 @@ import 'package:client/domain/models/social_models.dart';
 import 'package:client/presentation/auth/providers/auth_provider.dart';
 
 final socialServiceProvider = Provider<SocialService>((ref) {
-  final client = ref.read(supabaseClientProvider);
-  return SocialService(clientProvider: () => client);
+  SupabaseClient? cachedClient;
+  return SocialService(
+    clientProvider: () {
+      final existing = cachedClient;
+      if (existing != null) return existing;
+      final client = ref.read(supabaseClientProvider);
+      cachedClient = client;
+      return client;
+    },
+  );
 });
 
 /// Extracts a readable error message from Supabase RPC exceptions.
