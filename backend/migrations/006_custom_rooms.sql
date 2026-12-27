@@ -17,5 +17,4 @@ alter table public.matches
 create index if not exists idx_matches_room_code
   on public.matches (room_code)
   where room_code is not null;
-
 commit;
