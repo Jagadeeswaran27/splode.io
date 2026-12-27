@@ -119,12 +119,12 @@ func NewServer(sb SupabaseClient, opts Options) *Server {
 	}
 
 	s := &Server{
-		supabase:   sb,
-		logger:     logger,
-		matchmaker: mm,
-		rooms:      rooms,
-		store:      opts.Store,
-		friends:    friends,
+		supabase:    sb,
+		logger:      logger,
+		matchmaker:  mm,
+		rooms:       rooms,
+		store:       opts.Store,
+		friends:     friends,
 		wsClients:   make(map[string]*wsConn),
 		challenges:  make(map[string]*pendingChallenge),
 		lastEmoteAt: make(map[string]time.Time),
