@@ -9,6 +9,6 @@ enum AiDifficulty {
   /// Tactician bot. Minimax, looks 3 moves ahead.
   hard,
 
-  /// Grandmaster bot. Iterative Deepening with strict time limit.
+  /// Grandmaster bot. Iterative Deepening with a device-independent node budget.
   expert,
 }

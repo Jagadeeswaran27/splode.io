@@ -3,86 +3,123 @@ import 'dart:math';
 import 'package:client/domain/models/ai_difficulty.dart';
 import 'package:client/domain/models/fast_board.dart';
 
+typedef _ScoredMove = ({int move, double score});
+
+class _SearchBudget {
+  final int maxNodes;
+  int nodesVisited = 0;
+
+  _SearchBudget(this.maxNodes);
+
+  bool get exhausted => nodesVisited >= maxNodes;
+
+  bool consume() {
+    nodesVisited++;
+    return nodesVisited > maxNodes;
+  }
+}
+
 class AiEngine {
   static final _random = Random();
-  static bool _timeIsUp = false;
 
-  /// Entry point for AI computation
+  static const double mediumSlipChance = 0.32;
+  static const double hardSlipChance = 0.18;
+  static const double expertSlipChance = 0.05;
+
+  /// Fixed node budget for Expert iterative deepening so difficulty stays
+  /// identical across fast and slow devices.
+  static const int expertNodeBudget = 40000;
+  static const int expertMaxDepth = 10;
+
+  /// Entry point for AI computation.
+  ///
+  /// Pass an explicit [random] instance in tests for deterministic results.
   static int computeBestMove(
     FastBoard board,
     AiDifficulty difficulty,
-    int aiPlayerIndex,
-  ) {
+    int aiPlayerIndex, {
+    Random? random,
+  }) {
+    final rng = random ?? _random;
     switch (difficulty) {
       case AiDifficulty.easy:
-        return _computeEasy(board, aiPlayerIndex);
+        return _computeEasy(board, aiPlayerIndex, rng);
       case AiDifficulty.medium:
-        return _computeMedium(board, aiPlayerIndex);
+        return _computeMedium(board, aiPlayerIndex, rng);
       case AiDifficulty.hard:
-        return _computeHard(board, aiPlayerIndex);
+        return _computeHard(board, aiPlayerIndex, rng);
       case AiDifficulty.expert:
-        return _computeExpert(board, aiPlayerIndex);
+        return _computeExpert(board, aiPlayerIndex, rng);
     }
   }
 
   /// EASY: Random move, mostly. Slight bias to empty cells if available.
-  static int _computeEasy(FastBoard board, int aiPlayerIndex) {
+  static int _computeEasy(FastBoard board, int aiPlayerIndex, Random rng) {
     final validMoves = board.getValidMoves(aiPlayerIndex);
     if (validMoves.isEmpty) return -1;
 
     final emptyMoves = validMoves
         .where((idx) => FastBoard.getOwner(board.grid[idx]) == 0)
         .toList();
-    if (emptyMoves.isNotEmpty && _random.nextDouble() > 0.3) {
-      return emptyMoves[_random.nextInt(emptyMoves.length)];
+    if (emptyMoves.isNotEmpty && rng.nextDouble() > 0.3) {
+      return emptyMoves[rng.nextInt(emptyMoves.length)];
     }
 
-    return validMoves[_random.nextInt(validMoves.length)];
+    return validMoves[rng.nextInt(validMoves.length)];
   }
 
-  /// MEDIUM: Greedy. Looks 1 move ahead. Picks the move yielding the best immediate board score.
-  static int _computeMedium(FastBoard board, int aiPlayerIndex) {
-    final validMoves = board.getValidMoves(aiPlayerIndex);
-    if (validMoves.isEmpty) return -1;
-
-    int bestMove = validMoves[0];
-    double bestScore = -double.infinity;
-
-    for (final move in validMoves) {
-      final simBoard = board.clone();
-      final r = move ~/ board.cols;
-      final c = move % board.cols;
-
-      simBoard.executeMove(r, c, aiPlayerIndex);
-      final score = simBoard.evaluateScore(aiPlayerIndex);
-
-      if (score > bestScore) {
-        bestScore = score;
-        bestMove = move;
-      }
-    }
-
-    return bestMove;
-  }
-
-  /// HARD: Minimax with Alpha-Beta Pruning. Fixed depth 3.
-  static int _computeHard(FastBoard board, int aiPlayerIndex) {
-    final validMoves = board.getValidMoves(aiPlayerIndex);
+  /// MEDIUM: 1-ply greedy with randomized tie-breaking and human-like mistakes.
+  ///
+  /// On slip turns (~32%), ignores bomb-vulnerability awareness and picks from
+  /// ranks #2–#5 so new players can bait traps and win fairly.
+  static int _computeMedium(FastBoard board, int aiPlayerIndex, Random rng) {
+    final validMoves = board.getValidMoves(aiPlayerIndex)..shuffle(rng);
     if (validMoves.isEmpty) return -1;
     if (validMoves.length == 1) return validMoves[0];
 
-    int bestMove = validMoves[0];
-    double bestScore = -double.infinity;
+    final winningMove = _findImmediateWin(board, validMoves, aiPlayerIndex);
+    if (winningMove != null) return winningMove;
+
+    final isSlip = rng.nextDouble() < mediumSlipChance;
+    final scored = <_ScoredMove>[];
+    for (final move in validMoves) {
+      final simBoard = board.clone();
+      simBoard.executeMove(move ~/ board.cols, move % board.cols, aiPlayerIndex);
+      scored.add((
+        move: move,
+        score: simBoard.evaluateScore(
+          aiPlayerIndex,
+          includeVulnerability: !isSlip,
+        ),
+      ));
+    }
+
+    return _selectScoredMove(
+      scored,
+      rng,
+      slip: isSlip,
+      maxSlipRank: 5,
+    );
+  }
+
+  /// HARD: Minimax with Alpha-Beta Pruning (depth 3), randomized tie-breaking,
+  /// and an ~18% chance to slip to the #2 or #3 move (never missing a 1-move win).
+  static int _computeHard(FastBoard board, int aiPlayerIndex, Random rng) {
+    final validMoves = board.getValidMoves(aiPlayerIndex)..shuffle(rng);
+    if (validMoves.isEmpty) return -1;
+    if (validMoves.length == 1) return validMoves[0];
+
+    final winningMove = _findImmediateWin(board, validMoves, aiPlayerIndex);
+    if (winningMove != null) return winningMove;
+
     const int maxDepth = 3;
+    final scored = <_ScoredMove>[];
 
     for (final move in validMoves) {
       final simBoard = board.clone();
-      final r = move ~/ board.cols;
-      final c = move % board.cols;
+      simBoard.executeMove(move ~/ board.cols, move % board.cols, aiPlayerIndex);
 
-      simBoard.executeMove(r, c, aiPlayerIndex);
-
-      double score = _minimax(
+      final score = _minimax(
         simBoard,
         maxDepth - 1,
         false, // Next turn is enemy
@@ -90,75 +127,101 @@ class AiEngine {
         double.infinity,
         aiPlayerIndex,
       );
-
-      if (score > bestScore) {
-        bestScore = score;
-        bestMove = move;
-      }
+      scored.add((move: move, score: score));
     }
 
-    return bestMove;
+    final isSlip = rng.nextDouble() < hardSlipChance;
+    return _selectScoredMove(scored, rng, slip: isSlip, maxSlipRank: 3);
   }
 
-  /// EXPERT: Iterative Deepening with strict time limit.
-  static int _computeExpert(FastBoard board, int aiPlayerIndex) {
-    final validMoves = board.getValidMoves(aiPlayerIndex);
+  /// EXPERT: Iterative Deepening with a fixed node budget (device-independent),
+  /// randomized tie-breaking, and a subtle 5% chance to slip to #2 or #3.
+  static int _computeExpert(FastBoard board, int aiPlayerIndex, Random rng) {
+    final validMoves = board.getValidMoves(aiPlayerIndex)..shuffle(rng);
     if (validMoves.isEmpty) return -1;
     if (validMoves.length == 1) return validMoves[0];
 
-    int bestMove = validMoves[0];
-    _timeIsUp = false;
+    final winningMove = _findImmediateWin(board, validMoves, aiPlayerIndex);
+    if (winningMove != null) return winningMove;
 
-    // Time limit: 1400 milliseconds (to leave 100ms buffer for isolate transfer if targeting 1.5s)
-    final stopwatch = Stopwatch()..start();
-    const timeLimitMs = 1400;
+    List<_ScoredMove> lastCompleted = [
+      for (final move in validMoves) (move: move, score: 0.0),
+    ];
+    final budget = _SearchBudget(expertNodeBudget);
 
     int currentDepth = 1;
-
-    while (!_timeIsUp && currentDepth <= 10) {
-      // Max depth cap for safety
-      int currentBestMove = bestMove;
-      double bestScore = -double.infinity;
+    while (!budget.exhausted && currentDepth <= expertMaxDepth) {
+      final currentScored = <_ScoredMove>[];
 
       for (final move in validMoves) {
-        if (stopwatch.elapsedMilliseconds > timeLimitMs) {
-          _timeIsUp = true;
-          break;
-        }
+        if (budget.consume()) break;
 
         final simBoard = board.clone();
-        final r = move ~/ board.cols;
-        final c = move % board.cols;
+        simBoard.executeMove(
+          move ~/ board.cols,
+          move % board.cols,
+          aiPlayerIndex,
+        );
 
-        simBoard.executeMove(r, c, aiPlayerIndex);
-
-        double score = _minimax(
+        final score = _minimax(
           simBoard,
           currentDepth - 1,
           false,
           -double.infinity,
           double.infinity,
           aiPlayerIndex,
-          stopwatch,
-          timeLimitMs,
+          budget,
         );
 
-        if (_timeIsUp) break;
-
-        if (score > bestScore) {
-          bestScore = score;
-          currentBestMove = move;
-        }
+        if (budget.exhausted) break;
+        currentScored.add((move: move, score: score));
       }
 
-      if (!_timeIsUp) {
-        bestMove = currentBestMove;
+      if (!budget.exhausted && currentScored.isNotEmpty) {
+        lastCompleted = currentScored;
       }
 
       currentDepth++;
     }
 
-    return bestMove;
+    final isSlip = rng.nextDouble() < expertSlipChance;
+    return _selectScoredMove(lastCompleted, rng, slip: isSlip, maxSlipRank: 3);
+  }
+
+  /// Returns the first immediate winning move in [validMoves], or `null`.
+  static int? _findImmediateWin(
+    FastBoard board,
+    List<int> validMoves,
+    int aiPlayerIndex,
+  ) {
+    for (final move in validMoves) {
+      final simBoard = board.clone();
+      simBoard.executeMove(move ~/ board.cols, move % board.cols, aiPlayerIndex);
+      if (simBoard.checkWinCondition() &&
+          simBoard.evaluateScore(aiPlayerIndex) >= 10000.0) {
+        return move;
+      }
+    }
+    return null;
+  }
+
+  /// Picks #1 normally, or a random candidate from ranks #2..[maxSlipRank] on a slip.
+  static int _selectScoredMove(
+    List<_ScoredMove> scored,
+    Random rng, {
+    required bool slip,
+    required int maxSlipRank,
+  }) {
+    if (scored.isEmpty) return -1;
+    scored.sort((a, b) => b.score.compareTo(a.score));
+
+    if (slip && scored.length > 1) {
+      final upperExclusive = min(maxSlipRank, scored.length);
+      final slipIndex = 1 + rng.nextInt(upperExclusive - 1);
+      return scored[slipIndex].move;
+    }
+
+    return scored.first.move;
   }
 
   static double _minimax(
@@ -168,13 +231,9 @@ class AiEngine {
     double alpha,
     double beta,
     int aiPlayerIndex, [
-    Stopwatch? stopwatch,
-    int? timeLimitMs,
+    _SearchBudget? budget,
   ]) {
-    if (stopwatch != null &&
-        timeLimitMs != null &&
-        stopwatch.elapsedMilliseconds > timeLimitMs) {
-      _timeIsUp = true;
+    if (budget != null && budget.consume()) {
       return 0.0;
     }
 
@@ -200,17 +259,16 @@ class AiEngine {
           move % board.cols,
           currentPlayerIndex,
         );
-        double eval = _minimax(
+        final eval = _minimax(
           simBoard,
           depth - 1,
           false,
           alpha,
           beta,
           aiPlayerIndex,
-          stopwatch,
-          timeLimitMs,
+          budget,
         );
-        if (_timeIsUp) return 0.0;
+        if (budget != null && budget.exhausted) return 0.0;
 
         maxEval = max(maxEval, eval);
         alpha = max(alpha, eval);
@@ -226,17 +284,16 @@ class AiEngine {
           move % board.cols,
           currentPlayerIndex,
         );
-        double eval = _minimax(
+        final eval = _minimax(
           simBoard,
           depth - 1,
           true,
           alpha,
           beta,
           aiPlayerIndex,
-          stopwatch,
-          timeLimitMs,
+          budget,
         );
-        if (_timeIsUp) return 0.0;
+        if (budget != null && budget.exhausted) return 0.0;
 
         minEval = min(minEval, eval);
         beta = min(beta, eval);
