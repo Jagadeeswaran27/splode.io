@@ -173,7 +173,10 @@ class FastBoard {
 
   /// Calculates a heuristic score for the current board from the perspective of [evaluatingPlayer].
   /// Higher is better for [evaluatingPlayer].
-  double evaluateScore(int evaluatingPlayer) {
+  ///
+  /// When [includeVulnerability] is `false`, adjacent unstable enemy bombs are
+  /// ignored (used on imperfect Medium turns so players can set traps).
+  double evaluateScore(int evaluatingPlayer, {bool includeVulnerability = true}) {
     if (checkWinCondition()) {
       // Check who won
       int activeOwner = 0;
@@ -215,29 +218,32 @@ class FastBoard {
           cellScore += 0.2; // Edge
         }
 
-        // Volatility check (is an enemy going to explode next to me?)
-        bool vulnerable = false;
-        final neighbors = [
-          if (r > 0) getIndex(r - 1, c),
-          if (r < rows - 1) getIndex(r + 1, c),
-          if (c > 0) getIndex(r, c - 1),
-          if (c < cols - 1) getIndex(r, c + 1),
-        ];
+        if (includeVulnerability) {
+          // Volatility check (is an enemy going to explode next to me?)
+          bool vulnerable = false;
+          final neighbors = [
+            if (r > 0) getIndex(r - 1, c),
+            if (r < rows - 1) getIndex(r + 1, c),
+            if (c > 0) getIndex(r, c - 1),
+            if (c < cols - 1) getIndex(r, c + 1),
+          ];
 
-        for (final nIdx in neighbors) {
-          final nOwner = getOwner(grid[nIdx]);
-          final nOrbs = getOrbs(grid[nIdx]);
-          final nr = nIdx ~/ cols;
-          final nc = nIdx % cols;
-          if (nOwner == enemyPlayer && nOrbs == getCriticalMass(nr, nc) - 1) {
-            vulnerable = true;
-            break;
+          for (final nIdx in neighbors) {
+            final nOwner = getOwner(grid[nIdx]);
+            final nOrbs = getOrbs(grid[nIdx]);
+            final nr = nIdx ~/ cols;
+            final nc = nIdx % cols;
+            if (nOwner == enemyPlayer &&
+                nOrbs == getCriticalMass(nr, nc) - 1) {
+              vulnerable = true;
+              break;
+            }
           }
-        }
 
-        if (vulnerable) {
-          cellScore -=
-              orbs * 1.5; // Heavily penalize having orbs near an unstable enemy
+          if (vulnerable) {
+            // Heavily penalize having orbs near an unstable enemy
+            cellScore -= orbs * 1.5;
+          }
         }
 
         if (owner == evaluatingPlayer) {
