@@ -19,14 +19,13 @@ Future<void> showBotArchiveInfoDialog(BuildContext context) {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _InfoSection(
-              heading: 'SAVED IN DATABASE',
+              heading: 'SAVED',
               accent: SplodeColors.teal,
               icon: Icons.check_circle_outline_rounded,
               items: [
-                'Finished VS Bot matches (Easy, Medium, Hard, Expert — win or loss).',
-                'Resigned ranked bot matches (Hard & Expert, after at least 1 move).',
-                'Difficulty, result, mode (ranked/casual), BP change, board size, turn count, and date/time.',
-                'Move history for replay (up to 500 moves; offline games sync once back online).',
+                'Finished bot matches',
+                'Resigned ranked matches (Hard & Expert)',
+                'Stats & replay moves (up to 500)',
               ],
             ),
             SizedBox(height: 16),
@@ -35,11 +34,8 @@ Future<void> showBotArchiveInfoDialog(BuildContext context) {
               accent: SplodeColors.defeat,
               icon: Icons.do_not_disturb_on_outlined,
               items: [
-                'Resigned casual bot matches (Easy, Medium, or unranked Hard/Expert).',
-                'Matches quit before any move is made.',
-                'Human-only Pass & Play matches.',
-                'Academy tutorial matches.',
-                'Custom player names or custom seat colors (replays use standard VS Bot colors).',
+                'Resigned casual matches',
+                'Matches quit before 1 move',
               ],
             ),
           ],

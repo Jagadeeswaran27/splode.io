@@ -130,7 +130,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 250));
     expect(find.text('What Gets Saved'), findsOneWidget);
-    expect(find.text('SAVED IN DATABASE'), findsOneWidget);
+    expect(find.text('SAVED'), findsOneWidget);
     expect(find.text('NOT SAVED'), findsOneWidget);
     await tester.tap(find.text('GOT IT'));
     await tester.pump();
