@@ -13,6 +13,7 @@ import 'package:client/presentation/core/widgets/splode_app_bar.dart';
 import 'package:client/presentation/game/widgets/game_board_widget.dart';
 import 'package:client/presentation/online/providers/online_history_provider.dart';
 import 'package:client/presentation/online/widgets/online_replay_summary_header.dart';
+import 'package:client/presentation/social/widgets/add_friend_action_button.dart';
 
 /// Read-only replay screen for a completed online multiplayer match fetched
 /// from Supabase and reconstructed deterministically with [GameEngine].
@@ -148,10 +149,20 @@ class _OnlineMatchReplayScreenState
     final viewedState = history[safeIndex];
     final isAtEnd = safeIndex == history.length - 1;
     final hasMoves = history.length > 1;
+    final opponent = match.opponentOf(currentUserId);
 
     return Column(
       children: [
         OnlineReplaySummaryHeader(match: match, currentUserId: currentUserId),
+        if (opponent != null && opponent.userId != currentUserId)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: AddFriendActionButton(
+              targetUserId: opponent.userId,
+              targetName: opponent.username,
+              compact: true,
+            ),
+          ),
         if (!hasMoves)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),

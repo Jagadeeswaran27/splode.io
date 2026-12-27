@@ -6,17 +6,22 @@ import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/presentation/core/widgets/auth_button.dart';
 import 'package:client/presentation/online/models/online_match_models.dart';
+import 'package:client/presentation/social/widgets/add_friend_action_button.dart';
 
 /// Frosted overlay shown when an online match finishes.
 class OnlineMatchOverOverlay extends StatelessWidget {
   final OnlineMatchResult result;
   final String? myUserId;
+  final String? opponentUserId;
+  final String? opponentName;
   final VoidCallback onDone;
 
   const OnlineMatchOverOverlay({
     super.key,
     required this.result,
     required this.myUserId,
+    this.opponentUserId,
+    this.opponentName,
     required this.onDone,
   });
 
@@ -123,7 +128,15 @@ class OnlineMatchOverOverlay extends StatelessWidget {
                         ),
                       ],
                     ],
-                    const SizedBox(height: 24),
+                    if (opponentUserId != null) ...[
+                      const SizedBox(height: 18),
+                      AddFriendActionButton(
+                        targetUserId: opponentUserId,
+                        targetName: opponentName ?? 'Opponent',
+                        compact: true,
+                      ),
+                    ],
+                    const SizedBox(height: 20),
                     AuthButton(
                       text: 'Back to Arena',
                       icon: const Icon(Icons.replay_rounded),

@@ -192,6 +192,14 @@ class OnlineMatchScreen extends ConsumerWidget {
               OnlineMatchOverOverlay(
                 result: matchState.result!,
                 myUserId: matchState.myUserId,
+                opponentUserId: snapshot.players
+                    .where((p) => p.userId != matchState.myUserId)
+                    .firstOrNull
+                    ?.userId,
+                opponentName: snapshot.players
+                    .where((p) => p.userId != matchState.myUserId)
+                    .firstOrNull
+                    ?.username,
                 onDone: () {
                   ref.read(onlineMatchProvider.notifier).leaveMatch();
                   context.pop();

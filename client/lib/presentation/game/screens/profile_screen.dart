@@ -12,6 +12,7 @@ import 'package:client/presentation/core/widgets/responsive_content_container.da
 import 'package:client/presentation/core/widgets/splode_app_bar.dart';
 import 'package:client/presentation/core/widgets/splode_dialog.dart';
 import 'package:client/presentation/game/widgets/profile_menu_tile.dart';
+import 'package:client/presentation/social/providers/social_provider.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -54,7 +55,7 @@ class ProfileScreen extends ConsumerWidget {
             children: [
               _buildProfileCard(context, ref),
               const SizedBox(height: 28),
-              _buildMenuSection(context),
+              _buildMenuSection(context, ref),
             ],
           ),
         ),
@@ -76,7 +77,7 @@ class ProfileScreen extends ConsumerWidget {
             children: [
               SizedBox(width: 320, child: _buildProfileCard(context, ref)),
               const SizedBox(width: 24),
-              Expanded(child: _buildMenuSection(context)),
+              Expanded(child: _buildMenuSection(context, ref)),
             ],
           ),
         ),
@@ -84,7 +85,11 @@ class ProfileScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildMenuSection(BuildContext context) {
+  Widget _buildMenuSection(BuildContext context, WidgetRef ref) {
+    final incomingCount = ref.watch(
+      socialProvider.select((s) => s.incomingCount),
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -105,6 +110,14 @@ class ProfileScreen extends ConsumerWidget {
           title: 'BATTLE ARCHIVE',
           subtitle: 'Online replays & VS Bot match history',
           onTap: () => context.push('/profile/archive'),
+        ),
+        const SizedBox(height: 12),
+        ProfileMenuTile(
+          icon: Icons.group_rounded,
+          title: 'FRIENDS',
+          subtitle: 'Manage friends, requests & friend code',
+          badgeLabel: incomingCount > 0 ? '$incomingCount NEW' : null,
+          onTap: () => context.push('/profile/friends'),
         ),
       ],
     );
