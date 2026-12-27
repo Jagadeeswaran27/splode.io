@@ -187,6 +187,8 @@ func (s *Server) handleWSMessage(ctx context.Context, client *wsConn, user *supa
 		s.handleWSChallengeRespond(ctx, client, user.ID, env.Payload)
 	case "challenge.cancel":
 		s.handleWSChallengeCancel(ctx, client, user.ID, env.Payload)
+	case "match.emote":
+		s.handleWSEmote(ctx, client, user.ID, env.Payload)
 	default:
 		_ = client.send(ctx, "error", map[string]string{
 			"code":    "unknown_type",
@@ -405,6 +407,7 @@ func (s *Server) unregisterWSClient(client *wsConn) {
 
 	s.matchmaker.Cancel(client.userID)
 	s.cancelUserChallenges(context.Background(), client.userID)
+	s.clearEmoteRateLimit(client.userID)
 
 	if active, exists := s.rooms.GetByUser(client.userID); exists {
 		_ = active.MarkDisconnected(client.userID)

@@ -9,6 +9,7 @@ import 'package:client/core/utils/app_logger.dart';
 import 'package:client/data/services/online_ws_service.dart';
 import 'package:client/domain/engine/game_engine.dart';
 import 'package:client/domain/models/game_state.dart';
+import 'package:client/domain/models/match_emote.dart';
 import 'package:client/presentation/auth/providers/profile_provider.dart';
 import 'package:client/presentation/online/models/online_match_models.dart';
 import 'package:client/presentation/online/models/online_match_state.dart';
@@ -37,6 +38,10 @@ class OnlineMatchNotifier extends Notifier<OnlineMatchState> {
   Timer? _reconnectTimer;
   int _reconnectAttempts = 0;
   static const int _maxReconnectAttempts = 12;
+  static const Duration _emoteCooldown = Duration(milliseconds: 1500);
+  DateTime? _lastEmoteSentAt;
+  Timer? _emoteClearTimer;
+  int _emoteSeq = 0;
 
   @override
   OnlineMatchState build() {
@@ -45,6 +50,7 @@ class OnlineMatchNotifier extends Notifier<OnlineMatchState> {
     _eventSub = _ws.events.listen(_handleEvent);
     ref.onDispose(() {
       _cancelReconnect();
+      _emoteClearTimer?.cancel();
       _eventSub?.cancel();
     });
     return const OnlineMatchState();
@@ -269,6 +275,20 @@ class OnlineMatchNotifier extends Notifier<OnlineMatchState> {
     _ws.resign(snap.matchId);
   }
 
+  /// Sends a quick emote over the active match socket (throttled to 1 / 1.5s).
+  bool sendEmote(MatchEmote emote) {
+    final snap = state.snapshot;
+    if (snap == null || state.phase != OnlineMatchPhase.playing) return false;
+    final now = DateTime.now();
+    final last = _lastEmoteSentAt;
+    if (last != null && now.difference(last) < _emoteCooldown) {
+      return false;
+    }
+    _lastEmoteSentAt = now;
+    _ws.sendEmote(matchId: snap.matchId, emoteId: emote.id);
+    return true;
+  }
+
   void clearError() {
     if (state.errorMessage != null) {
       state = state.copyWith(errorMessage: () => null);
@@ -308,6 +328,8 @@ class OnlineMatchNotifier extends Notifier<OnlineMatchState> {
 
   void leaveMatch() {
     _cancelReconnect();
+    _emoteClearTimer?.cancel();
+    _emoteClearTimer = null;
     _frameQueue.clear();
     _pendingResult = null;
     _pendingFinalSnapshot = null;
@@ -418,6 +440,33 @@ class OnlineMatchNotifier extends Notifier<OnlineMatchState> {
           return;
         }
         _applyMatchOver(res, snap);
+        break;
+
+      case 'match.emote':
+        final matchId = payload['match_id'] as String?;
+        final userId = payload['user_id'] as String?;
+        final emote = MatchEmote.fromId(payload['emote_id'] as String?);
+        final snap = state.snapshot;
+        if (snap == null ||
+            matchId != snap.matchId ||
+            userId == null ||
+            emote == null) {
+          return;
+        }
+        final event = ActiveEmoteEvent(
+          seq: ++_emoteSeq,
+          matchId: matchId!,
+          userId: userId,
+          emote: emote,
+        );
+        state = state.copyWith(activeEmote: () => event);
+        _emoteClearTimer?.cancel();
+        _emoteClearTimer = Timer(const Duration(milliseconds: 2400), () {
+          if (!ref.mounted) return;
+          if (state.activeEmote?.seq == event.seq) {
+            state = state.copyWith(activeEmote: () => null);
+          }
+        });
         break;
 
       case 'error':

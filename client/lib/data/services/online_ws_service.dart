@@ -144,6 +144,16 @@ class OnlineWsService {
     send('challenge.cancel', {'challenge_id': challengeId});
   }
 
+  void sendEmote({
+    required String matchId,
+    required String emoteId,
+  }) {
+    send('match.emote', {
+      'match_id': matchId,
+      'emote_id': emoteId,
+    });
+  }
+
   Future<void> disconnect() async {
     await _subscription?.cancel();
     _subscription = null;

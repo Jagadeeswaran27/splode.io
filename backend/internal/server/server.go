@@ -47,6 +47,9 @@ type Server struct {
 
 	challengeMu sync.Mutex
 	challenges  map[string]*pendingChallenge
+
+	emoteMu     sync.Mutex
+	lastEmoteAt map[string]time.Time
 }
 
 type server = Server
@@ -122,8 +125,9 @@ func NewServer(sb SupabaseClient, opts Options) *Server {
 		rooms:      rooms,
 		store:      opts.Store,
 		friends:    friends,
-		wsClients:  make(map[string]*wsConn),
-		challenges: make(map[string]*pendingChallenge),
+		wsClients:   make(map[string]*wsConn),
+		challenges:  make(map[string]*pendingChallenge),
+		lastEmoteAt: make(map[string]time.Time),
 	}
 	s.onMatchCreated = s.broadcastMatchFound
 

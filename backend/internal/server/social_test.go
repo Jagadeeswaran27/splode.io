@@ -194,4 +194,37 @@ func TestWebSocketPresenceAndFriendChallenge(t *testing.T) {
 	if len(foundB.Payload) == 0 {
 		t.Fatal("expected match.found payload for B")
 	}
+
+	// Valid emote relays to both players; rapid repeat is silently throttled.
+	sendWS(t, connA, "match.emote", map[string]any{
+		"match_id": matchPayload.Snapshot.MatchID,
+		"emote_id": "boom",
+	})
+	emoteB := readUntilType(t, func() wsEnvelope { return readWS(t, connB) }, "match.emote")
+	var emotePayload struct {
+		UserID  string `json:"user_id"`
+		EmoteID string `json:"emote_id"`
+	}
+	if err := json.Unmarshal(emoteB.Payload, &emotePayload); err != nil {
+		t.Fatalf("decode match.emote: %v", err)
+	}
+	if emotePayload.UserID != "u1" || emotePayload.EmoteID != "boom" {
+		t.Fatalf("unexpected emote payload: %+v", emotePayload)
+	}
+
+	// Invalid emote ID is rejected.
+	sendWS(t, connA, "match.emote", map[string]any{
+		"match_id": matchPayload.Snapshot.MatchID,
+		"emote_id": "free_text_spam",
+	})
+	badEmote := readUntilType(t, func() wsEnvelope { return readWS(t, connA) }, "error")
+	var badPayload struct {
+		Code string `json:"code"`
+	}
+	if err := json.Unmarshal(badEmote.Payload, &badPayload); err != nil {
+		t.Fatalf("decode bad emote error: %v", err)
+	}
+	if badPayload.Code != "invalid_emote" {
+		t.Fatalf("expected invalid_emote, got %q", badPayload.Code)
+	}
 }

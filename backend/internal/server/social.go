@@ -474,3 +474,74 @@ func (s *Server) sweepExpiredChallenges(ctx context.Context) {
 		})
 	}
 }
+
+const emoteCooldown = 1500 * time.Millisecond
+
+var allowedEmotes = map[string]struct{}{
+	"boom":       {},
+	"sweat":      {},
+	"mind_blown": {},
+	"rip":        {},
+	"popcorn":    {},
+	"sus":        {},
+	"crown":      {},
+	"hurry":      {},
+}
+
+type wsEmotePayload struct {
+	MatchID string `json:"match_id"`
+	EmoteID string `json:"emote_id"`
+}
+
+func (s *Server) handleWSEmote(ctx context.Context, client *wsConn, userID string, raw json.RawMessage) {
+	var req wsEmotePayload
+	if err := json.Unmarshal(raw, &req); err != nil {
+		return
+	}
+	if _, ok := allowedEmotes[req.EmoteID]; !ok {
+		_ = client.send(ctx, "error", map[string]string{
+			"code":    "invalid_emote",
+			"message": "unsupported emote",
+		})
+		return
+	}
+
+	active, exists := s.rooms.Get(req.MatchID)
+	if !exists {
+		return
+	}
+
+	playerIDs := active.PlayerIDs()
+	isParticipant := false
+	for _, id := range playerIDs {
+		if id == userID {
+			isParticipant = true
+			break
+		}
+	}
+	if !isParticipant {
+		return
+	}
+
+	now := time.Now()
+	s.emoteMu.Lock()
+	if last, ok := s.lastEmoteAt[userID]; ok && now.Sub(last) < emoteCooldown {
+		s.emoteMu.Unlock()
+		return
+	}
+	s.lastEmoteAt[userID] = now
+	s.emoteMu.Unlock()
+
+	s.broadcast(ctx, playerIDs, "match.emote", map[string]any{
+		"match_id":   req.MatchID,
+		"user_id":    userID,
+		"emote_id":   req.EmoteID,
+		"sent_at_ms": now.UnixMilli(),
+	})
+}
+
+func (s *Server) clearEmoteRateLimit(userID string) {
+	s.emoteMu.Lock()
+	delete(s.lastEmoteAt, userID)
+	s.emoteMu.Unlock()
+}
