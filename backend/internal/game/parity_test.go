@@ -45,6 +45,7 @@ type parityExpected struct {
 	IsGameOver         bool         `json:"is_game_over"`
 	Winner             *string      `json:"winner"`
 	CausedExplosion    bool         `json:"caused_explosion"`
+	EliminatedPlayers  []string     `json:"eliminated_players"`
 	Cells              []parityCell `json:"cells"`
 }
 
@@ -114,6 +115,16 @@ func TestCrossEngineParity(t *testing.T) {
 			}
 			if state.LastMove == nil || state.LastMove.CausedExplosion != exp.CausedExplosion {
 				t.Fatalf("caused_explosion mismatch: got %+v, want %v", state.LastMove, exp.CausedExplosion)
+			}
+			if len(exp.EliminatedPlayers) > 0 {
+				if len(state.EliminatedPlayers) != len(exp.EliminatedPlayers) {
+					t.Fatalf("eliminated_players = %v, want %v", state.EliminatedPlayers, exp.EliminatedPlayers)
+				}
+				for i, id := range exp.EliminatedPlayers {
+					if state.EliminatedPlayers[i] != id {
+						t.Fatalf("eliminated_players[%d] = %q, want %q", i, state.EliminatedPlayers[i], id)
+					}
+				}
 			}
 
 			wantBoard := make(map[[2]int]parityCell, len(exp.Cells))

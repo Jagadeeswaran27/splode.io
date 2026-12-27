@@ -24,6 +24,7 @@ class GameEngine {
 
   static bool isValidMove(GameState state, int row, int col, String playerId) {
     if (state.isGameOver) return false;
+    if (state.isEliminated(playerId)) return false;
     if (row < 0 || row >= state.rows || col < 0 || col >= state.cols) {
       return false;
     }
@@ -183,18 +184,93 @@ class GameEngine {
     }
 
     if (won) {
+      currentState = _markEliminatedByBoard(currentState);
       currentState = _applyWinCondition(currentState);
       steps[steps.length - 1] = currentState;
     } else {
-      // Switch turn
-      final finalState = currentState.copyWith(
-        currentPlayerIndex:
-            (currentState.currentPlayerIndex + 1) % currentState.players.length,
-      );
-      steps[steps.length - 1] = finalState;
+      currentState = _markEliminatedByBoard(currentState);
+      final alive = currentState.activePlayers;
+      if (alive.length == 1 && !currentState.isTutorial) {
+        steps[steps.length - 1] = currentState.copyWith(
+          isGameOver: true,
+          winner: () => alive.first,
+        );
+      } else {
+        // Switch turn, skipping any eliminated players.
+        steps[steps.length - 1] = currentState.copyWith(
+          currentPlayerIndex: _nextActivePlayerIndex(currentState),
+        );
+      }
     }
 
     return steps;
+  }
+
+  /// Eliminates [playerId] (timeout, disconnect, or resign), clears their orbs,
+  /// advances the turn if it was theirs, and declares a winner if one remains.
+  static GameState eliminatePlayer(GameState state, String playerId) {
+    if (state.isGameOver ||
+        !state.players.contains(playerId) ||
+        state.isEliminated(playerId)) {
+      return state;
+    }
+
+    final board = state.cloneBoard();
+    for (int r = 0; r < state.rows; r++) {
+      for (int c = 0; c < state.cols; c++) {
+        if (board[r][c].ownerId == playerId) {
+          board[r][c] = const Cell();
+        }
+      }
+    }
+
+    var updated = state.copyWith(
+      board: board,
+      eliminatedPlayers: [...state.eliminatedPlayers, playerId],
+    );
+
+    final alive = updated.activePlayers;
+    if (alive.length == 1) {
+      return updated.copyWith(isGameOver: true, winner: () => alive.first);
+    }
+    if (state.currentPlayer == playerId) {
+      updated = updated.copyWith(
+        currentPlayerIndex: _nextActivePlayerIndex(updated),
+      );
+    }
+    return updated;
+  }
+
+  static GameState _markEliminatedByBoard(GameState state) {
+    if (state.isTutorial || state.turnCount <= state.players.length) {
+      return state;
+    }
+    final present = <String>{};
+    for (int r = 0; r < state.rows; r++) {
+      for (int c = 0; c < state.cols; c++) {
+        final owner = state.board[r][c].ownerId;
+        if (owner != null) present.add(owner);
+      }
+    }
+    final nextEliminated = List<String>.from(state.eliminatedPlayers);
+    for (final id in state.players) {
+      if (!nextEliminated.contains(id) && !present.contains(id)) {
+        nextEliminated.add(id);
+      }
+    }
+    if (nextEliminated.length == state.eliminatedPlayers.length) return state;
+    return state.copyWith(eliminatedPlayers: nextEliminated);
+  }
+
+  static int _nextActivePlayerIndex(GameState state) {
+    final n = state.players.length;
+    for (int step = 1; step <= n; step++) {
+      final idx = (state.currentPlayerIndex + step) % n;
+      if (!state.isEliminated(state.players[idx])) {
+        return idx;
+      }
+    }
+    return (state.currentPlayerIndex + 1) % n;
   }
 
   static bool _checkWinCondition(GameState state) {
@@ -204,7 +280,7 @@ class GameEngine {
     for (int r = 0; r < state.rows; r++) {
       for (int c = 0; c < state.cols; c++) {
         final owner = state.board[r][c].ownerId;
-        if (owner != null) {
+        if (owner != null && !state.isEliminated(owner)) {
           activePlayers.add(owner);
         }
       }
@@ -218,7 +294,7 @@ class GameEngine {
     for (int r = 0; r < state.rows; r++) {
       for (int c = 0; c < state.cols; c++) {
         final owner = state.board[r][c].ownerId;
-        if (owner != null) {
+        if (owner != null && !state.isEliminated(owner)) {
           winner = owner;
           break;
         }

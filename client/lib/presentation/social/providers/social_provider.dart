@@ -9,11 +9,10 @@ import 'package:client/data/services/social_service.dart';
 import 'package:client/domain/models/social_models.dart';
 import 'package:client/presentation/auth/providers/auth_provider.dart';
 
-final socialServiceProvider = Provider<SocialService>(
-  (ref) => SocialService(
-    clientProvider: () => ref.read(supabaseClientProvider),
-  ),
-);
+final socialServiceProvider = Provider<SocialService>((ref) {
+  final client = ref.read(supabaseClientProvider);
+  return SocialService(clientProvider: () => client);
+});
 
 /// Extracts a readable error message from Supabase RPC exceptions.
 String _friendlySocialError(Object error, String fallback) {

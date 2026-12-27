@@ -48,6 +48,12 @@ func (s *SupabaseStore) CreateMatch(ctx context.Context, cfg room.Config) error 
 		"turn_seconds": cfg.TurnSeconds,
 		"status":       "in_progress",
 	}
+	if cfg.RoomCode != "" {
+		matchRow["room_code"] = cfg.RoomCode
+	}
+	if cfg.HostID != "" {
+		matchRow["host_id"] = cfg.HostID
+	}
 	if err := s.client.RestPost(ctx, supabase.RestPostRequest{
 		Table: "matches",
 		Body:  matchRow,

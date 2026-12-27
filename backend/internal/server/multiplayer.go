@@ -382,6 +382,7 @@ func (s *server) RunMatchmaker(ctx context.Context) {
 				s.logger.ErrorContext(ctx, "matchmaker tick failed", "err", err)
 			}
 			s.sweepExpiredRooms(ctx)
+			s.sweepExpiredLobbies(ctx)
 			s.sweepExpiredChallenges(ctx)
 		}
 	}
@@ -389,15 +390,23 @@ func (s *server) RunMatchmaker(ctx context.Context) {
 
 func (s *server) sweepExpiredRooms(ctx context.Context) {
 	for _, r := range s.rooms.ActiveRooms() {
-		res, expired := r.CheckExpired()
+		ev, expired := r.CheckExpiryEvents()
 		if !expired {
 			continue
 		}
 		snap := r.Snapshot()
-		if err := s.rooms.Finish(ctx, r.MatchID(), *res); err != nil {
-			s.logger.ErrorContext(ctx, "failed to persist expired match", "match_id", r.MatchID(), "reason", res.EndReason, "err", err)
+		if ev.Result != nil {
+			if err := s.rooms.Finish(ctx, r.MatchID(), *ev.Result); err != nil {
+				s.logger.ErrorContext(ctx, "failed to persist expired match", "match_id", r.MatchID(), "reason", ev.Result.EndReason, "err", err)
+			}
+			s.broadcastMatchOver(r.PlayerIDs(), *ev.Result, snap)
+			continue
 		}
-		s.broadcastMatchOver(r.PlayerIDs(), *res, snap)
+		s.broadcast(ctx, r.PlayerIDs(), "match.player_eliminated", map[string]any{
+			"user_id":  ev.EliminatedUserID,
+			"reason":   ev.Reason,
+			"snapshot": snap,
+		})
 	}
 }
 

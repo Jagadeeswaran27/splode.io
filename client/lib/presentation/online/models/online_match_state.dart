@@ -15,12 +15,14 @@ class OnlineMatchState {
   final bool opponentDisconnected;
   final int disconnectGraceSeconds;
   final int opponentDisconnectDeadlineMs;
+  final Map<String, int> disconnectedDeadlinesMs;
   final bool isReconnecting;
   final bool isAnimating;
   final List<GameState> history;
   final int? viewIndex;
   final ActiveEmoteEvent? activeEmote;
   final String? errorMessage;
+  final String? noticeMessage;
 
   const OnlineMatchState({
     this.phase = OnlineMatchPhase.idle,
@@ -32,12 +34,14 @@ class OnlineMatchState {
     this.opponentDisconnected = false,
     this.disconnectGraceSeconds = 45,
     this.opponentDisconnectDeadlineMs = 0,
+    this.disconnectedDeadlinesMs = const {},
     this.isReconnecting = false,
     this.isAnimating = false,
     this.history = const [],
     this.viewIndex,
     this.activeEmote,
     this.errorMessage,
+    this.noticeMessage,
   });
 
   OnlineMatchState copyWith({
@@ -50,12 +54,14 @@ class OnlineMatchState {
     bool? opponentDisconnected,
     int? disconnectGraceSeconds,
     int? opponentDisconnectDeadlineMs,
+    Map<String, int>? disconnectedDeadlinesMs,
     bool? isReconnecting,
     bool? isAnimating,
     List<GameState>? history,
     int? Function()? viewIndex,
     ActiveEmoteEvent? Function()? activeEmote,
     String? Function()? errorMessage,
+    String? Function()? noticeMessage,
   }) {
     return OnlineMatchState(
       phase: phase ?? this.phase,
@@ -69,12 +75,16 @@ class OnlineMatchState {
           disconnectGraceSeconds ?? this.disconnectGraceSeconds,
       opponentDisconnectDeadlineMs:
           opponentDisconnectDeadlineMs ?? this.opponentDisconnectDeadlineMs,
+      disconnectedDeadlinesMs:
+          disconnectedDeadlinesMs ?? this.disconnectedDeadlinesMs,
       isReconnecting: isReconnecting ?? this.isReconnecting,
       isAnimating: isAnimating ?? this.isAnimating,
       history: history ?? this.history,
       viewIndex: viewIndex != null ? viewIndex() : this.viewIndex,
       activeEmote: activeEmote != null ? activeEmote() : this.activeEmote,
       errorMessage: errorMessage != null ? errorMessage() : this.errorMessage,
+      noticeMessage:
+          noticeMessage != null ? noticeMessage() : this.noticeMessage,
     );
   }
 
@@ -92,13 +102,23 @@ class OnlineMatchState {
     return displayState ?? snapshot?.state;
   }
 
+  bool get isSpectating {
+    final s = snapshot;
+    final myId = myUserId;
+    if (s == null || myId == null || phase != OnlineMatchPhase.playing) {
+      return false;
+    }
+    return s.state.isEliminated(myId);
+  }
+
   bool get isMyTurn {
     final s = snapshot;
     final myId = myUserId;
     if (s == null ||
         myId == null ||
         phase != OnlineMatchPhase.playing ||
-        isViewingHistory) {
+        isViewingHistory ||
+        isSpectating) {
       return false;
     }
     return s.state.currentPlayer == myId;

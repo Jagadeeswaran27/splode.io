@@ -8,7 +8,6 @@ import 'package:client/core/utils/tap_debouncer.dart';
 import 'package:client/presentation/auth/providers/profile_provider.dart';
 import 'package:client/presentation/core/providers/connectivity_provider.dart';
 import 'package:client/presentation/core/utils/responsive_layout.dart';
-import 'package:client/presentation/core/utils/splode_snackbar.dart';
 import 'package:client/presentation/core/widgets/constellation_background.dart';
 import 'package:client/presentation/core/widgets/responsive_content_container.dart';
 import 'package:client/presentation/core/widgets/splode_app_bar.dart';
@@ -30,14 +29,6 @@ class _OnlineModeHubScreenState extends ConsumerState<OnlineModeHubScreen> {
   void _pushOnce(String route) {
     if (!_navDebouncer.allow()) return;
     context.push(route);
-  }
-
-  void _showRoomComingSoon() {
-    SplodeSnackbar.show(
-      context: context,
-      message: 'Private rooms are coming soon.',
-      type: SnackbarType.info,
-    );
   }
 
   @override
@@ -96,10 +87,8 @@ class _OnlineModeHubScreenState extends ConsumerState<OnlineModeHubScreen> {
                       OnlineModeCard(
                         icon: Icons.meeting_room_rounded,
                         title: 'ROOM',
-                        subtitle: 'Create or join private friend matches',
-                        badgeLabel: 'SOON',
-                        isEnabled: false,
-                        onTap: _showRoomComingSoon,
+                        subtitle: 'Unranked 2–4 player rooms with 5-digit codes',
+                        onTap: () => _pushOnce('/online/rooms'),
                       ),
                     ],
                   ),

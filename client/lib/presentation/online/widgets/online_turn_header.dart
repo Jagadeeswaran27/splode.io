@@ -64,6 +64,53 @@ class _OnlineTurnHeaderState extends State<OnlineTurnHeader> {
   Widget build(BuildContext context) {
     final players = widget.snapshot.players;
     final activeId = widget.snapshot.state.currentPlayer;
+    final isOver = widget.snapshot.state.isGameOver;
+
+    if (players.length > 2) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        child: Column(
+          children: [
+            _ClockPill(seconds: _remainingSeconds),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                for (int i = 0; i < 2 && i < players.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  Expanded(
+                    child: _PlayerChip(
+                      player: players[i],
+                      isActive: players[i].userId == activeId && !isOver,
+                      isEliminated: widget.snapshot.state
+                          .isEliminated(players[i].userId),
+                      isMe: players[i].userId == widget.myUserId,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                for (int i = 2; i < players.length; i++) ...[
+                  if (i > 2) const SizedBox(width: 8),
+                  Expanded(
+                    child: _PlayerChip(
+                      player: players[i],
+                      isActive: players[i].userId == activeId && !isOver,
+                      isEliminated: widget.snapshot.state
+                          .isEliminated(players[i].userId),
+                      isMe: players[i].userId == widget.myUserId,
+                    ),
+                  ),
+                ],
+                if (players.length == 3) const Spacer(),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -78,8 +125,9 @@ class _OnlineTurnHeaderState extends State<OnlineTurnHeader> {
             Expanded(
               child: _PlayerChip(
                 player: players[i],
-                isActive: players[i].userId == activeId &&
-                    !widget.snapshot.state.isGameOver,
+                isActive: players[i].userId == activeId && !isOver,
+                isEliminated:
+                    widget.snapshot.state.isEliminated(players[i].userId),
                 isMe: players[i].userId == widget.myUserId,
               ),
             ),
@@ -93,29 +141,32 @@ class _OnlineTurnHeaderState extends State<OnlineTurnHeader> {
 class _PlayerChip extends StatelessWidget {
   final OnlinePlayer player;
   final bool isActive;
+  final bool isEliminated;
   final bool isMe;
 
   const _PlayerChip({
     required this.player,
     required this.isActive,
+    required this.isEliminated,
     required this.isMe,
   });
 
   @override
   Widget build(BuildContext context) {
+    final effectiveActive = isActive && !isEliminated;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: isActive
+        color: effectiveActive
             ? player.color.withValues(alpha: 0.14)
-            : Colors.white.withValues(alpha: 0.04),
+            : Colors.white.withValues(alpha: isEliminated ? 0.02 : 0.04),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: isActive
+          color: effectiveActive
               ? player.color.withValues(alpha: 0.75)
-              : Colors.white.withValues(alpha: 0.08),
-          width: isActive ? 1.5 : 1.0,
+              : Colors.white.withValues(alpha: isEliminated ? 0.04 : 0.08),
+          width: effectiveActive ? 1.5 : 1.0,
         ),
       ),
       child: Row(
@@ -125,8 +176,10 @@ class _PlayerChip extends StatelessWidget {
             height: 10,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: player.color,
-              boxShadow: isActive
+              color: isEliminated
+                  ? player.color.withValues(alpha: 0.3)
+                  : player.color,
+              boxShadow: effectiveActive
                   ? [
                       BoxShadow(
                         color: player.color.withValues(alpha: 0.65),
@@ -148,16 +201,17 @@ class _PlayerChip extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: SplodeTextStyles.outfit(
                     fontSize: 13,
-                    fontWeight: isActive ? FontWeight.w800 : FontWeight.w600,
-                    color: Colors.white,
+                    fontWeight:
+                        effectiveActive ? FontWeight.w800 : FontWeight.w600,
+                    color: isEliminated ? Colors.white38 : Colors.white,
                   ),
                 ),
                 Text(
-                  '${player.rating} BP',
+                  isEliminated ? 'OUT' : '${player.rating} BP',
                   style: SplodeTextStyles.inter(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w600,
-                    color: Colors.white54,
+                    color: isEliminated ? SplodeColors.danger : Colors.white54,
                   ),
                 ),
               ],

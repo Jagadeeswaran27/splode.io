@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/Jagadeeswaran27/splode.io/backend/api"
+	"github.com/Jagadeeswaran27/splode.io/backend/internal/lobby"
 	"github.com/Jagadeeswaran27/splode.io/backend/internal/matchmaker"
 	"github.com/Jagadeeswaran27/splode.io/backend/internal/room"
 	"github.com/Jagadeeswaran27/splode.io/backend/internal/supabase"
@@ -27,6 +28,7 @@ type Options struct {
 	EnableDocs bool
 	Matchmaker *matchmaker.Matchmaker
 	Rooms      *room.Manager
+	Lobbies    *lobby.Manager
 	Store      MatchStore
 	Friends    FriendStore
 }
@@ -37,6 +39,7 @@ type Server struct {
 	logger         *slog.Logger
 	matchmaker     *matchmaker.Matchmaker
 	rooms          *room.Manager
+	lobbies        *lobby.Manager
 	store          MatchStore
 	friends        FriendStore
 	handler        http.Handler
@@ -110,6 +113,10 @@ func NewServer(sb SupabaseClient, opts Options) *Server {
 	if rooms == nil {
 		rooms = room.NewManager(nil)
 	}
+	lobbies := opts.Lobbies
+	if lobbies == nil {
+		lobbies = lobby.NewManager()
+	}
 
 	friends := opts.Friends
 	if friends == nil {
@@ -123,6 +130,7 @@ func NewServer(sb SupabaseClient, opts Options) *Server {
 		logger:      logger,
 		matchmaker:  mm,
 		rooms:       rooms,
+		lobbies:     lobbies,
 		store:       opts.Store,
 		friends:     friends,
 		wsClients:   make(map[string]*wsConn),
@@ -141,6 +149,7 @@ func NewServer(sb SupabaseClient, opts Options) *Server {
 	mux.HandleFunc("POST /v1/queue/join", s.handleQueueJoin)
 	mux.HandleFunc("DELETE /v1/queue", s.handleQueueCancel)
 	mux.HandleFunc("GET /v1/queue/status", s.handleQueueStatus)
+	mux.HandleFunc("GET /v1/rooms/active", s.handleActiveRoom)
 	mux.HandleFunc("GET /v1/matches/active", s.handleActiveMatch)
 	mux.HandleFunc("GET /v1/matches/{id}", s.handleGetMatch)
 	mux.HandleFunc("POST /v1/matches/{id}/moves", s.handleSubmitMove)

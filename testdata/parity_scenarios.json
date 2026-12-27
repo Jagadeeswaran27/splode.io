@@ -166,6 +166,36 @@
           { "row": 1, "col": 1, "owner_id": "p2", "orb_count": 1 }
         ]
       }
+    },
+    {
+      "name": "three_player_wipe_skips_eliminated_player",
+      "rows": 3,
+      "cols": 3,
+      "players": ["p1", "p2", "p3"],
+      "initial_turn_count": 3,
+      "initial_player_index": 0,
+      "initial_cells": [
+        { "row": 0, "col": 0, "owner_id": "p1", "orb_count": 1 },
+        { "row": 0, "col": 1, "owner_id": "p2", "orb_count": 1 },
+        { "row": 2, "col": 2, "owner_id": "p3", "orb_count": 1 }
+      ],
+      "moves": [
+        { "player_id": "p1", "row": 0, "col": 0 }
+      ],
+      "expected_frame_count": 3,
+      "expected_final": {
+        "current_player_index": 2,
+        "turn_count": 4,
+        "is_game_over": false,
+        "winner": null,
+        "caused_explosion": true,
+        "eliminated_players": ["p2"],
+        "cells": [
+          { "row": 0, "col": 1, "owner_id": "p1", "orb_count": 2 },
+          { "row": 1, "col": 0, "owner_id": "p1", "orb_count": 1 },
+          { "row": 2, "col": 2, "owner_id": "p3", "orb_count": 1 }
+        ]
+      }
     }
   ]
 }

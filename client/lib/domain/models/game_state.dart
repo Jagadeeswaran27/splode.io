@@ -9,6 +9,7 @@ class GameState extends Equatable {
   final int cols;
   final List<String> players;
   final int currentPlayerIndex;
+  final List<String> eliminatedPlayers;
   final bool isGameOver;
   final String? winner;
   final int turnCount;
@@ -22,6 +23,7 @@ class GameState extends Equatable {
     required this.cols,
     required this.players,
     required this.currentPlayerIndex,
+    this.eliminatedPlayers = const [],
     this.isGameOver = false,
     this.winner,
     this.turnCount = 0,
@@ -31,9 +33,15 @@ class GameState extends Equatable {
 
   String get currentPlayer => players[currentPlayerIndex];
 
+  bool isEliminated(String playerId) => eliminatedPlayers.contains(playerId);
+
+  List<String> get activePlayers =>
+      players.where((id) => !eliminatedPlayers.contains(id)).toList();
+
   GameState copyWith({
     List<List<Cell>>? board,
     int? currentPlayerIndex,
+    List<String>? eliminatedPlayers,
     bool? isGameOver,
     String? Function()? winner,
     int? turnCount,
@@ -46,6 +54,7 @@ class GameState extends Equatable {
       cols: cols,
       players: players,
       currentPlayerIndex: currentPlayerIndex ?? this.currentPlayerIndex,
+      eliminatedPlayers: eliminatedPlayers ?? this.eliminatedPlayers,
       isGameOver: isGameOver ?? this.isGameOver,
       winner: winner != null ? winner() : this.winner,
       turnCount: turnCount ?? this.turnCount,
@@ -65,6 +74,7 @@ class GameState extends Equatable {
     cols,
     players,
     currentPlayerIndex,
+    eliminatedPlayers,
     isGameOver,
     winner,
     turnCount,
@@ -80,6 +90,7 @@ class GameState extends Equatable {
     'cols': cols,
     'players': players,
     'currentPlayerIndex': currentPlayerIndex,
+    if (eliminatedPlayers.isNotEmpty) 'eliminatedPlayers': eliminatedPlayers,
     'isGameOver': isGameOver,
     'winner': winner,
     'turnCount': turnCount,
@@ -99,6 +110,8 @@ class GameState extends Equatable {
       cols: json['cols'] as int,
       players: (json['players'] as List).cast<String>(),
       currentPlayerIndex: json['currentPlayerIndex'] as int,
+      eliminatedPlayers:
+          (json['eliminatedPlayers'] as List?)?.cast<String>() ?? const [],
       isGameOver: json['isGameOver'] as bool? ?? false,
       winner: json['winner'] as String?,
       turnCount: json['turnCount'] as int? ?? 0,

@@ -271,8 +271,34 @@ class OnlineMatchNotifier extends Notifier<OnlineMatchState> {
 
   void resign() {
     final snap = state.snapshot;
-    if (snap == null || state.phase != OnlineMatchPhase.playing) return;
+    if (snap == null ||
+        state.phase != OnlineMatchPhase.playing ||
+        state.isSpectating) {
+      return;
+    }
     _ws.resign(snap.matchId);
+  }
+
+  /// Ensures the shared WebSocket connection is open for custom room flows.
+  Future<bool> ensureConnected() async {
+    final token = _currentAccessToken();
+    final userId = _currentUserId();
+    if (token == null || userId == null) {
+      state = state.copyWith(errorMessage: () => 'Sign in to play online.');
+      return false;
+    }
+    if (state.myUserId != userId) {
+      state = state.copyWith(myUserId: userId);
+    }
+    if (_ws.isConnected) return true;
+    await _connectSocket(token);
+    return _ws.isConnected;
+  }
+
+  void clearNotice() {
+    if (state.noticeMessage != null) {
+      state = state.copyWith(noticeMessage: () => null);
+    }
   }
 
   /// Sends a quick emote over the active match socket (throttled to 1 / 1.5s).
@@ -377,10 +403,12 @@ class OnlineMatchNotifier extends Notifier<OnlineMatchState> {
           result: () => null,
           opponentDisconnected: false,
           opponentDisconnectDeadlineMs: 0,
+          disconnectedDeadlinesMs: snap.disconnectedDeadlinesMs,
           isReconnecting: false,
           history: [snap.state],
           viewIndex: () => null,
           errorMessage: () => null,
+          noticeMessage: () => null,
         );
         break;
 
@@ -406,20 +434,75 @@ class OnlineMatchNotifier extends Notifier<OnlineMatchState> {
         }
         break;
 
+      case 'match.player_eliminated':
+        final elimUserId = payload['user_id'] as String?;
+        final reason = payload['reason'] as String? ?? 'timeout';
+        final snap = OnlineMatchSnapshot.fromJson(
+          payload['snapshot'] as Map<String, dynamic>,
+        );
+        final nextHistory = List<GameState>.from(state.history);
+        if (nextHistory.isEmpty ||
+            nextHistory.last != snap.state) {
+          nextHistory.add(snap.state);
+        }
+        String name = 'A player';
+        for (final p in snap.players) {
+          if (p.userId == elimUserId) {
+            name = elimUserId == state.myUserId ? 'You' : p.username;
+            break;
+          }
+        }
+        final reasonText = switch (reason) {
+          'timeout' => 'ran out of time',
+          'abandon' => 'failed to reconnect',
+          'resign' => 'resigned',
+          _ => 'was eliminated',
+        };
+        final nextDeadlines = Map<String, int>.from(state.disconnectedDeadlinesMs);
+        if (elimUserId != null) {
+          nextDeadlines.remove(elimUserId);
+        }
+        state = state.copyWith(
+          snapshot: () => snap,
+          displayState: () => snap.state,
+          history: nextHistory,
+          disconnectedDeadlinesMs: nextDeadlines,
+          opponentDisconnected: nextDeadlines.isNotEmpty,
+          noticeMessage: () => '$name $reasonText.',
+        );
+        break;
+
       case 'match.opponent_disconnected':
         final graceSeconds = payload['grace_seconds'] as int? ?? 45;
+        final droppedUserId = payload['user_id'] as String?;
+        final rawDeadline = payload['deadline_ms'] as int?;
+        final deadline = rawDeadline ??
+            DateTime.now().millisecondsSinceEpoch + (graceSeconds * 1000);
+        final nextDeadlines = Map<String, int>.from(state.disconnectedDeadlinesMs);
+        if (droppedUserId != null) {
+          nextDeadlines[droppedUserId] = deadline;
+        }
         state = state.copyWith(
           opponentDisconnected: true,
           disconnectGraceSeconds: graceSeconds,
-          opponentDisconnectDeadlineMs:
-              DateTime.now().millisecondsSinceEpoch + (graceSeconds * 1000),
+          opponentDisconnectDeadlineMs: deadline,
+          disconnectedDeadlinesMs: nextDeadlines,
         );
         break;
 
       case 'match.opponent_reconnected':
+        final returnedUserId = payload['user_id'] as String?;
+        final nextDeadlines = Map<String, int>.from(state.disconnectedDeadlinesMs);
+        if (returnedUserId != null) {
+          nextDeadlines.remove(returnedUserId);
+        } else {
+          nextDeadlines.clear();
+        }
         state = state.copyWith(
-          opponentDisconnected: false,
-          opponentDisconnectDeadlineMs: 0,
+          opponentDisconnected: nextDeadlines.isNotEmpty,
+          opponentDisconnectDeadlineMs:
+              nextDeadlines.isEmpty ? 0 : state.opponentDisconnectDeadlineMs,
+          disconnectedDeadlinesMs: nextDeadlines,
         );
         break;
 

@@ -11,7 +11,8 @@ var (
 	ErrWrongTurn     = errors.New("game: not player's turn")
 	ErrOutOfBounds   = errors.New("game: cell coordinates out of bounds")
 	ErrCellOccupied  = errors.New("game: cell belongs to another player")
-	ErrInvalidConfig = errors.New("game: invalid board or player configuration")
+	ErrInvalidConfig    = errors.New("game: invalid board or player configuration")
+	ErrPlayerEliminated = errors.New("game: player is eliminated")
 )
 
 // Cell represents a single square on the Splode grid.
@@ -36,6 +37,7 @@ type State struct {
 	Cols               int         `json:"cols"`
 	Players            []string    `json:"players"`
 	CurrentPlayerIndex int         `json:"current_player_index"`
+	EliminatedPlayers  []string    `json:"eliminated_players,omitempty"`
 	IsGameOver         bool        `json:"is_game_over"`
 	Winner             string      `json:"winner,omitempty"`
 	TurnCount          int         `json:"turn_count"`
@@ -45,6 +47,22 @@ type State struct {
 // CurrentPlayer returns the player ID whose turn it is.
 func (s State) CurrentPlayer() string {
 	return s.Players[s.CurrentPlayerIndex]
+}
+
+// IsEliminated reports whether playerID has already been eliminated from the match.
+func (s State) IsEliminated(playerID string) bool {
+	return slices.Contains(s.EliminatedPlayers, playerID)
+}
+
+// ActivePlayers returns all player IDs that have not been eliminated.
+func (s State) ActivePlayers() []string {
+	alive := make([]string, 0, len(s.Players))
+	for _, id := range s.Players {
+		if !s.IsEliminated(id) {
+			alive = append(alive, id)
+		}
+	}
+	return alive
 }
 
 // Clone returns a deep copy of the state so callers cannot mutate shared slices.
@@ -64,6 +82,7 @@ func (s State) Clone() State {
 		Cols:               s.Cols,
 		Players:            slices.Clone(s.Players),
 		CurrentPlayerIndex: s.CurrentPlayerIndex,
+		EliminatedPlayers:  slices.Clone(s.EliminatedPlayers),
 		IsGameOver:         s.IsGameOver,
 		Winner:             s.Winner,
 		TurnCount:          s.TurnCount,
@@ -111,6 +130,9 @@ func CriticalMass(row, col, maxRows, maxCols int) int {
 func ValidateMove(state State, row, col int, playerID string) error {
 	if state.IsGameOver {
 		return ErrGameOver
+	}
+	if state.IsEliminated(playerID) {
+		return ErrPlayerEliminated
 	}
 	if state.CurrentPlayer() != playerID {
 		return ErrWrongTurn
@@ -221,15 +243,92 @@ func ProcessMove(initial State, row, col int, playerID string) ([]State, error) 
 	}
 
 	if won {
+		markEliminatedByBoard(&current)
 		current.IsGameOver = true
 		current.Winner = winner
 		steps[len(steps)-1] = current.Clone()
 	} else {
-		current.CurrentPlayerIndex = (current.CurrentPlayerIndex + 1) % len(current.Players)
+		markEliminatedByBoard(&current)
+		if alive := current.ActivePlayers(); len(alive) == 1 {
+			current.IsGameOver = true
+			current.Winner = alive[0]
+		} else {
+			current.CurrentPlayerIndex = nextActivePlayerIndex(current)
+		}
 		steps[len(steps)-1] = current.Clone()
 	}
 
 	return steps, nil
+}
+
+// EliminatePlayer removes playerID from the match (e.g., on timeout, disconnect,
+// or resignation), clears their orbs from the board, advances the turn if it was
+// theirs, and ends the match if only one active player remains.
+func EliminatePlayer(initial State, playerID string) (State, error) {
+	if initial.IsGameOver {
+		return State{}, ErrGameOver
+	}
+	if !slices.Contains(initial.Players, playerID) {
+		return State{}, ErrInvalidConfig
+	}
+
+	current := initial.Clone()
+	if current.IsEliminated(playerID) {
+		return current, nil
+	}
+
+	current.EliminatedPlayers = append(current.EliminatedPlayers, playerID)
+	for r := range current.Rows {
+		for c := range current.Cols {
+			if current.Board[r][c].OwnerID == playerID {
+				current.Board[r][c] = Cell{}
+			}
+		}
+	}
+
+	alive := current.ActivePlayers()
+	if len(alive) == 1 {
+		current.IsGameOver = true
+		current.Winner = alive[0]
+		return current, nil
+	}
+	if initial.CurrentPlayer() == playerID {
+		current.CurrentPlayerIndex = nextActivePlayerIndex(current)
+	}
+	return current, nil
+}
+
+func markEliminatedByBoard(state *State) {
+	if state.TurnCount <= len(state.Players) {
+		return
+	}
+	present := make(map[string]struct{}, len(state.Players))
+	for r := range state.Rows {
+		for c := range state.Cols {
+			if owner := state.Board[r][c].OwnerID; owner != "" {
+				present[owner] = struct{}{}
+			}
+		}
+	}
+	for _, id := range state.Players {
+		if state.IsEliminated(id) {
+			continue
+		}
+		if _, ok := present[id]; !ok {
+			state.EliminatedPlayers = append(state.EliminatedPlayers, id)
+		}
+	}
+}
+
+func nextActivePlayerIndex(state State) int {
+	n := len(state.Players)
+	for step := 1; step <= n; step++ {
+		idx := (state.CurrentPlayerIndex + step) % n
+		if !state.IsEliminated(state.Players[idx]) {
+			return idx
+		}
+	}
+	return (state.CurrentPlayerIndex + 1) % n
 }
 
 func addOrb(board [][]Cell, row, col int, playerID string) {
@@ -258,7 +357,7 @@ func checkWinner(state State) (string, bool) {
 	for r := range state.Rows {
 		for c := range state.Cols {
 			owner := state.Board[r][c].OwnerID
-			if owner == "" {
+			if owner == "" || state.IsEliminated(owner) {
 				continue
 			}
 			if onlyOwner == "" {

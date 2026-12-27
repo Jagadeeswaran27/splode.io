@@ -93,6 +93,29 @@ class BackendApiClient {
     return _decodeObject(response);
   }
 
+  /// Returns the signed-in player's active custom room lobby, or `null`.
+  Future<Map<String, dynamic>?> fetchActiveRoom() async {
+    final token = accessTokenProvider();
+    if (token == null || token.isEmpty) {
+      return null;
+    }
+
+    final response = await _httpClient
+        .get(
+          _uri('/v1/rooms/active'),
+          headers: {
+            'Accept': 'application/json',
+            'Authorization': 'Bearer $token',
+          },
+        )
+        .timeout(const Duration(seconds: 6));
+
+    if (response.statusCode == 404) {
+      return null;
+    }
+    return _decodeObject(response);
+  }
+
   Map<String, dynamic> _decodeObject(http.Response response) {
     final Map<String, dynamic> body;
     try {

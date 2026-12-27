@@ -63,6 +63,11 @@ void main() {
         expect(state.isGameOver, exp['is_game_over'] as bool);
         expect(state.winner, exp['winner'] as String?);
         expect(state.lastMove?.causedExplosion, exp['caused_explosion'] as bool);
+        final expectedEliminated =
+            (exp['eliminated_players'] as List<dynamic>?)?.cast<String>();
+        if (expectedEliminated != null) {
+          expect(state.eliminatedPlayers, expectedEliminated);
+        }
 
         final wantCells = <String, Map<String, dynamic>>{};
         for (final c in (exp['cells'] as List<dynamic>)

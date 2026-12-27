@@ -108,14 +108,19 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 	// Send periodic keepalive pings to detect dead mobile sockets promptly.
 	go s.wsPingLoop(ctx, client)
 
-	// On connect/reconnect, immediately resync active match state if one exists.
+	// On connect/reconnect, immediately resync active match or lobby state.
 	if active, exists := s.rooms.GetByUser(user.ID); exists {
 		_ = active.MarkReconnected(user.ID)
 		snap := active.Snapshot()
 		_ = client.send(ctx, "match.state", map[string]any{"snapshot": snap})
-		s.sendToOpponents(ctx, active.PlayerIDs(), user.ID, "match.opponent_reconnected", map[string]any{
-			"user_id": user.ID,
-		})
+		if !active.IsEliminated(user.ID) {
+			s.sendToOpponents(ctx, active.PlayerIDs(), user.ID, "match.opponent_reconnected", map[string]any{
+				"user_id": user.ID,
+			})
+		}
+	} else if activeLobby, exists := s.lobbies.GetByUser(user.ID); exists {
+		s.lobbies.MarkReconnected(user.ID)
+		_ = client.send(ctx, "room.updated", map[string]any{"lobby": activeLobby})
 	} else {
 		status := "idle"
 		if s.matchmaker.IsQueued(user.ID) {
@@ -179,6 +184,14 @@ func (s *Server) handleWSMessage(ctx context.Context, client *wsConn, user *supa
 		s.handleWSMove(ctx, client, user.ID, env.Payload)
 	case "match.resign":
 		s.handleWSResign(ctx, client, user.ID, env.Payload)
+	case "room.create":
+		s.handleWSRoomCreate(ctx, client, user, env.Payload)
+	case "room.join":
+		s.handleWSRoomJoin(ctx, client, user, env.Payload)
+	case "room.leave":
+		s.handleWSRoomLeave(ctx, client, user.ID)
+	case "room.start":
+		s.handleWSRoomStart(ctx, client, user.ID, env.Payload)
 	case "presence.subscribe":
 		s.handleWSPresenceSubscribe(ctx, client)
 	case "challenge.send":
@@ -355,7 +368,7 @@ func (s *Server) handleWSResign(ctx context.Context, client *wsConn, userID stri
 		return
 	}
 
-	res, err := active.Resign(userID)
+	res, err := active.ResignOrEliminate(userID)
 	if err != nil {
 		_ = client.send(ctx, "error", map[string]string{
 			"code":    "resign_failed",
@@ -366,10 +379,18 @@ func (s *Server) handleWSResign(ctx context.Context, client *wsConn, userID stri
 
 	snap := active.Snapshot()
 	playerIDs := active.PlayerIDs()
-	if err := s.rooms.Finish(ctx, req.MatchID, res); err != nil {
+	if res == nil {
+		s.broadcast(ctx, playerIDs, "match.player_eliminated", map[string]any{
+			"user_id":  userID,
+			"reason":   "resign",
+			"snapshot": snap,
+		})
+		return
+	}
+	if err := s.rooms.Finish(ctx, req.MatchID, *res); err != nil {
 		s.logger.ErrorContext(ctx, "ws failed to persist resigned match", "match_id", req.MatchID, "err", err)
 	}
-	s.broadcastMatchOver(playerIDs, res, snap)
+	s.broadcastMatchOver(playerIDs, *res, snap)
 }
 
 func (s *Server) registerWSClient(client *wsConn) {
@@ -406,15 +427,23 @@ func (s *Server) unregisterWSClient(client *wsConn) {
 	s.wsMu.Unlock()
 
 	s.matchmaker.Cancel(client.userID)
+	s.lobbies.MarkDisconnected(client.userID)
 	s.cancelUserChallenges(context.Background(), client.userID)
 	s.clearEmoteRateLimit(client.userID)
 
 	if active, exists := s.rooms.GetByUser(client.userID); exists {
+		if active.IsEliminated(client.userID) {
+			return
+		}
 		_ = active.MarkDisconnected(client.userID)
-		s.sendToOpponents(context.Background(), active.PlayerIDs(), client.userID, "match.opponent_disconnected", map[string]any{
+		payload := map[string]any{
 			"user_id":       client.userID,
 			"grace_seconds": active.DisconnectGraceSeconds(),
-		})
+		}
+		if deadlineMS := active.DisconnectDeadlineMS(client.userID); deadlineMS > 0 {
+			payload["deadline_ms"] = deadlineMS
+		}
+		s.sendToOpponents(context.Background(), active.PlayerIDs(), client.userID, "match.opponent_disconnected", payload)
 	} else {
 		go s.notifyFriendsPresence(context.Background(), client.userID, presenceStatusOffline)
 	}
