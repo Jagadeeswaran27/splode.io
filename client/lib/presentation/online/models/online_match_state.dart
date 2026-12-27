@@ -20,7 +20,7 @@ class OnlineMatchState {
   final bool isAnimating;
   final List<GameState> history;
   final int? viewIndex;
-  final ActiveEmoteEvent? activeEmote;
+  final List<ActiveEmoteEvent> activeEmotes;
   final String? errorMessage;
   final String? noticeMessage;
 
@@ -39,7 +39,7 @@ class OnlineMatchState {
     this.isAnimating = false,
     this.history = const [],
     this.viewIndex,
-    this.activeEmote,
+    this.activeEmotes = const [],
     this.errorMessage,
     this.noticeMessage,
   });
@@ -59,7 +59,7 @@ class OnlineMatchState {
     bool? isAnimating,
     List<GameState>? history,
     int? Function()? viewIndex,
-    ActiveEmoteEvent? Function()? activeEmote,
+    List<ActiveEmoteEvent>? activeEmotes,
     String? Function()? errorMessage,
     String? Function()? noticeMessage,
   }) {
@@ -81,12 +81,15 @@ class OnlineMatchState {
       isAnimating: isAnimating ?? this.isAnimating,
       history: history ?? this.history,
       viewIndex: viewIndex != null ? viewIndex() : this.viewIndex,
-      activeEmote: activeEmote != null ? activeEmote() : this.activeEmote,
+      activeEmotes: activeEmotes ?? this.activeEmotes,
       errorMessage: errorMessage != null ? errorMessage() : this.errorMessage,
       noticeMessage:
           noticeMessage != null ? noticeMessage() : this.noticeMessage,
     );
   }
+
+  ActiveEmoteEvent? get activeEmote =>
+      activeEmotes.isNotEmpty ? activeEmotes.last : null;
 
   bool get isViewingHistory =>
       viewIndex != null && history.isNotEmpty && viewIndex! < history.length;

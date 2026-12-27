@@ -112,6 +112,40 @@ void main() {
     final active = container.read(onlineMatchProvider).activeEmote;
     expect(active?.userId, 'u-2');
     expect(active?.emote, MatchEmote.popcorn);
+
+    // A second player's emote keeps both side-by-side (max 2).
+    ws.emit('match.emote', {
+      'match_id': 'm-emote',
+      'user_id': 'u-1',
+      'emote_id': 'boom',
+    });
+    await pumpEventQueue();
+    final both = container.read(onlineMatchProvider).activeEmotes;
+    expect(both, hasLength(2));
+    expect(both.map((e) => e.userId).toList(), ['u-2', 'u-1']);
+
+    // Same sender replaces in place instead of taking both slots.
+    ws.emit('match.emote', {
+      'match_id': 'm-emote',
+      'user_id': 'u-2',
+      'emote_id': 'crown',
+    });
+    await pumpEventQueue();
+    final afterReplace = container.read(onlineMatchProvider).activeEmotes;
+    expect(afterReplace, hasLength(2));
+    expect(afterReplace[0].userId, 'u-2');
+    expect(afterReplace[0].emote, MatchEmote.crown);
+
+    // A third distinct sender evicts the oldest so at most 2 remain.
+    ws.emit('match.emote', {
+      'match_id': 'm-emote',
+      'user_id': 'u-3',
+      'emote_id': 'rip',
+    });
+    await pumpEventQueue();
+    final capped = container.read(onlineMatchProvider).activeEmotes;
+    expect(capped, hasLength(2));
+    expect(capped.map((e) => e.userId).toList(), ['u-1', 'u-3']);
   });
 
   testWidgets('MatchEmoteSheet selects emote and MatchEmoteBubble renders', (
@@ -133,6 +167,8 @@ void main() {
                 ),
                 accentColor: SplodeColors.gold,
                 alignLeft: true,
+                center: true,
+                senderName: 'Priya (OUT)',
               ),
             ],
           ),
@@ -145,6 +181,13 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(MatchEmoteBubble),
+        matching: find.text('Priya (OUT)'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(MatchEmoteBubble),
         matching: find.text('Big Brain'),
       ),
       findsOneWidget,
@@ -152,6 +195,86 @@ void main() {
     expect(find.text('BOOM!'), findsOneWidget);
     await tester.tap(find.text('BOOM!'));
     expect(picked, MatchEmote.boom);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('keeps existing emote State alive across 1 -> 2 -> 1 transitions', (
+    tester,
+  ) async {
+    Widget buildRow(List<ActiveEmoteEvent> emotes) {
+      return MaterialApp(
+        home: Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: AnimatedAlign(
+              alignment: Alignment.topCenter,
+              duration: const Duration(milliseconds: 220),
+              child: AnimatedSize(
+                duration: const Duration(milliseconds: 220),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final emoteEvent in emotes)
+                      Flexible(
+                        key: ValueKey('emote_slot_${emoteEvent.userId}'),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: MatchEmoteBubble(
+                            event: emoteEvent,
+                            accentColor: SplodeColors.gold,
+                            alignLeft: false,
+                            center: true,
+                            embedded: true,
+                            senderName: emoteEvent.userId,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    const e1 = ActiveEmoteEvent(
+      seq: 1,
+      matchId: 'm-1',
+      userId: 'u-1',
+      emote: MatchEmote.boom,
+    );
+    const e2 = ActiveEmoteEvent(
+      seq: 2,
+      matchId: 'm-1',
+      userId: 'u-2',
+      emote: MatchEmote.popcorn,
+    );
+
+    await tester.pumpWidget(buildRow(const [e1]));
+    final state1Before = tester.state(find.byType(MatchEmoteBubble));
+
+    // Add e2 while e1 is mid-animation: e1's State must stay identical.
+    await tester.pumpWidget(buildRow(const [e1, e2]));
+    await tester.pump(const Duration(milliseconds: 100));
+    final state1WithTwo = tester.state(
+      find.descendant(
+        of: find.byKey(const ValueKey('emote_slot_u-1')),
+        matching: find.byType(MatchEmoteBubble),
+      ),
+    );
+    expect(identical(state1Before, state1WithTwo), isTrue);
+
+    // Remove e1 while e2 is visible: e2's State must stay identical.
+    final state2Before = tester.state(
+      find.descendant(
+        of: find.byKey(const ValueKey('emote_slot_u-2')),
+        matching: find.byType(MatchEmoteBubble),
+      ),
+    );
+    await tester.pumpWidget(buildRow(const [e2]));
+    final state2After = tester.state(find.byType(MatchEmoteBubble));
+    expect(identical(state2Before, state2After), isTrue);
     expect(tester.takeException(), isNull);
   });
 }

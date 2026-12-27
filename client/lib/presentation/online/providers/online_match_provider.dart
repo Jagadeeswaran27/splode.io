@@ -40,8 +40,15 @@ class OnlineMatchNotifier extends Notifier<OnlineMatchState> {
   static const int _maxReconnectAttempts = 12;
   static const Duration _emoteCooldown = Duration(milliseconds: 1500);
   DateTime? _lastEmoteSentAt;
-  Timer? _emoteClearTimer;
+  final Map<int, Timer> _emoteClearTimers = {};
   int _emoteSeq = 0;
+
+  void _clearAllEmoteTimers() {
+    for (final timer in _emoteClearTimers.values) {
+      timer.cancel();
+    }
+    _emoteClearTimers.clear();
+  }
 
   @override
   OnlineMatchState build() {
@@ -50,7 +57,7 @@ class OnlineMatchNotifier extends Notifier<OnlineMatchState> {
     _eventSub = _ws.events.listen(_handleEvent);
     ref.onDispose(() {
       _cancelReconnect();
-      _emoteClearTimer?.cancel();
+      _clearAllEmoteTimers();
       _eventSub?.cancel();
     });
     return const OnlineMatchState();
@@ -354,8 +361,7 @@ class OnlineMatchNotifier extends Notifier<OnlineMatchState> {
 
   void leaveMatch() {
     _cancelReconnect();
-    _emoteClearTimer?.cancel();
-    _emoteClearTimer = null;
+    _clearAllEmoteTimers();
     _frameQueue.clear();
     _pendingResult = null;
     _pendingFinalSnapshot = null;
@@ -563,14 +569,33 @@ class OnlineMatchNotifier extends Notifier<OnlineMatchState> {
           userId: userId,
           emote: emote,
         );
-        state = state.copyWith(activeEmote: () => event);
-        _emoteClearTimer?.cancel();
-        _emoteClearTimer = Timer(const Duration(milliseconds: 2400), () {
-          if (!ref.mounted) return;
-          if (state.activeEmote?.seq == event.seq) {
-            state = state.copyWith(activeEmote: () => null);
+        final next = List<ActiveEmoteEvent>.from(state.activeEmotes);
+        // Replace an active bubble from the same sender so one player can't fill both slots.
+        final existingIdx = next.indexWhere((e) => e.userId == userId);
+        if (existingIdx >= 0) {
+          _emoteClearTimers.remove(next[existingIdx].seq)?.cancel();
+          next[existingIdx] = event;
+        } else {
+          next.add(event);
+          while (next.length > 2) {
+            final evicted = next.removeAt(0);
+            _emoteClearTimers.remove(evicted.seq)?.cancel();
           }
-        });
+        }
+        state = state.copyWith(activeEmotes: next);
+        _emoteClearTimers[event.seq] = Timer(
+          const Duration(milliseconds: 2400),
+          () {
+            _emoteClearTimers.remove(event.seq);
+            if (!ref.mounted) return;
+            final remaining = state.activeEmotes
+                .where((e) => e.seq != event.seq)
+                .toList(growable: false);
+            if (remaining.length != state.activeEmotes.length) {
+              state = state.copyWith(activeEmotes: remaining);
+            }
+          },
+        );
         break;
 
       case 'error':

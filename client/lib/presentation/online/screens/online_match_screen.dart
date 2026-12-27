@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/core/theme/splode_text_styles.dart';
+import 'package:client/domain/models/match_emote.dart';
 import 'package:client/presentation/core/utils/splode_snackbar.dart';
 import 'package:client/presentation/core/widgets/constellation_background.dart';
 import 'package:client/presentation/core/widgets/match_replay_bar.dart';
@@ -121,26 +122,27 @@ class OnlineMatchScreen extends ConsumerWidget {
                   },
                 ),
               ),
-            IconButton(
-              tooltip: 'Match replay',
-              icon: const Icon(Icons.history_rounded, color: Colors.white),
-              onPressed: () {
-                showModalBottomSheet(
-                  context: context,
-                  backgroundColor: Colors.transparent,
-                  builder: (sheetCtx) => MatchReplaySheet(
-                    history: matchState.history,
-                    viewIndex: matchState.effectiveViewIndex,
-                    matchConfig: snapshot.toMatchConfig(),
-                    onSelectIndex: (index) {
-                      ref
-                          .read(onlineMatchProvider.notifier)
-                          .setViewIndex(index);
-                    },
-                  ),
-                );
-              },
-            ),
+            if (!isFinished)
+              IconButton(
+                tooltip: 'Match replay',
+                icon: const Icon(Icons.history_rounded, color: Colors.white),
+                onPressed: () {
+                  showModalBottomSheet(
+                    context: context,
+                    backgroundColor: Colors.transparent,
+                    builder: (sheetCtx) => MatchReplaySheet(
+                      history: matchState.history,
+                      viewIndex: matchState.effectiveViewIndex,
+                      matchConfig: snapshot.toMatchConfig(),
+                      onSelectIndex: (index) {
+                        ref
+                            .read(onlineMatchProvider.notifier)
+                            .setViewIndex(index);
+                      },
+                    ),
+                  );
+                },
+              ),
             if (!canExitFreely)
               IconButton(
                 tooltip: 'Resign',
@@ -190,27 +192,16 @@ class OnlineMatchScreen extends ConsumerWidget {
                                 .submitMove(row, col);
                           },
                         ),
-                        if (matchState.activeEmote != null)
-                          Builder(
-                            builder: (_) {
-                              final emoteEvent = matchState.activeEmote!;
-                              final seatIndex = snapshot.players.indexWhere(
-                                (p) => p.userId == emoteEvent.userId,
-                              );
-                              final senderColor = seatIndex >= 0
-                                  ? snapshot.players[seatIndex].color
-                                  : SplodeColors.gold;
-                              return Positioned(
-                                top: 0,
-                                left: 0,
-                                right: 0,
-                                child: MatchEmoteBubble(
-                                  event: emoteEvent,
-                                  accentColor: senderColor,
-                                  alignLeft: seatIndex <= 0,
-                                ),
-                              );
-                            },
+                        if (matchState.activeEmotes.isNotEmpty)
+                          Positioned(
+                            top: 0,
+                            left: 0,
+                            right: 0,
+                            child: _buildEmoteRow(
+                              matchState.activeEmotes,
+                              snapshot,
+                              matchState.myUserId,
+                            ),
                           ),
                       ],
                     ),
@@ -271,12 +262,81 @@ class OnlineMatchScreen extends ConsumerWidget {
                     .where((p) => p.userId != matchState.myUserId)
                     .firstOrNull
                     ?.username,
+                players: snapshot.players,
+                eliminatedPlayers: snapshot.state.eliminatedPlayers,
                 onDone: () {
                   ref.read(onlineMatchProvider.notifier).leaveMatch();
                   context.pop();
                 },
               ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmoteRow(
+    List<ActiveEmoteEvent> emotes,
+    OnlineMatchSnapshot snapshot,
+    String? myUserId,
+  ) {
+    Widget buildBubble(ActiveEmoteEvent emoteEvent) {
+      final seatIndex = snapshot.players.indexWhere(
+        (p) => p.userId == emoteEvent.userId,
+      );
+      final sender = seatIndex >= 0 ? snapshot.players[seatIndex] : null;
+      final senderColor = sender?.color ?? SplodeColors.gold;
+      final isElim =
+          sender != null && snapshot.state.isEliminated(sender.userId);
+      final baseName = sender == null
+          ? null
+          : (sender.userId == myUserId ? 'You' : sender.username);
+      final senderName = baseName == null
+          ? null
+          : (isElim ? '$baseName (OUT)' : baseName);
+
+      return MatchEmoteBubble(
+        event: emoteEvent,
+        accentColor: senderColor,
+        alignLeft: seatIndex <= 0,
+        center: snapshot.players.length > 2,
+        embedded: true,
+        senderName: senderName,
+      );
+    }
+
+    final singleSeatIndex = emotes.length == 1
+        ? snapshot.players.indexWhere((p) => p.userId == emotes.first.userId)
+        : -1;
+    final align = emotes.length == 1 && snapshot.players.length <= 2
+        ? (singleSeatIndex <= 0 ? Alignment.topLeft : Alignment.topRight)
+        : Alignment.topCenter;
+
+    // Keep the exact same Padding -> AnimatedAlign -> AnimatedSize -> Row tree
+    // whether 1 or 2 emotes are visible, and key each Flexible by userId so
+    // entering/exiting siblings never remount or replay an existing bubble.
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      child: AnimatedAlign(
+        alignment: align,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        child: AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final emoteEvent in emotes)
+                Flexible(
+                  key: ValueKey('emote_slot_${emoteEvent.userId}'),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: buildBubble(emoteEvent),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

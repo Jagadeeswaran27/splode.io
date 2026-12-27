@@ -6,6 +6,7 @@ import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/presentation/core/widgets/auth_button.dart';
 import 'package:client/presentation/online/models/online_match_models.dart';
+import 'package:client/presentation/online/widgets/online_match_over_standings.dart';
 import 'package:client/presentation/social/widgets/add_friend_action_button.dart';
 
 /// Frosted overlay shown when an online match finishes.
@@ -14,6 +15,8 @@ class OnlineMatchOverOverlay extends StatelessWidget {
   final String? myUserId;
   final String? opponentUserId;
   final String? opponentName;
+  final List<OnlinePlayer> players;
+  final List<String> eliminatedPlayers;
   final VoidCallback onDone;
 
   const OnlineMatchOverOverlay({
@@ -22,6 +25,8 @@ class OnlineMatchOverOverlay extends StatelessWidget {
     required this.myUserId,
     this.opponentUserId,
     this.opponentName,
+    this.players = const [],
+    this.eliminatedPlayers = const [],
     required this.onDone,
   });
 
@@ -35,10 +40,16 @@ class OnlineMatchOverOverlay extends StatelessWidget {
     final accent = isDraw
         ? Colors.white70
         : (isWin ? SplodeColors.gold : SplodeColors.danger);
+    final isMultiPlayer = players.length > 2;
+    final winnerPlayer = players
+        .where((p) => p.userId == result.winnerId)
+        .firstOrNull;
     final reasonText = switch (result.endReason) {
       'resign' => 'By resignation',
       'timeout' => 'By timeout',
-      'abandon' => 'Opponent disconnected',
+      'abandon' => isMultiPlayer
+          ? 'By disconnect'
+          : (isWin ? 'Opponent disconnected' : 'Disconnected'),
       'draw' => 'Draw',
       _ => 'Board cleared',
     };
@@ -52,9 +63,11 @@ class OnlineMatchOverOverlay extends StatelessWidget {
         child: Container(
           color: Colors.black.withValues(alpha: 0.45),
           child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 340),
-              child: Container(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 340),
+                child: Container(
                 margin: const EdgeInsets.symmetric(horizontal: 24),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 28,
@@ -94,6 +107,43 @@ class OnlineMatchOverOverlay extends StatelessWidget {
                         color: Colors.white60,
                       ),
                     ),
+                    if (!isDraw && !isMultiPlayer && winnerPlayer != null) ...[
+                      const SizedBox(height: 8),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.emoji_events_rounded,
+                            size: 15,
+                            color: SplodeColors.gold,
+                          ),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              isWin
+                                  ? 'You won!'
+                                  : '${winnerPlayer.username} won',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: SplodeTextStyles.outfit(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: SplodeColors.goldHighlight,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                    if (isMultiPlayer) ...[
+                      const SizedBox(height: 18),
+                      OnlineMatchOverStandings(
+                        players: players,
+                        winnerId: result.winnerId,
+                        eliminatedPlayers: eliminatedPlayers,
+                        myUserId: myUserId,
+                      ),
+                    ],
                     if (result.mode == 'ranked') ...[
                       const SizedBox(height: 20),
                       Container(
@@ -146,6 +196,7 @@ class OnlineMatchOverOverlay extends StatelessWidget {
                   ],
                 ),
               ),
+            ),
             ),
           ),
         ),

@@ -15,12 +15,14 @@ class AddFriendActionButton extends ConsumerWidget {
   final String? targetUserId;
   final String targetName;
   final bool compact;
+  final bool iconOnly;
 
   const AddFriendActionButton({
     super.key,
     required this.targetUserId,
     required this.targetName,
     this.compact = false,
+    this.iconOnly = false,
   });
 
   @override
@@ -87,6 +89,48 @@ class AddFriendActionButton extends ConsumerWidget {
         context: context,
         message: message,
         type: res.error != null ? SnackbarType.error : SnackbarType.success,
+      );
+    }
+
+    if (iconOnly) {
+      return Tooltip(
+        message: label,
+        child: Material(
+          color: color.withValues(alpha: enabled ? 0.14 : 0.08),
+          borderRadius: BorderRadius.circular(10),
+          child: InkWell(
+            onTap: enabled ? onPressed : null,
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              width: 32,
+              height: 32,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: color.withValues(alpha: enabled ? 0.55 : 0.25),
+                  width: 1,
+                ),
+              ),
+              child: isBusy
+                  ? SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: color,
+                      ),
+                    )
+                  : Icon(
+                      relation == FriendRelation.none
+                          ? Icons.add_rounded
+                          : icon,
+                      size: relation == FriendRelation.none ? 18 : 15,
+                      color: color,
+                    ),
+            ),
+          ),
+        ),
       );
     }
 

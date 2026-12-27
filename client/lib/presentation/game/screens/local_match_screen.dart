@@ -111,16 +111,17 @@ class _LocalMatchScreenState extends ConsumerState<LocalMatchScreen>
             }
           },
           actions: [
-            IconButton(
-              icon: const Icon(Icons.history_rounded, color: Colors.white),
-              onPressed: () {
-                showModalBottomSheet(
-                  context: context,
-                  backgroundColor: Colors.transparent,
-                  builder: (_) => const MoveHistoryBottomSheet(),
-                );
-              },
-            ),
+            if (!(liveState.isGameOver && viewedState.isGameOver))
+              IconButton(
+                icon: const Icon(Icons.history_rounded, color: Colors.white),
+                onPressed: () {
+                  showModalBottomSheet(
+                    context: context,
+                    backgroundColor: Colors.transparent,
+                    builder: (_) => const MoveHistoryBottomSheet(),
+                  );
+                },
+              ),
           ],
           titleWidget: const SizedBox.shrink(),
         ),
