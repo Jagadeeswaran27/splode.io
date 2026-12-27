@@ -7,10 +7,10 @@ import (
 
 // Sentinel errors returned when a move violates game rules.
 var (
-	ErrGameOver      = errors.New("game: match is already over")
-	ErrWrongTurn     = errors.New("game: not player's turn")
-	ErrOutOfBounds   = errors.New("game: cell coordinates out of bounds")
-	ErrCellOccupied  = errors.New("game: cell belongs to another player")
+	ErrGameOver         = errors.New("game: match is already over")
+	ErrWrongTurn        = errors.New("game: not player's turn")
+	ErrOutOfBounds      = errors.New("game: cell coordinates out of bounds")
+	ErrCellOccupied     = errors.New("game: cell belongs to another player")
 	ErrInvalidConfig    = errors.New("game: invalid board or player configuration")
 	ErrPlayerEliminated = errors.New("game: player is eliminated")
 )

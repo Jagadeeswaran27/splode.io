@@ -13,10 +13,10 @@ import (
 
 // Sentinel errors returned by Room / Manager operations.
 var (
-	ErrRoomNotFound  = errors.New("room: match not found")
-	ErrAlreadyActive = errors.New("room: player already in an active match")
-	ErrNotInRoom     = errors.New("room: player is not a participant in this match")
-	ErrStaleTurn     = errors.New("room: stale or duplicate turn number")
+	ErrRoomNotFound     = errors.New("room: match not found")
+	ErrAlreadyActive    = errors.New("room: player already in an active match")
+	ErrNotInRoom        = errors.New("room: player is not a participant in this match")
+	ErrStaleTurn        = errors.New("room: stale or duplicate turn number")
 	ErrMatchFinished    = errors.New("room: match is already finished")
 	ErrPlayerEliminated = errors.New("room: player is eliminated")
 )
@@ -111,19 +111,19 @@ type Recorder interface {
 
 // Room holds the authoritative state of a single active match.
 type Room struct {
-	mu               sync.Mutex
-	cfg              Config
-	state            game.State
-	moves            []PlayedMove
+	mu                  sync.Mutex
+	cfg                 Config
+	state               game.State
+	moves               []PlayedMove
 	disconnectedAt      map[string]time.Time
 	turnDisconnected    map[string]bool
 	turnDisconnectReset bool
 	startedAt           time.Time
-	turnDeadline     time.Time
-	finished         bool
-	endReason        string
-	disconnectGrace  time.Duration
-	nowFunc          func() time.Time
+	turnDeadline        time.Time
+	finished            bool
+	endReason           string
+	disconnectGrace     time.Duration
+	nowFunc             func() time.Time
 }
 
 // Manager tracks active rooms by match ID and by participating user ID.
