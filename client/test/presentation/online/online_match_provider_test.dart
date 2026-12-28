@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:client/core/providers/supabase_provider.dart';
 import 'package:client/data/services/online_ws_service.dart';
+import 'package:client/presentation/online/models/online_match_models.dart';
 import 'package:client/presentation/online/providers/online_match_provider.dart';
 
 class _FakeGoTrueClient implements GoTrueClient {
@@ -230,6 +231,122 @@ void main() {
       expect(after.isAnimating, isFalse);
       expect(after.phase, OnlineMatchPhase.finished);
       expect(after.result?.winnerId, 'u-1');
+    });
+
+    test('never shows spectating in 2-player matches or during animation', () {
+      final twoPlayerElim = OnlineMatchSnapshot.fromJson({
+        'match_id': 'm-2p',
+        'mode': 'casual',
+        'room_code': '12345',
+        'turn_seconds': 30,
+        'turn_deadline_ms': 0,
+        'players': const [
+          {
+            'user_id': 'u-1',
+            'username': 'A',
+            'seat_index': 0,
+            'color': '#D4A44C',
+            'rating': 1200,
+          },
+          {
+            'user_id': 'u-2',
+            'username': 'B',
+            'seat_index': 1,
+            'color': '#F5F0E8',
+            'rating': 1200,
+          },
+        ],
+        'state': {
+          'rows': 2,
+          'cols': 2,
+          'players': const ['u-1', 'u-2'],
+          'current_player_index': 0,
+          'eliminated_players': const ['u-2'],
+          'is_game_over': false,
+          'turn_count': 4,
+          'board': const [
+            [
+              {'owner_id': 'u-1', 'orb_count': 1},
+              {'owner_id': null, 'orb_count': 0},
+            ],
+            [
+              {'owner_id': null, 'orb_count': 0},
+              {'owner_id': null, 'orb_count': 0},
+            ],
+          ],
+        },
+      });
+      final twoPlayerState = OnlineMatchState(
+        phase: OnlineMatchPhase.playing,
+        myUserId: 'u-2',
+        snapshot: twoPlayerElim,
+        displayState: twoPlayerElim.state,
+      );
+      expect(twoPlayerState.isSpectating, isFalse);
+
+      final threePlayerElim = OnlineMatchSnapshot.fromJson({
+        'match_id': 'm-3p',
+        'mode': 'casual',
+        'room_code': '67890',
+        'turn_seconds': 30,
+        'turn_deadline_ms': 0,
+        'players': const [
+          {
+            'user_id': 'u-1',
+            'username': 'A',
+            'seat_index': 0,
+            'color': '#D4A44C',
+            'rating': 1200,
+          },
+          {
+            'user_id': 'u-2',
+            'username': 'B',
+            'seat_index': 1,
+            'color': '#F5F0E8',
+            'rating': 1200,
+          },
+          {
+            'user_id': 'u-3',
+            'username': 'C',
+            'seat_index': 2,
+            'color': '#14B8A6',
+            'rating': 1200,
+          },
+        ],
+        'state': {
+          'rows': 2,
+          'cols': 2,
+          'players': const ['u-1', 'u-2', 'u-3'],
+          'current_player_index': 0,
+          'eliminated_players': const ['u-2'],
+          'is_game_over': false,
+          'turn_count': 4,
+          'board': const [
+            [
+              {'owner_id': 'u-1', 'orb_count': 1},
+              {'owner_id': null, 'orb_count': 0},
+            ],
+            [
+              {'owner_id': null, 'orb_count': 0},
+              {'owner_id': 'u-3', 'orb_count': 1},
+            ],
+          ],
+        },
+      });
+      final stillAnimating = OnlineMatchState(
+        phase: OnlineMatchPhase.playing,
+        myUserId: 'u-2',
+        snapshot: threePlayerElim,
+        displayState: threePlayerElim.state.copyWith(eliminatedPlayers: const []),
+        isAnimating: true,
+      );
+      expect(stillAnimating.isSpectating, isFalse);
+
+      final animationDone = stillAnimating.copyWith(
+        displayState: () => threePlayerElim.state,
+        isAnimating: false,
+      );
+      expect(animationDone.isSpectating, isTrue);
     });
 
     test('populates myUserId on match.found when bypassing startQueue',

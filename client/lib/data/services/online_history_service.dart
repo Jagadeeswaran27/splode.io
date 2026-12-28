@@ -86,18 +86,51 @@ class OnlineHistoryService {
         .toList();
   }
 
-  /// Fetches all persisted moves for [matchId] in ascending turn order.
-  Future<List<OnlineHistoryMove>> fetchMatchMoves(String matchId) async {
-    final rows = await _client
-        .from('match_moves')
-        .select('turn_number, user_id, row, col, caused_explosion, played_at')
-        .eq('match_id', matchId)
-        .order('turn_number', ascending: true);
+  /// Fetches all persisted moves for [matchId] in ascending turn order from
+  /// `public.match_replays` (single primary-key lookup).
+  Future<List<OnlineHistoryMove>> fetchMatchMoves(
+    String matchId, {
+    List<OnlineHistoryPlayer> players = const [],
+  }) async {
+    if (players.isEmpty) return const [];
 
-    return (rows as List<dynamic>)
-        .cast<Map<String, dynamic>>()
-        .map(OnlineHistoryMove.fromJson)
-        .toList();
+    final replayRow = await _client
+        .from('match_replays')
+        .select('moves')
+        .eq('match_id', matchId)
+        .maybeSingle();
+
+    if (replayRow == null) return const [];
+    final rawMoves = replayRow['moves'];
+    if (rawMoves is! List) return const [];
+    return decodeReplayTuples(rawMoves, players);
+  }
+
+  /// Decodes compact `[seat_index, row, col]` tuples from `public.match_replays`
+  /// into ordered [OnlineHistoryMove] entries using [players]' seat indices.
+  static List<OnlineHistoryMove> decodeReplayTuples(
+    List<dynamic> rawMoves,
+    List<OnlineHistoryPlayer> players,
+  ) {
+    final userBySeat = <int, String>{
+      for (final p in players) p.seatIndex: p.userId,
+    };
+    final decoded = <OnlineHistoryMove>[];
+    for (int i = 0; i < rawMoves.length; i++) {
+      final entry = rawMoves[i];
+      if (entry is! List || entry.length < 3) continue;
+      final seat = (entry[0] as num?)?.toInt();
+      final userId = seat != null ? userBySeat[seat] : null;
+      if (userId == null) continue;
+      decoded.add(
+        OnlineHistoryMove.fromTuple(
+          entry,
+          turnNumber: i + 1,
+          userId: userId,
+        ),
+      );
+    }
+    return decoded;
   }
 
   /// Best-effort profile lookup; falls back cleanly if RLS hides peer rows.

@@ -47,10 +47,11 @@ class _OnlinePlayersPopover extends ConsumerWidget {
     if (snapshot == null) return const SizedBox.shrink();
 
     final players = snapshot.players;
-    final activeId = snapshot.state.currentPlayer;
-    final isOver = snapshot.state.isGameOver;
+    final visualState = matchState.displayState ?? snapshot.state;
+    final activeId = visualState.currentPlayer;
+    final isOver = visualState.isGameOver;
     final aliveCount = players
-        .where((p) => !snapshot.state.isEliminated(p.userId))
+        .where((p) => !visualState.isEliminated(p.userId))
         .length;
 
     return SafeArea(
@@ -130,8 +131,8 @@ class _OnlinePlayersPopover extends ConsumerWidget {
                               player: players[i],
                               isActive:
                                   players[i].userId == activeId && !isOver,
-                              isEliminated: snapshot.state
-                                  .isEliminated(players[i].userId),
+                              isEliminated:
+                                  visualState.isEliminated(players[i].userId),
                               isMe: players[i].userId == matchState.myUserId,
                             ),
                           ),
@@ -149,7 +150,7 @@ class _OnlinePlayersPopover extends ConsumerWidget {
                                 player: players[i],
                                 isActive:
                                     players[i].userId == activeId && !isOver,
-                                isEliminated: snapshot.state
+                                isEliminated: visualState
                                     .isEliminated(players[i].userId),
                                 isMe: players[i].userId == matchState.myUserId,
                               ),

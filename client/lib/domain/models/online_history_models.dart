@@ -238,7 +238,7 @@ class OnlineHistoryMatch {
   }
 }
 
-/// A single persisted move from `public.match_moves`.
+/// A single persisted move decoded from `public.match_replays`.
 class OnlineHistoryMove {
   final int turnNumber;
   final String userId;
@@ -266,6 +266,23 @@ class OnlineHistoryMove {
       playedAt: json['played_at'] != null
           ? DateTime.parse(json['played_at'] as String)
           : DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+    );
+  }
+
+  /// Decodes a compact `[seat_index, row, col]` tuple from `public.match_replays`.
+  /// `causedExplosion` is recomputed deterministically by `GameEngine.processMove`.
+  factory OnlineHistoryMove.fromTuple(
+    List<dynamic> tuple, {
+    required int turnNumber,
+    required String userId,
+  }) {
+    return OnlineHistoryMove(
+      turnNumber: turnNumber,
+      userId: userId,
+      row: (tuple[1] as num).toInt(),
+      col: (tuple[2] as num).toInt(),
+      causedExplosion: false,
+      playedAt: DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
     );
   }
 }

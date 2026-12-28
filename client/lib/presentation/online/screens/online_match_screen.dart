@@ -165,6 +165,9 @@ class OnlineMatchScreen extends ConsumerWidget {
                   OnlineTurnHeader(
                     snapshot: snapshot,
                     myUserId: matchState.myUserId,
+                    displayState: matchState.isViewingHistory
+                        ? null
+                        : matchState.displayState,
                   ),
                   if (matchState.isReconnecting && !isFinished)
                     const OnlineReconnectingBanner(),

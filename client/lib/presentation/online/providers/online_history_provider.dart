@@ -200,6 +200,6 @@ final onlineMatchReplayProvider = FutureProvider.autoDispose
     .family<List<GameState>, OnlineHistoryMatch>((ref, match) async {
       final moves = await ref
           .read(onlineHistoryServiceProvider)
-          .fetchMatchMoves(match.id);
+          .fetchMatchMoves(match.id, players: match.players);
       return OnlineHistoryService.reconstructHistory(match, moves);
     });
