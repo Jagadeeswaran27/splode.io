@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/core/theme/splode_text_styles.dart';
+import 'package:client/presentation/core/utils/splode_haptics.dart';
 import 'package:client/presentation/core/utils/splode_snackbar.dart';
 import 'package:client/presentation/online/models/online_lobby_models.dart';
 
@@ -15,7 +16,7 @@ class OnlineRoomCodeCard extends StatelessWidget {
 
   void _copyCode(BuildContext context) {
     Clipboard.setData(ClipboardData(text: lobby.code));
-    HapticFeedback.lightImpact();
+    SplodeHaptics.lightImpact();
     SplodeSnackbar.show(
       context: context,
       message: 'Room code ${lobby.code} copied!',

@@ -14,6 +14,7 @@ import 'package:client/presentation/auth/providers/profile_provider.dart';
 import 'package:client/presentation/online/models/online_match_models.dart';
 import 'package:client/presentation/online/models/online_match_state.dart';
 import 'package:client/presentation/online/models/online_queue_options.dart';
+import 'package:client/presentation/settings/providers/settings_provider.dart';
 
 export 'package:client/presentation/online/models/online_match_state.dart';
 
@@ -55,6 +56,15 @@ class OnlineMatchNotifier extends Notifier<OnlineMatchState> {
     _ws = ref.watch(onlineWsServiceProvider);
     _eventSub?.cancel();
     _eventSub = _ws.events.listen(_handleEvent);
+    ref.listen<bool>(
+      settingsProvider.select((s) => s.emotesEnabled),
+      (_, enabled) {
+        if (!enabled && state.activeEmotes.isNotEmpty) {
+          _clearAllEmoteTimers();
+          state = state.copyWith(activeEmotes: const []);
+        }
+      },
+    );
     ref.onDispose(() {
       _cancelReconnect();
       _clearAllEmoteTimers();
@@ -310,6 +320,7 @@ class OnlineMatchNotifier extends Notifier<OnlineMatchState> {
 
   /// Sends a quick emote over the active match socket (throttled to 1 / 1.5s).
   bool sendEmote(MatchEmote emote) {
+    if (!ref.read(settingsProvider).emotesEnabled) return false;
     final snap = state.snapshot;
     if (snap == null || state.phase != OnlineMatchPhase.playing) return false;
     final now = DateTime.now();
@@ -553,6 +564,7 @@ class OnlineMatchNotifier extends Notifier<OnlineMatchState> {
         break;
 
       case 'match.emote':
+        if (!ref.read(settingsProvider).emotesEnabled) return;
         final matchId = payload['match_id'] as String?;
         final userId = payload['user_id'] as String?;
         final emote = MatchEmote.fromId(payload['emote_id'] as String?);
@@ -637,16 +649,16 @@ class OnlineMatchNotifier extends Notifier<OnlineMatchState> {
 
     while (_frameQueue.isNotEmpty && ref.mounted) {
       final frames = _frameQueue.removeAt(0);
+      final appSettings = ref.read(settingsProvider);
       for (int i = 0; i < frames.length; i++) {
         if (!ref.mounted) break;
         state = state.copyWith(displayState: () => frames[i]);
-        if (i == 0) {
-          await Future.delayed(const Duration(milliseconds: 100));
-        } else if (i.isOdd) {
-          await Future.delayed(const Duration(milliseconds: 350));
-        } else {
-          await Future.delayed(const Duration(milliseconds: 100));
-        }
+        final baseDelay = i == 0
+            ? const Duration(milliseconds: 100)
+            : (i.isOdd
+                  ? const Duration(milliseconds: 350)
+                  : const Duration(milliseconds: 100));
+        await Future.delayed(appSettings.scaleDuration(baseDelay));
       }
     }
 
@@ -655,7 +667,11 @@ class OnlineMatchNotifier extends Notifier<OnlineMatchState> {
 
     final pendingResult = _pendingResult;
     if (pendingResult != null) {
-      await Future.delayed(const Duration(milliseconds: 550));
+      await Future.delayed(
+        ref.read(settingsProvider).scaleDuration(
+          const Duration(milliseconds: 550),
+        ),
+      );
       if (!ref.mounted || _pendingResult == null) return;
       _applyMatchOver(pendingResult, _pendingFinalSnapshot ?? state.snapshot);
       return;

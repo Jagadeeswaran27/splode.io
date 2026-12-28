@@ -1,11 +1,10 @@
 import 'dart:math' as math;
 
-import 'package:flutter/services.dart';
-
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/core/theme/splode_text_styles.dart';
+import 'package:client/presentation/core/utils/splode_haptics.dart';
 import 'package:client/presentation/game/widgets/lumi_avatar_orb.dart';
 import 'package:client/presentation/game/widgets/lumi_header_badge.dart';
 
@@ -95,7 +94,7 @@ class _LumiTutorIntroCardState extends State<LumiTutorIntroCard>
   }
 
   void _onTap() {
-    HapticFeedback.lightImpact();
+    SplodeHaptics.lightImpact();
     if (_typingController.isAnimating) {
       _typingController.stop();
       _typingController.value = 1.0;

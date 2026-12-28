@@ -1,9 +1,8 @@
-import 'package:flutter/services.dart';
-
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/core/theme/splode_text_styles.dart';
+import 'package:client/presentation/core/utils/splode_haptics.dart';
 
 /// Descriptor for a single segment in [SplodeSegmentedControl].
 class SplodeSegmentItem<T> {
@@ -85,7 +84,7 @@ class SplodeSegmentedControl<T> extends StatelessWidget {
               behavior: HitTestBehavior.opaque,
               onTap: () {
                 if (enableHaptics) {
-                  HapticFeedback.selectionClick();
+                  SplodeHaptics.selectionClick();
                 }
                 onChanged(item.value);
               },

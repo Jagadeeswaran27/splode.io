@@ -20,6 +20,7 @@ class FlyingOrbOverlay extends StatefulWidget {
   final double cellSize;
   final double boardWidth;
   final double boardHeight;
+  final double speedMultiplier;
 
   const FlyingOrbOverlay({
     super.key,
@@ -28,6 +29,7 @@ class FlyingOrbOverlay extends StatefulWidget {
     required this.cellSize,
     required this.boardWidth,
     required this.boardHeight,
+    this.speedMultiplier = 1.0,
   });
 
   @override
@@ -90,10 +92,15 @@ class _FlyingOrbOverlayState extends State<FlyingOrbOverlay>
 
   // ───────────────────── spawn helpers ─────────────────────────
 
+  Duration _scaledMs(int baseMs) {
+    final ms = (baseMs * widget.speedMultiplier).round();
+    return Duration(milliseconds: ms < 1 ? 1 : ms);
+  }
+
   void _spawnBurst(int row, int col, Color color) {
     final ctrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 300),
+      duration: _scaledMs(300),
     );
     final burst = _ExplosionBurst(
       row: row,
@@ -112,7 +119,7 @@ class _FlyingOrbOverlayState extends State<FlyingOrbOverlay>
   void _spawnOrb(int sr, int sc, int er, int ec, Color color, int stagger) {
     final ctrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 350),
+      duration: _scaledMs(350),
     );
     final flight = _OrbFlight(
       sr: sr,
@@ -125,7 +132,7 @@ class _FlyingOrbOverlayState extends State<FlyingOrbOverlay>
     _orbFlights.add(flight);
 
     // Slight per-orb stagger for organic feel.
-    Future.delayed(Duration(milliseconds: stagger * 25), () {
+    Future.delayed(_scaledMs(stagger * 25), () {
       if (!mounted) return;
       ctrl.forward().then((_) {
         if (!mounted) return;

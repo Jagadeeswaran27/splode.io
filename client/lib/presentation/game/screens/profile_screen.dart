@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/core/theme/splode_text_styles.dart';
-import 'package:client/presentation/auth/providers/auth_provider.dart';
 import 'package:client/presentation/auth/providers/profile_provider.dart';
 import 'package:client/presentation/core/utils/responsive_layout.dart';
 import 'package:client/presentation/core/widgets/constellation_background.dart';
@@ -22,12 +21,8 @@ class ProfileScreen extends ConsumerWidget {
     return Scaffold(
       extendBodyBehindAppBar: true,
       backgroundColor: SplodeColors.background,
-      appBar: SplodeAppBar(
+      appBar: const SplodeAppBar(
         title: 'PROFILE',
-        actions: [
-          _buildLogoutButton(context, ref),
-          const SizedBox(width: 8),
-        ],
       ),
       body: Stack(
         fit: StackFit.expand,
@@ -119,33 +114,14 @@ class ProfileScreen extends ConsumerWidget {
           badgeLabel: incomingCount > 0 ? '$incomingCount NEW' : null,
           onTap: () => context.push('/profile/friends'),
         ),
+        const SizedBox(height: 12),
+        ProfileMenuTile(
+          icon: Icons.tune_rounded,
+          title: 'SETTINGS',
+          subtitle: 'Audio, gameplay feel, social & account',
+          onTap: () => context.push('/profile/settings'),
+        ),
       ],
-    );
-  }
-
-  Widget _buildLogoutButton(BuildContext context, WidgetRef ref) {
-    final profileAsync = ref.watch(userProfileProvider);
-    final isGuest = profileAsync.value?.isGuest ?? false;
-
-    return IconButton(
-      icon: const Icon(Icons.logout_rounded, color: Colors.white70),
-      onPressed: () async {
-        if (isGuest) {
-          final confirm = await showSplodeConfirmDialog(
-            context: context,
-            title: 'Warning',
-            icon: Icons.warning_amber_rounded,
-            iconColor: Colors.redAccent,
-            borderColor: Colors.red.withValues(alpha: 0.3),
-            message:
-                'You are playing as a Guest. Logging out will permanently delete your progress. Are you sure you want to log out?',
-            confirmLabel: 'LOGOUT',
-            confirmColor: Colors.redAccent,
-          );
-          if (!confirm) return;
-        }
-        await ref.read(authLogicProvider).signOut();
-      },
     );
   }
 

@@ -16,6 +16,7 @@ class GameBoardWidget extends StatelessWidget {
   final Function(int, int) onCellTapped;
   final bool Function(int row, int col)? isTutorialTarget;
   final String? interactivePlayerId;
+  final double animationSpeedMultiplier;
 
   const GameBoardWidget({
     super.key,
@@ -24,6 +25,7 @@ class GameBoardWidget extends StatelessWidget {
     required this.onCellTapped,
     this.isTutorialTarget,
     this.interactivePlayerId,
+    this.animationSpeedMultiplier = 1.0,
   });
 
   @override
@@ -113,6 +115,7 @@ class GameBoardWidget extends StatelessWidget {
                   cellSize: cellSize,
                   boardWidth: cellSize * gameState.cols,
                   boardHeight: cellSize * gameState.rows,
+                  speedMultiplier: animationSpeedMultiplier,
                 ),
               ],
             ),

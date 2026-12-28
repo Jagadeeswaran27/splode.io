@@ -1,0 +1,209 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'package:client/domain/models/app_settings.dart';
+import 'package:client/presentation/auth/providers/auth_provider.dart';
+import 'package:client/presentation/auth/providers/profile_provider.dart';
+import 'package:client/presentation/core/utils/splode_haptics.dart';
+import 'package:client/presentation/settings/providers/settings_provider.dart';
+import 'package:client/presentation/settings/screens/settings_screen.dart';
+import 'package:client/presentation/settings/widgets/chain_speed_preview.dart';
+import 'package:client/presentation/settings/widgets/splode_orb_toggle.dart';
+
+User _fakeUser({
+  required bool isAnonymous,
+  String? email,
+  List<UserIdentity>? identities,
+}) {
+  return User(
+    id: 'user-1',
+    appMetadata: const {},
+    userMetadata: const {},
+    aud: 'authenticated',
+    createdAt: '2026-01-01T00:00:00Z',
+    isAnonymous: isAnonymous,
+    email: email,
+    identities: identities,
+  );
+}
+
+UserProfile _fakeProfile({required bool isGuest}) {
+  return UserProfile(
+    id: 'user-1',
+    username: 'Tester',
+    isGuest: isGuest,
+    totalWins: 3,
+    totalLosses: 1,
+    blastPoints: 1200,
+  );
+}
+
+Widget _wrapWithScope({
+  required User? user,
+  required UserProfile? profile,
+  Size surfaceSize = const Size(390, 844),
+  ProviderContainer? container,
+}) {
+  final overrides = [
+    currentUserProvider.overrideWithValue(user),
+    userProfileProvider.overrideWith((_) async => profile),
+  ];
+  final body = MediaQuery(
+    data: MediaQueryData(size: surfaceSize),
+    child: const MaterialApp(home: SettingsScreen()),
+  );
+  if (container != null) {
+    return UncontrolledProviderScope(container: container, child: body);
+  }
+  return ProviderScope(overrides: overrides, child: body);
+}
+
+void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    SplodeHaptics.enabled = true;
+  });
+
+  testWidgets('guest sees account transfer card and preview dialog', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      _wrapWithScope(
+        user: _fakeUser(isAnonymous: true),
+        profile: _fakeProfile(isGuest: true),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('ACCOUNT TRANSFER'), findsOneWidget);
+    expect(find.text('GUEST ONLY'), findsNothing);
+    expect(find.text('CONNECTED SOCIAL'), findsNothing);
+    expect(find.text('COMING SOON'), findsOneWidget);
+
+    await tester.tap(find.text('TRANSFER ACCOUNT'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Account Transfer'), findsOneWidget);
+    expect(find.text('GOT IT'), findsOneWidget);
+  });
+
+  testWidgets('linked Google user hides transfer card and shows LINKED status', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final user = _fakeUser(
+      isAnonymous: false,
+      email: 'player@splode.io',
+      identities: const [
+        UserIdentity(
+          id: 'id-1',
+          userId: 'user-1',
+          identityData: {},
+          identityId: 'gid-1',
+          provider: 'google',
+          createdAt: '2026-01-01T00:00:00Z',
+          lastSignInAt: '2026-01-01T00:00:00Z',
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      _wrapWithScope(
+        user: user,
+        profile: _fakeProfile(isGuest: false),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('ACCOUNT TRANSFER'), findsNothing);
+    expect(find.text('Google'), findsOneWidget);
+    expect(find.text('Email'), findsNothing);
+    expect(find.text('LINKED'), findsNothing);
+    expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+    expect(find.text('player@splode.io'), findsOneWidget);
+  });
+
+  testWidgets('toggles and chain speed selector update settingsProvider', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 1200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final container = ProviderContainer(
+      overrides: [
+        currentUserProvider.overrideWithValue(_fakeUser(isAnonymous: false)),
+        userProfileProvider.overrideWith(
+          (_) async => _fakeProfile(isGuest: false),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      _wrapWithScope(
+        user: _fakeUser(isAnonymous: false),
+        profile: _fakeProfile(isGuest: false),
+        surfaceSize: const Size(390, 1200),
+        container: container,
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final toggles = find.byType(SplodeOrbToggle);
+    // Order: Master Audio, Haptics, Online Emotes, + 3 disabled notification toggles
+    await tester.tap(toggles.at(0));
+    await tester.tap(toggles.at(1));
+    await tester.tap(toggles.at(2));
+    await tester.tap(find.text('FAST'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+
+    final preview = find.byType(ChainSpeedPreview);
+    expect(preview, findsOneWidget);
+    await tester.tap(preview);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(tester.takeException(), isNull);
+
+    final settings = container.read(settingsProvider);
+    expect(settings.isMuted, isTrue);
+    expect(settings.hapticsEnabled, isFalse);
+    expect(settings.emotesEnabled, isFalse);
+    expect(settings.chainSpeed, ChainAnimationSpeed.fast);
+  });
+
+  testWidgets('renders cleanly on landscape without overflow', (tester) async {
+    tester.view.physicalSize = const Size(844, 390);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      _wrapWithScope(
+        user: _fakeUser(isAnonymous: true),
+        profile: _fakeProfile(isGuest: true),
+        surfaceSize: const Size(844, 390),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('AUDIO'), findsOneWidget);
+    expect(find.text('NOTIFICATIONS'), findsOneWidget);
+  });
+}

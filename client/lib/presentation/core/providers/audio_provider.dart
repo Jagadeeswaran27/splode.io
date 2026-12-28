@@ -3,28 +3,32 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/utils/app_logger.dart';
+import 'package:client/domain/models/app_settings.dart';
+import 'package:client/presentation/settings/providers/settings_provider.dart';
 
-/// Tracks whether app audio is muted without relying on legacy ChangeNotifierProvider.
-class AudioMutedNotifier extends Notifier<bool> {
-  @override
-  bool build() => false;
-
-  void set(bool muted) => state = muted;
-}
-
-final audioMutedProvider = NotifierProvider<AudioMutedNotifier, bool>(
-  AudioMutedNotifier.new,
+/// Derived mute flag synced with persisted [settingsProvider].
+final audioMutedProvider = Provider<bool>(
+  (ref) => ref.watch(settingsProvider.select((s) => s.isMuted)),
 );
 
 final audioProvider = Provider<AudioController>((ref) {
   final controller = AudioController(
-    onMuteChanged: (muted) => ref.read(audioMutedProvider.notifier).set(muted),
+    initialSettings: ref.read(settingsProvider),
+    onMuteChanged: (muted) => ref.read(settingsProvider.notifier).setMuted(muted),
+  );
+  ref.listen<AppSettings>(
+    settingsProvider,
+    (_, next) => controller.applySettings(next),
   );
   ref.onDispose(controller.dispose);
   return controller;
 });
 
 class AudioController with WidgetsBindingObserver {
+  static const double _baseBgmVolume = 0.5;
+  static const double _baseSearchVolume = 0.6;
+  static const double _baseSfxVolume = 0.8;
+
   final AudioPlayer _bgmPlayer = AudioPlayer();
   final AudioPlayer _searchPlayer = AudioPlayer();
   final AudioPlayer _sfxPlayer = AudioPlayer();
@@ -33,18 +37,32 @@ class AudioController with WidgetsBindingObserver {
   bool _isPlaying = false;
   bool _isSearchPlaying = false;
   bool _isDisposed = false;
-  bool _isMuted = false;
+  AppSettings _settings;
 
   int _bgmToken = 0;
   int _searchToken = 0;
 
-  bool get isMuted => _isMuted;
+  bool get isMuted => _settings.isMuted;
 
-  AudioController({this.onMuteChanged}) {
+  double get _bgmVolume => _baseBgmVolume * _settings.effectiveVolume;
+  double get _searchVolume => _baseSearchVolume * _settings.effectiveVolume;
+  double get _sfxVolume => _baseSfxVolume * _settings.effectiveVolume;
+
+  AudioController({
+    AppSettings initialSettings = const AppSettings(),
+    this.onMuteChanged,
+  }) : _settings = initialSettings {
     _bgmPlayer.setReleaseMode(ReleaseMode.loop);
     _searchPlayer.setReleaseMode(ReleaseMode.loop);
     _sfxPlayer.setReleaseMode(ReleaseMode.stop);
     WidgetsBinding.instance.addObserver(this);
+  }
+
+  void applySettings(AppSettings next) {
+    _settings = next;
+    _bgmPlayer.setVolume(_bgmVolume);
+    _searchPlayer.setVolume(_searchVolume);
+    _sfxPlayer.setVolume(_sfxVolume);
   }
 
   @override
@@ -61,11 +79,9 @@ class AudioController with WidgetsBindingObserver {
   }
 
   void toggleMute() {
-    _isMuted = !_isMuted;
-    _bgmPlayer.setVolume(_isMuted ? 0.0 : 0.5);
-    _searchPlayer.setVolume(_isMuted ? 0.0 : 0.6);
-    _sfxPlayer.setVolume(_isMuted ? 0.0 : 0.8);
-    onMuteChanged?.call(_isMuted);
+    final nextMuted = !_settings.isMuted;
+    applySettings(_settings.copyWith(isMuted: nextMuted));
+    onMuteChanged?.call(nextMuted);
   }
 
   Future<void> playMenuMusic() async {
@@ -79,7 +95,7 @@ class AudioController with WidgetsBindingObserver {
     try {
       await _bgmPlayer.play(
         AssetSource('audio/splode_theme.mp3'),
-        volume: _isMuted ? 0.0 : 0.5,
+        volume: _bgmVolume,
         position: Duration.zero,
       );
       if (_isDisposed || !_isPlaying || token != _bgmToken) {
@@ -106,7 +122,7 @@ class AudioController with WidgetsBindingObserver {
 
       await _searchPlayer.play(
         AssetSource('audio/players-search.mp3'),
-        volume: _isMuted ? 0.0 : 0.6,
+        volume: _searchVolume,
         position: Duration.zero,
       );
       if (_isDisposed || !_isSearchPlaying || token != _searchToken) {
@@ -153,7 +169,7 @@ class AudioController with WidgetsBindingObserver {
       await _sfxPlayer.stop();
       await _sfxPlayer.play(
         AssetSource('audio/match-making.mp3'),
-        volume: _isMuted ? 0.0 : 0.8,
+        volume: _sfxVolume,
         position: Duration.zero,
       );
     } catch (e) {
