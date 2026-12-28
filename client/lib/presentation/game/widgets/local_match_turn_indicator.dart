@@ -1,22 +1,90 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/domain/models/match_config.dart';
 import 'package:client/presentation/core/utils/player_config_color.dart';
 import 'package:client/presentation/core/utils/responsive_layout.dart';
 
-/// Animated floating pill displaying the active player or bot thinking state.
-class LocalMatchTurnIndicator extends StatelessWidget {
+/// Animated floating pill displaying the active player, bot thinking state,
+/// and (in ranked VS Bot matches) the remaining 30s turn clock.
+class LocalMatchTurnIndicator extends StatefulWidget {
   final PlayerConfig currentPlayerConfig;
+  final DateTime? turnDeadline;
 
   const LocalMatchTurnIndicator({
     super.key,
     required this.currentPlayerConfig,
+    this.turnDeadline,
   });
 
   @override
+  State<LocalMatchTurnIndicator> createState() =>
+      _LocalMatchTurnIndicatorState();
+}
+
+class _LocalMatchTurnIndicatorState extends State<LocalMatchTurnIndicator> {
+  Timer? _clockTimer;
+  int _remainingSeconds = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncClock();
+    _updateTicker();
+  }
+
+  @override
+  void didUpdateWidget(LocalMatchTurnIndicator oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.turnDeadline != widget.turnDeadline) {
+      _syncClock();
+      _updateTicker();
+    }
+  }
+
+  void _updateTicker() {
+    _clockTimer?.cancel();
+    if (widget.turnDeadline == null) {
+      _clockTimer = null;
+      return;
+    }
+    _clockTimer = Timer.periodic(
+      const Duration(milliseconds: 250),
+      (_) => _syncClock(),
+    );
+  }
+
+  void _syncClock() {
+    final deadline = widget.turnDeadline;
+    if (deadline == null) {
+      if (_remainingSeconds != 0 && mounted) {
+        setState(() => _remainingSeconds = 0);
+      }
+      return;
+    }
+    final diffMs = deadline.difference(DateTime.now()).inMilliseconds;
+    final nextSec = diffMs <= 0 ? 0 : (diffMs / 1000).ceil().clamp(0, 99);
+    if (nextSec != _remainingSeconds && mounted) {
+      setState(() => _remainingSeconds = nextSec);
+    }
+  }
+
+  @override
+  void dispose() {
+    _clockTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final color = currentPlayerConfig.color;
+    final config = widget.currentPlayerConfig;
+    final color = config.color;
+    final showClock = widget.turnDeadline != null && !config.isAi;
+    final isUrgent = _remainingSeconds <= 5;
+    final clockColor = isUrgent ? SplodeColors.danger : SplodeColors.gold;
 
     return SizedBox(
       height: context.isShortScreen ? 76.0 : 96.0,
@@ -40,7 +108,7 @@ class LocalMatchTurnIndicator extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (currentPlayerConfig.isAi)
+              if (config.isAi)
                 Container(
                   padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(
@@ -74,9 +142,7 @@ class LocalMatchTurnIndicator extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    currentPlayerConfig.isAi
-                        ? 'BOT THINKING...'
-                        : 'CURRENT TURN',
+                    config.isAi ? 'BOT THINKING...' : 'CURRENT TURN',
                     style: SplodeTextStyles.inter(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
@@ -85,7 +151,7 @@ class LocalMatchTurnIndicator extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    currentPlayerConfig.name,
+                    config.name,
                     style: SplodeTextStyles.outfit(
                       fontSize: 17,
                       fontWeight: FontWeight.bold,
@@ -94,6 +160,31 @@ class LocalMatchTurnIndicator extends StatelessWidget {
                   ),
                 ],
               ),
+              if (showClock) ...[
+                const SizedBox(width: 14),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: clockColor.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: clockColor.withValues(alpha: 0.55),
+                    ),
+                  ),
+                  child: Text(
+                    '${_remainingSeconds}s',
+                    style: SplodeTextStyles.outfit(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: isUrgent ? clockColor : Colors.white,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),

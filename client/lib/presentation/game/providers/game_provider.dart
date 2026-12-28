@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:isolate';
 import 'dart:typed_data';
 
@@ -43,6 +44,15 @@ class GameHistoryNotifier extends Notifier<List<GameState>> {
   void set(List<GameState> history) => state = history;
 }
 
+const int rankedBotTurnSeconds = 30;
+
+class RankedTurnDeadlineNotifier extends Notifier<DateTime?> {
+  @override
+  DateTime? build() => null;
+
+  void set(DateTime? deadline) => state = deadline;
+}
+
 class ViewIndexNotifier extends Notifier<int> {
   @override
   int build() => 0;
@@ -56,6 +66,11 @@ final matchConfigProvider =
 final bpChangeProvider = NotifierProvider<BpChangeNotifier, int?>(
   BpChangeNotifier.new,
 );
+
+final rankedTurnDeadlineProvider =
+    NotifierProvider<RankedTurnDeadlineNotifier, DateTime?>(
+      RankedTurnDeadlineNotifier.new,
+    );
 
 final gameHistoryProvider =
     NotifierProvider<GameHistoryNotifier, List<GameState>>(
@@ -84,13 +99,109 @@ final gameStateProvider = NotifierProvider<GameStateNotifier, GameState>(
 class GameStateNotifier extends Notifier<GameState> {
   bool _isProcessing = false;
   int _sessionToken = 0;
+  Timer? _rankedTurnTimer;
 
   @override
-  GameState build() => GameEngine.createInitialState(9, 6, ['p1', 'p2']);
+  GameState build() {
+    ref.onDispose(_cancelRankedTurnTimer);
+    return GameEngine.createInitialState(9, 6, ['p1', 'p2']);
+  }
+
+  void _cancelRankedTurnTimer() {
+    _rankedTurnTimer?.cancel();
+    _rankedTurnTimer = null;
+  }
+
+  void _clearRankedTurnDeadline() {
+    _cancelRankedTurnTimer();
+    if (ref.mounted) {
+      ref.read(rankedTurnDeadlineProvider.notifier).set(null);
+    }
+  }
+
+  void _startRankedTurnTimerIfNeeded() {
+    _cancelRankedTurnTimer();
+    if (!ref.mounted || state.isGameOver) {
+      if (ref.mounted) {
+        ref.read(rankedTurnDeadlineProvider.notifier).set(null);
+      }
+      return;
+    }
+    final config = ref.read(matchConfigProvider);
+    if (!config.isRanked || config.isTutorial) {
+      ref.read(rankedTurnDeadlineProvider.notifier).set(null);
+      return;
+    }
+    final currentPlayerConfig = config.players[state.currentPlayerIndex];
+    if (currentPlayerConfig.isAi) {
+      ref.read(rankedTurnDeadlineProvider.notifier).set(null);
+      return;
+    }
+
+    final deadline = DateTime.now().add(
+      const Duration(seconds: rankedBotTurnSeconds),
+    );
+    ref.read(rankedTurnDeadlineProvider.notifier).set(deadline);
+    _rankedTurnTimer = Timer(
+      const Duration(seconds: rankedBotTurnSeconds),
+      checkRankedTurnTimeout,
+    );
+  }
+
+  /// Forfeits a ranked VS Bot match if the wall-clock 30s turn deadline has passed.
+  void checkRankedTurnTimeout() {
+    if (!ref.mounted || state.isGameOver || _isProcessing) return;
+    final deadline = ref.read(rankedTurnDeadlineProvider);
+    if (deadline == null || DateTime.now().isBefore(deadline)) return;
+
+    final config = ref.read(matchConfigProvider);
+    if (!config.isRanked || config.isTutorial) {
+      _clearRankedTurnDeadline();
+      return;
+    }
+    final bots = config.players.where((p) => p.isAi).toList();
+    if (bots.isEmpty) {
+      _clearRankedTurnDeadline();
+      return;
+    }
+
+    final bot = bots.first;
+    final difficulty = bot.aiDifficulty?.name ?? 'easy';
+    _sessionToken++;
+    _isProcessing = false;
+    _clearRankedTurnDeadline();
+    ref.read(gamePersistenceServiceProvider).clearSavedGame();
+
+    final bpChange = calculateBotBpDelta(
+      difficulty: difficulty,
+      result: 'loss',
+      isRanked: true,
+    );
+    ref.read(bpChangeProvider.notifier).set(bpChange);
+
+    final moves = botMatchMovesFromHistory(
+      ref.read(gameHistoryProvider),
+      config,
+    );
+    ref
+        .read(botHistoryManagerProvider)
+        .recordMatch(
+          difficulty,
+          'loss',
+          isRanked: true,
+          rows: config.rows,
+          cols: config.cols,
+          turnCount: state.turnCount,
+          moves: moves,
+        );
+
+    state = state.copyWith(isGameOver: true, winner: () => bot.id);
+  }
 
   void initialize(MatchConfig config) {
     final session = ++_sessionToken;
     _isProcessing = false;
+    _clearRankedTurnDeadline();
     ref.read(bpChangeProvider.notifier).set(null);
     final initialState = GameEngine.createInitialState(
       config.rows,
@@ -104,16 +215,19 @@ class GameStateNotifier extends Notifier<GameState> {
       _saveState(session);
     }
     _checkAiTurn();
+    _startRankedTurnTimerIfNeeded();
   }
 
   void restoreState(GameState savedState) {
     _sessionToken++;
     _isProcessing = false;
+    _clearRankedTurnDeadline();
     ref.read(bpChangeProvider.notifier).set(null);
     state = savedState;
     ref.read(gameHistoryProvider.notifier).set([savedState]);
     ref.read(viewIndexProvider.notifier).set(0);
     _checkAiTurn();
+    _startRankedTurnTimerIfNeeded();
   }
 
   /// Replaces the live board for scripted flows (e.g., Academy tutorials)
@@ -171,6 +285,7 @@ class GameStateNotifier extends Notifier<GameState> {
   void quitGame() {
     _sessionToken++;
     _isProcessing = false;
+    _clearRankedTurnDeadline();
     ref.read(bpChangeProvider.notifier).set(null);
     ref.read(gamePersistenceServiceProvider).clearSavedGame();
 
@@ -206,6 +321,7 @@ class GameStateNotifier extends Notifier<GameState> {
 
     final session = _sessionToken;
     _isProcessing = true;
+    _clearRankedTurnDeadline();
     final steps = GameEngine.processMove(state, row, col, state.currentPlayer);
     for (int i = 0; i < steps.length; i++) {
       if (!ref.mounted || session != _sessionToken) return false;
@@ -231,11 +347,13 @@ class GameStateNotifier extends Notifier<GameState> {
       _handleGameOver();
     } else {
       _checkAiTurn();
+      _startRankedTurnTimerIfNeeded();
     }
     return true;
   }
 
   Future<void> _handleGameOver() async {
+    _clearRankedTurnDeadline();
     final config = ref.read(matchConfigProvider);
     final bots = config.players.where((p) => p.isAi).toList();
     if (bots.isEmpty) return;
@@ -303,6 +421,7 @@ class GameStateNotifier extends Notifier<GameState> {
       turnCount: state.turnCount,
       aiPlayerIndex: state.currentPlayerIndex + 1,
       difficulty: currentPlayerConfig.aiDifficulty ?? AiDifficulty.easy,
+      isRanked: config.isRanked,
     );
 
     final result = await Isolate.run(() => computeMoveInIsolate(payload));

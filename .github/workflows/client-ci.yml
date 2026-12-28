@@ -1,0 +1,102 @@
+name: Client CI
+
+on:
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: client-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ACTIONS_ALLOW_USE_UNSECURE_NODE20: "true"
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  analyze_and_test:
+    name: Flutter Analyze & Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - name: Check Client Changes
+        id: changes
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT_NAME" != "pull_request" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if ! git rev-parse --verify HEAD^1 >/dev/null 2>&1; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          CHANGED_FILES=$(git diff --name-only HEAD^1 HEAD)
+          SHOULD_RUN=false
+          while IFS= read -r file; do
+            [ -z "$file" ] && continue
+            case "$file" in
+              client/*|testdata/*|.github/workflows/*)
+                SHOULD_RUN=true
+                break
+                ;;
+            esac
+          done <<< "$CHANGED_FILES"
+
+          echo "run=$SHOULD_RUN" >> "$GITHUB_OUTPUT"
+          if [ "$SHOULD_RUN" = "false" ]; then
+            echo "No client changes detected; skipping Flutter checks."
+          fi
+
+      - name: Setup Java 17
+        if: steps.changes.outputs.run == 'true'
+        uses: actions/setup-java@v6
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Setup Flutter
+        if: steps.changes.outputs.run == 'true'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: "stable"
+          cache: true
+
+      - name: Restore .env File
+        if: steps.changes.outputs.run == 'true'
+        working-directory: client
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+          BACKEND_URL: ${{ secrets.BACKEND_URL }}
+        run: |
+          cat <<EOF > .env
+          SUPABASE_URL=${SUPABASE_URL}
+          SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY}
+          GOOGLE_WEB_CLIENT_ID=${GOOGLE_WEB_CLIENT_ID}
+          BACKEND_URL=${BACKEND_URL}
+          EOF
+
+      - name: Install Dependencies
+        if: steps.changes.outputs.run == 'true'
+        working-directory: client
+        run: flutter pub get
+
+      - name: Run Static Analysis
+        if: steps.changes.outputs.run == 'true'
+        working-directory: client
+        run: dart analyze lib/
+
+      - name: Run Unit Tests
+        if: steps.changes.outputs.run == 'true'
+        working-directory: client
+        run: flutter test

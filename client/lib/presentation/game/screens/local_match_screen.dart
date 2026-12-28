@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
+import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/domain/models/game_state.dart';
 import 'package:client/domain/models/match_config.dart';
 import 'package:client/presentation/core/providers/audio_provider.dart';
@@ -29,6 +30,7 @@ class _LocalMatchScreenState extends ConsumerState<LocalMatchScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _pulseController;
   late final AudioController _audioController;
+  late final AppLifecycleListener _lifecycleListener;
 
   @override
   void initState() {
@@ -38,6 +40,13 @@ class _LocalMatchScreenState extends ConsumerState<LocalMatchScreen>
       vsync: this,
       duration: const Duration(seconds: 4),
     )..repeat(reverse: true);
+    _lifecycleListener = AppLifecycleListener(
+      onResume: () {
+        if (mounted) {
+          ref.read(gameStateProvider.notifier).checkRankedTurnTimeout();
+        }
+      },
+    );
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _audioController.stopMusic();
@@ -46,6 +55,7 @@ class _LocalMatchScreenState extends ConsumerState<LocalMatchScreen>
 
   @override
   void dispose() {
+    _lifecycleListener.dispose();
     _audioController.playMenuMusic();
     _pulseController.dispose();
     super.dispose();
@@ -78,6 +88,7 @@ class _LocalMatchScreenState extends ConsumerState<LocalMatchScreen>
     final viewedState = ref.watch(viewedGameStateProvider);
     final matchConfig = ref.watch(matchConfigProvider);
     final bpChange = ref.watch(bpChangeProvider);
+    final rankedTurnDeadline = ref.watch(rankedTurnDeadlineProvider);
 
     PlayerConfig getPlayerConfig(String playerId) {
       return matchConfig.players.firstWhere(
@@ -123,7 +134,30 @@ class _LocalMatchScreenState extends ConsumerState<LocalMatchScreen>
                 },
               ),
           ],
-          titleWidget: const SizedBox.shrink(),
+          titleWidget: matchConfig.isRanked
+              ? Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: SplodeColors.gold.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: SplodeColors.gold.withValues(alpha: 0.45),
+                    ),
+                  ),
+                  child: Text(
+                    'RANKED · ${rankedBotTurnSeconds}s',
+                    style: SplodeTextStyles.outfit(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      color: SplodeColors.goldHighlight,
+                      letterSpacing: 1.4,
+                    ),
+                  ),
+                )
+              : const SizedBox.shrink(),
         ),
         body: Stack(
           children: [
@@ -148,12 +182,14 @@ class _LocalMatchScreenState extends ConsumerState<LocalMatchScreen>
                       viewedState,
                       matchConfig,
                       getPlayerConfig,
+                      rankedTurnDeadline,
                     )
                   : _buildPortraitContent(
                       liveState,
                       viewedState,
                       matchConfig,
                       getPlayerConfig,
+                      rankedTurnDeadline,
                     ),
             ),
             if (liveState.isGameOver && viewedState.isGameOver)
@@ -176,6 +212,7 @@ class _LocalMatchScreenState extends ConsumerState<LocalMatchScreen>
     GameState viewedState,
     MatchConfig matchConfig,
     PlayerConfig Function(String) getPlayerConfig,
+    DateTime? rankedTurnDeadline,
   ) {
     return Column(
       children: [
@@ -184,6 +221,7 @@ class _LocalMatchScreenState extends ConsumerState<LocalMatchScreen>
           opacity: viewedState.isGameOver ? 0.0 : 1.0,
           child: LocalMatchTurnIndicator(
             currentPlayerConfig: getPlayerConfig(viewedState.currentPlayer),
+            turnDeadline: rankedTurnDeadline,
           ),
         ),
         Expanded(child: _buildGameBoard(liveState, viewedState, matchConfig)),
@@ -197,6 +235,7 @@ class _LocalMatchScreenState extends ConsumerState<LocalMatchScreen>
     GameState viewedState,
     MatchConfig matchConfig,
     PlayerConfig Function(String) getPlayerConfig,
+    DateTime? rankedTurnDeadline,
   ) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
@@ -215,6 +254,7 @@ class _LocalMatchScreenState extends ConsumerState<LocalMatchScreen>
                       currentPlayerConfig: getPlayerConfig(
                         viewedState.currentPlayer,
                       ),
+                      turnDeadline: rankedTurnDeadline,
                     ),
                   ),
                   const SizedBox(height: 16),
