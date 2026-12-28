@@ -1,8 +1,7 @@
-import 'package:flutter/services.dart';
-
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_text_styles.dart';
+import 'package:client/presentation/core/utils/splode_haptics.dart';
 
 /// A secondary mode tile on the hub (e.g. Pass & Play, Academy).
 ///
@@ -71,7 +70,7 @@ class _HubSecondaryModeTileState extends State<HubSecondaryModeTile>
         onTapUp: _onTapUp,
         onTapCancel: _onTapCancel,
         onTap: () {
-          HapticFeedback.lightImpact();
+          SplodeHaptics.lightImpact();
           widget.onTap();
         },
         child: Container(

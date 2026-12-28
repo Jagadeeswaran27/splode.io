@@ -6,6 +6,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:client/core/config/env_config.dart';
 import 'package:client/core/router/app_router.dart';
 import 'package:client/core/theme/splode_theme.dart';
+import 'package:client/data/services/settings_storage_service.dart';
+import 'package:client/domain/models/app_settings.dart';
+import 'package:client/presentation/settings/providers/settings_provider.dart';
 import 'package:client/presentation/social/widgets/social_realtime_host.dart';
 
 void main() async {
@@ -16,8 +19,19 @@ void main() async {
     url: EnvConfig.supabaseUrl,
     publishableKey: EnvConfig.supabaseAnonKey,
   );
+  AppSettings initialSettings = const AppSettings();
+  try {
+    initialSettings = await SettingsStorageService().loadSettings();
+  } catch (_) {}
 
-  runApp(const ProviderScope(child: SplodeApp()));
+  runApp(
+    ProviderScope(
+      overrides: [
+        initialSettingsProvider.overrideWithValue(initialSettings),
+      ],
+      child: const SplodeApp(),
+    ),
+  );
 }
 
 class SplodeApp extends ConsumerWidget {

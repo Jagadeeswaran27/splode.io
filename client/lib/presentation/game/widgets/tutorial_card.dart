@@ -1,11 +1,10 @@
-import 'package:flutter/services.dart';
-
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/domain/models/tutorial_module.dart';
 import 'package:client/presentation/core/utils/responsive_layout.dart';
+import 'package:client/presentation/core/utils/splode_haptics.dart';
 import 'package:client/presentation/core/widgets/auth_button.dart';
 import 'package:client/presentation/game/widgets/module_art_badge.dart';
 import 'package:client/presentation/game/widgets/tutorial_card_affordance.dart';
@@ -142,7 +141,7 @@ class _TutorialCardState extends State<TutorialCard>
   }
 
   void _handleTap() {
-    HapticFeedback.lightImpact();
+    SplodeHaptics.lightImpact();
     final nextState = !_isExpanded;
     if (widget.onExpansionChanged != null) {
       widget.onExpansionChanged!(nextState);

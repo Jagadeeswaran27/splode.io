@@ -1,11 +1,10 @@
-import 'package:flutter/services.dart';
-
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/domain/models/ai_difficulty.dart';
 import 'package:client/domain/models/bot_bp_rules.dart';
+import 'package:client/presentation/core/utils/splode_haptics.dart';
 import 'package:client/presentation/core/utils/splode_snackbar.dart';
 import 'package:client/presentation/core/widgets/splode_dialog.dart';
 
@@ -58,7 +57,7 @@ class RankedModePromptDialog extends StatelessWidget {
           // Option 1: Ranked Match
           InkWell(
             onTap: () {
-              HapticFeedback.lightImpact();
+              SplodeHaptics.lightImpact();
               if (!isOnline) {
                 SplodeSnackbar.show(
                   context: context,
@@ -157,7 +156,7 @@ class RankedModePromptDialog extends StatelessWidget {
           // Option 2: Casual Practice
           InkWell(
             onTap: () {
-              HapticFeedback.lightImpact();
+              SplodeHaptics.lightImpact();
               Navigator.of(context).pop(false);
             },
             borderRadius: BorderRadius.circular(12),

@@ -17,6 +17,7 @@ import 'package:client/presentation/game/widgets/game_board_widget.dart';
 import 'package:client/presentation/game/widgets/local_match_game_over_overlay.dart';
 import 'package:client/presentation/game/widgets/local_match_turn_indicator.dart';
 import 'package:client/presentation/game/widgets/move_history_bottom_sheet.dart';
+import 'package:client/presentation/settings/providers/settings_provider.dart';
 
 /// Local Pass & Play and VS Bot match screen.
 class LocalMatchScreen extends ConsumerStatefulWidget {
@@ -279,10 +280,14 @@ class _LocalMatchScreenState extends ConsumerState<LocalMatchScreen>
         !liveState.isGameOver &&
         !matchConfig.players[liveState.currentPlayerIndex].isAi;
 
+    final speedMultiplier = ref.watch(
+      settingsProvider.select((s) => s.chainSpeed.multiplier),
+    );
     return GameBoardWidget(
       gameState: viewedState,
       matchConfig: matchConfig,
       interactivePlayerId: isInteractive ? liveState.currentPlayer : null,
+      animationSpeedMultiplier: speedMultiplier,
       onCellTapped: (row, col) {
         if (liveState.turnCount != viewedState.turnCount ||
             liveState.isGameOver) {

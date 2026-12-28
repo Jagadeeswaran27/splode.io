@@ -1,12 +1,11 @@
 import 'dart:math' as math;
 
-import 'package:flutter/services.dart';
-
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/domain/engine/game_engine.dart';
 import 'package:client/domain/models/cell.dart';
 import 'package:client/domain/models/match_config.dart';
+import 'package:client/presentation/core/utils/splode_haptics.dart';
 import 'package:client/presentation/game/widgets/cell_painter.dart';
 import 'package:client/presentation/game/widgets/tutorial_hand_pointer.dart';
 
@@ -95,7 +94,7 @@ class _GameCellWidgetState extends State<GameCellWidget>
 
   void _handleTap() {
     if (widget.isOpponentCell) {
-      HapticFeedback.lightImpact();
+      SplodeHaptics.lightImpact();
       _shakeController.forward(from: 0);
       return;
     }

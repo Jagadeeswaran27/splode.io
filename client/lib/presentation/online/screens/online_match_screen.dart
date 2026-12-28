@@ -20,6 +20,7 @@ import 'package:client/presentation/online/widgets/online_connection_banners.dar
 import 'package:client/presentation/online/widgets/online_match_over_overlay.dart';
 import 'package:client/presentation/online/widgets/online_spectator_banner.dart';
 import 'package:client/presentation/online/widgets/online_turn_header.dart';
+import 'package:client/presentation/settings/providers/settings_provider.dart';
 
 /// Live real-time multiplayer match screen driven by the Go WebSocket server.
 class OnlineMatchScreen extends ConsumerWidget {
@@ -111,7 +112,8 @@ class OnlineMatchScreen extends ConsumerWidget {
             }
           },
           actions: [
-            if (!isFinished)
+            if (!isFinished &&
+                ref.watch(settingsProvider.select((s) => s.emotesEnabled)))
               IconButton(
                 tooltip: 'Emotes',
                 icon: const Icon(Icons.mood_rounded, color: Colors.white),
@@ -189,6 +191,11 @@ class OnlineMatchScreen extends ConsumerWidget {
                                   !matchState.isAnimating)
                               ? matchState.myUserId
                               : null,
+                          animationSpeedMultiplier: ref.watch(
+                            settingsProvider.select(
+                              (s) => s.chainSpeed.multiplier,
+                            ),
+                          ),
                           onCellTapped: (row, col) {
                             ref
                                 .read(onlineMatchProvider.notifier)

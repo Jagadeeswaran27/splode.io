@@ -1,10 +1,9 @@
-import 'package:flutter/services.dart';
-
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/domain/models/match_emote.dart';
+import 'package:client/presentation/core/utils/splode_haptics.dart';
 
 /// Opens the 4×2 quick emote picker sheet for live online matches.
 Future<void> showMatchEmoteSheet(
@@ -16,7 +15,7 @@ Future<void> showMatchEmoteSheet(
     backgroundColor: Colors.transparent,
     builder: (sheetCtx) => MatchEmoteSheet(
       onSelect: (emote) {
-        HapticFeedback.selectionClick();
+        SplodeHaptics.selectionClick();
         Navigator.of(sheetCtx).pop();
         onSelect(emote);
       },

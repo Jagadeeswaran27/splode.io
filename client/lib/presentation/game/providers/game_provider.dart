@@ -15,6 +15,7 @@ import 'package:client/domain/models/fast_board.dart';
 import 'package:client/domain/models/game_state.dart';
 import 'package:client/domain/models/match_config.dart';
 import 'package:client/presentation/game/providers/bot_history_provider.dart';
+import 'package:client/presentation/settings/providers/settings_provider.dart';
 
 class MatchConfigNotifier extends Notifier<MatchConfig> {
   @override
@@ -322,18 +323,18 @@ class GameStateNotifier extends Notifier<GameState> {
     final session = _sessionToken;
     _isProcessing = true;
     _clearRankedTurnDeadline();
+    final appSettings = ref.read(settingsProvider);
     final steps = GameEngine.processMove(state, row, col, state.currentPlayer);
     for (int i = 0; i < steps.length; i++) {
       if (!ref.mounted || session != _sessionToken) return false;
       state = steps[i];
 
-      if (i == 0) {
-        await Future.delayed(const Duration(milliseconds: 100));
-      } else if (i % 2 == 1) {
-        await Future.delayed(const Duration(milliseconds: 350));
-      } else {
-        await Future.delayed(const Duration(milliseconds: 100));
-      }
+      final baseDelay = i == 0
+          ? const Duration(milliseconds: 100)
+          : (i % 2 == 1
+                ? const Duration(milliseconds: 350)
+                : const Duration(milliseconds: 100));
+      await Future.delayed(appSettings.scaleDuration(baseDelay));
       if (!ref.mounted || session != _sessionToken) return false;
       _saveState(session);
     }

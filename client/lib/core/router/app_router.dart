@@ -25,6 +25,7 @@ import 'package:client/presentation/online/screens/online_matchmaking_screen.dar
 import 'package:client/presentation/online/screens/online_mode_hub_screen.dart';
 import 'package:client/presentation/online/screens/online_room_hub_screen.dart';
 import 'package:client/presentation/online/screens/online_room_lobby_screen.dart';
+import 'package:client/presentation/settings/screens/settings_screen.dart';
 import 'package:client/presentation/social/screens/friends_screen.dart';
 
 /// Provider for the application's GoRouter instance.
@@ -107,6 +108,11 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             path: 'friends',
             name: 'friends',
             builder: (context, state) => const FriendsScreen(),
+          ),
+          GoRoute(
+            path: 'settings',
+            name: 'settings',
+            builder: (context, state) => const SettingsScreen(),
           ),
           GoRoute(
             path: 'replay',

@@ -1,11 +1,10 @@
 import 'dart:ui';
 
-import 'package:flutter/services.dart';
-
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/core/theme/splode_text_styles.dart';
+import 'package:client/presentation/core/utils/splode_haptics.dart';
 
 /// Frosted-glass selectable mode card for the Online Multiplayer hub.
 ///
@@ -72,7 +71,7 @@ class _OnlineModeCardState extends State<OnlineModeCard>
         onTapUp: (_) => _pressController.reverse(),
         onTapCancel: () => _pressController.reverse(),
         onTap: () {
-          HapticFeedback.lightImpact();
+          SplodeHaptics.lightImpact();
           widget.onTap();
         },
         child: Container(

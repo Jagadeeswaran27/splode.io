@@ -1,9 +1,8 @@
-import 'package:flutter/services.dart';
-
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/core/theme/splode_text_styles.dart';
+import 'package:client/presentation/core/utils/splode_haptics.dart';
 
 /// The hero combat card on the main hub for playing against the AI bot.
 ///
@@ -69,7 +68,7 @@ class _HubHeroBotCardState extends State<HubHeroBotCard>
         onTapUp: _onTapUp,
         onTapCancel: _onTapCancel,
         onTap: () {
-          HapticFeedback.lightImpact();
+          SplodeHaptics.lightImpact();
           widget.onTap();
         },
         child: Container(
