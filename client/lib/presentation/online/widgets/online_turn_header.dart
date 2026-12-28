@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/core/theme/splode_text_styles.dart';
+import 'package:client/domain/models/game_state.dart';
 import 'package:client/presentation/online/models/online_match_models.dart';
 import 'package:client/presentation/online/widgets/online_player_chip.dart';
 import 'package:client/presentation/online/widgets/online_players_popover.dart';
@@ -15,11 +16,13 @@ import 'package:client/presentation/online/widgets/online_players_popover.dart';
 class OnlineTurnHeader extends StatefulWidget {
   final OnlineMatchSnapshot snapshot;
   final String? myUserId;
+  final GameState? displayState;
 
   const OnlineTurnHeader({
     super.key,
     required this.snapshot,
     required this.myUserId,
+    this.displayState,
   });
 
   @override
@@ -68,8 +71,9 @@ class _OnlineTurnHeaderState extends State<OnlineTurnHeader> {
   @override
   Widget build(BuildContext context) {
     final players = widget.snapshot.players;
-    final activeId = widget.snapshot.state.currentPlayer;
-    final isOver = widget.snapshot.state.isGameOver;
+    final visualState = widget.displayState ?? widget.snapshot.state;
+    final activeId = visualState.currentPlayer;
+    final isOver = visualState.isGameOver;
 
     if (players.length > 2) {
       final activePlayer = players
@@ -84,7 +88,7 @@ class _OnlineTurnHeaderState extends State<OnlineTurnHeader> {
               child: _ActivePlayerDropdownPill(
                 activePlayer: activePlayer,
                 players: players,
-                eliminatedIds: widget.snapshot.state.eliminatedPlayers,
+                eliminatedIds: visualState.eliminatedPlayers,
                 isMe: activePlayer.userId == widget.myUserId,
                 onTap: () => showOnlinePlayersPopover(context),
               ),
@@ -110,8 +114,7 @@ class _OnlineTurnHeaderState extends State<OnlineTurnHeader> {
               child: OnlinePlayerChip(
                 player: players[i],
                 isActive: players[i].userId == activeId && !isOver,
-                isEliminated:
-                    widget.snapshot.state.isEliminated(players[i].userId),
+                isEliminated: visualState.isEliminated(players[i].userId),
                 isMe: players[i].userId == widget.myUserId,
               ),
             ),

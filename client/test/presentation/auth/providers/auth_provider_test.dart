@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:client/core/providers/supabase_provider.dart';
 import 'package:client/presentation/auth/providers/auth_provider.dart';
+import 'package:client/presentation/auth/screens/auth_screen.dart';
 
 class _FakeGoTrueClient implements GoTrueClient {
   final StreamController<AuthState> _controller =
@@ -125,5 +127,54 @@ void main() {
 
     expect(auth.signInAnonymouslyCalls, 1);
     expect(auth.signOutCalls, 1);
+  });
+
+  group('friendlyAuthError', () {
+    const offlineMsg =
+        'No internet connection. Please check your network and try again.';
+
+    test('maps socket, timeout, and retryable fetch errors to offline copy', () {
+      expect(
+        friendlyAuthError(const SocketException('Network is unreachable')),
+        offlineMsg,
+      );
+      expect(
+        friendlyAuthError(TimeoutException('timed out')),
+        offlineMsg,
+      );
+      expect(
+        friendlyAuthError(
+          AuthRetryableFetchException(
+            message:
+                'ClientException with SocketException: Connection failed '
+                '(OS Error: Network is unreachable, errno = 101)',
+          ),
+        ),
+        offlineMsg,
+      );
+      expect(
+        friendlyAuthError(
+          const AuthException(
+            'ClientException with SocketException: Failed host lookup',
+          ),
+        ),
+        offlineMsg,
+      );
+    });
+
+    test('preserves readable AuthException messages and hides raw errors', () {
+      expect(
+        friendlyAuthError(const AuthException('Invalid login credentials')),
+        'Invalid login credentials',
+      );
+      expect(
+        friendlyAuthError(const AuthException('Database error saving new user')),
+        'Could not finish creating your account. Please try again.',
+      );
+      expect(
+        friendlyAuthError(StateError('internal stack detail')),
+        'Sign-in failed. Please try again.',
+      );
+    });
   });
 }

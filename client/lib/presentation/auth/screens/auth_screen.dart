@@ -1,5 +1,8 @@
-import 'package:material_ui/material_ui.dart';
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:client/core/config/env_config.dart';
@@ -11,6 +14,38 @@ import 'package:client/presentation/core/utils/responsive_layout.dart';
 import 'package:client/presentation/core/utils/splode_snackbar.dart';
 import 'package:client/presentation/core/widgets/auth_button.dart';
 import 'package:client/presentation/core/widgets/responsive_content_container.dart';
+
+/// Maps raw auth and network exceptions to concise user-facing copy.
+String friendlyAuthError(Object error) {
+  final raw = error is AuthException ? error.message : error.toString();
+  final lower = raw.toLowerCase();
+  if (error is SocketException ||
+      error is TimeoutException ||
+      error is AuthRetryableFetchException ||
+      lower.contains('socketexception') ||
+      lower.contains('clientexception') ||
+      lower.contains('network is unreachable') ||
+      lower.contains('failed host lookup') ||
+      lower.contains('connection refused') ||
+      lower.contains('connection reset') ||
+      lower.contains('connection closed') ||
+      lower.contains('software caused connection abort')) {
+    return 'No internet connection. Please check your network and try again.';
+  }
+
+  if (error is AuthException) {
+    if (error.statusCode == '500' ||
+        error.message.contains('Database error saving new user')) {
+      return 'Could not finish creating your account. Please try again.';
+    }
+    final msg = error.message.trim();
+    if (msg.isNotEmpty && !msg.startsWith('{')) {
+      return msg;
+    }
+    return 'Authentication failed. Please try again.';
+  }
+  return 'Sign-in failed. Please try again.';
+}
 
 /// The login/signup screen supporting Google Sign-In and anonymous Guest play.
 ///
@@ -29,20 +64,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   static const _amberLight = SplodeColors.goldLight;
   static const _cream = SplodeColors.cream;
 
-  String _friendlyAuthError(Object error) {
-    if (error is AuthException) {
-      if (error.statusCode == '500' ||
-          error.message.contains('Database error saving new user')) {
-        return 'Could not finish creating your account. Please try again.';
-      }
-      final msg = error.message.trim();
-      if (msg.isNotEmpty && !msg.startsWith('{')) {
-        return msg;
-      }
-      return 'Authentication failed. Please try again.';
-    }
-    return 'Sign-in failed: $error';
-  }
+  String _friendlyAuthError(Object error) => friendlyAuthError(error);
 
   @override
   void initState() {

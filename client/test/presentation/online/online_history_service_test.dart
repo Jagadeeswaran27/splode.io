@@ -287,5 +287,32 @@ void main() {
       expect(history.last.isGameOver, isTrue);
       expect(history.last.winner, 'u3');
     });
+
+    test('decodes compact match_replays tuples and recomputes explosions', () {
+      final match = _sampleMatch();
+      final decoded = OnlineHistoryService.decodeReplayTuples(
+        const [
+          [0, 0, 0],
+          [1, 5, 3],
+          [0, 0, 0],
+        ],
+        match.players,
+      );
+
+      expect(decoded, hasLength(3));
+      expect(decoded[0].userId, 'u1');
+      expect(decoded[0].turnNumber, 1);
+      expect(decoded[1].userId, 'u2');
+      expect(decoded[1].turnNumber, 2);
+      expect(decoded[2].userId, 'u1');
+      expect(decoded[2].turnNumber, 3);
+
+      final history = OnlineHistoryService.reconstructHistory(match, decoded);
+      expect(history, hasLength(4));
+      expect(history[3].lastMove?.causedExplosion, isTrue);
+      expect(history[3].board[0][0].orbCount, 0);
+      expect(history[3].board[0][1].ownerId, 'u1');
+      expect(history[3].board[1][0].ownerId, 'u1');
+    });
   });
 }

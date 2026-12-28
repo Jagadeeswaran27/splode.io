@@ -82,8 +82,10 @@ func (s *SupabaseStore) CreateMatch(ctx context.Context, cfg room.Config) error 
 
 // RecordMatchResult atomically persists match completion, moves, and BP deltas via RPC.
 func (s *SupabaseStore) RecordMatchResult(ctx context.Context, res room.Result) error {
+	seatByUser := make(map[string]int, len(res.Players))
 	players := make([]map[string]any, len(res.Players))
 	for i, p := range res.Players {
+		seatByUser[p.UserID] = i
 		players[i] = map[string]any{
 			"user_id":      p.UserID,
 			"rating_delta": p.RatingDelta,
@@ -91,15 +93,11 @@ func (s *SupabaseStore) RecordMatchResult(ctx context.Context, res room.Result) 
 		}
 	}
 
-	moves := make([]map[string]any, len(res.Moves))
-	for i, m := range res.Moves {
-		moves[i] = map[string]any{
-			"turn_number":      m.TurnNumber,
-			"user_id":          m.UserID,
-			"row":              m.Row,
-			"col":              m.Col,
-			"caused_explosion": m.CausedExplosion,
-			"played_at":        m.PlayedAt,
+	// Encode moves as compact [seat_index, row, col] tuples for `public.match_replays`.
+	moves := make([][3]int, 0, len(res.Moves))
+	for _, m := range res.Moves {
+		if seat, ok := seatByUser[m.UserID]; ok {
+			moves = append(moves, [3]int{seat, m.Row, m.Col})
 		}
 	}
 

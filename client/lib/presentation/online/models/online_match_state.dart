@@ -108,8 +108,16 @@ class OnlineMatchState {
   bool get isSpectating {
     final s = snapshot;
     final myId = myUserId;
-    if (s == null || myId == null || phase != OnlineMatchPhase.playing) {
+    if (s == null ||
+        myId == null ||
+        phase != OnlineMatchPhase.playing ||
+        s.players.length <= 2 ||
+        s.state.isGameOver) {
       return false;
+    }
+    // Wait until in-flight cascade frames finish before flipping to spectator UI.
+    if (isAnimating) {
+      return displayState?.isEliminated(myId) ?? false;
     }
     return s.state.isEliminated(myId);
   }
@@ -120,6 +128,7 @@ class OnlineMatchState {
     if (s == null ||
         myId == null ||
         phase != OnlineMatchPhase.playing ||
+        s.state.isGameOver ||
         isViewingHistory ||
         isSpectating) {
       return false;

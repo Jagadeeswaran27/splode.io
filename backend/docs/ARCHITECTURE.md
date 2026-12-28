@@ -19,7 +19,7 @@ flowchart TD
     Server --> Store["Supabase Store (internal/store)"]
     Store --> SupaClient["Supabase HTTP Client (internal/supabase)"]
     SupaClient -->|"apikey: sb_secret_..."| PostgREST["Supabase PostgREST & RPC"]
-    PostgREST --> PG["Postgres (profiles, matches, match_players, match_moves)"]
+    PostgREST --> PG["Postgres (profiles, matches, match_players, match_replays)"]
 ```
 
 - **Hot path (in Go memory):** Live matchmaking queues, WebSocket client registry, active boards, turn deadlines, move buffers, and disconnect timestamps. No Redis is required for v1; a single Go instance comfortably handles hundreds to thousands of concurrent turn-based matches.
@@ -182,9 +182,9 @@ sequenceDiagram
 | `public.profiles` *(existing)* | Authoritative `blast_points`, `total_wins`, `total_losses` | Existing policies |
 | `public.matches` | 1 row per online match (`mode`, grid, clock, `status`, `winner_id`, `end_reason`, `turn_count`, timestamps) | `SELECT` for participants (`TO authenticated`) |
 | `public.match_players` | 1 row per player per match (`seat_index`, `color`, `rating_before/after/delta`, `result`); supports 2–4 players | `SELECT` for participants (`TO authenticated`) |
-| `public.match_moves` | Move log batch-inserted once on match end for replay/analysis | `SELECT` for participants (`TO authenticated`) |
+| `public.match_replays` | Compact `[[seat_index, row, col], ...]` move array written once on match end for replay (`migrations/011_match_replays.sql`) | `SELECT` for participants (`TO authenticated`) |
 
-- **Atomic finalization:** `public.record_match_result(...)` runs inside a single Postgres transaction (`FOR UPDATE` lock on `matches` prevents double-finalization), updating `matches`, `match_players`, `profiles` (for `ranked`), and inserting `match_moves`. Execution is revoked from `public`/`anon`/`authenticated` and granted solely to `service_role`.
+- **Atomic finalization:** `public.record_match_result(...)` runs inside a single Postgres transaction (`FOR UPDATE` lock on `matches` prevents double-finalization), updating `matches`, `match_players`, `profiles` (for `ranked`), and inserting 1 row into `match_replays`. Execution is revoked from `public`/`anon`/`authenticated` and granted solely to `service_role`.
 
 ---
 
