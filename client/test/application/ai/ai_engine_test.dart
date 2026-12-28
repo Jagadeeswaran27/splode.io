@@ -160,5 +160,35 @@ void main() {
       expect(first, second);
       expect(board.isValidMove(first ~/ board.cols, first % board.cols, 1), isTrue);
     });
+
+    test('exposes the softened difficulty constants', () {
+      expect(AiEngine.mediumSlipChance, 0.45);
+      expect(AiEngine.hardSlipChance, 0.25);
+      expect(AiEngine.hardRankedSlipChance, 0.17);
+      expect(AiEngine.expertSlipChance, 0.15);
+      expect(AiEngine.expertRankedSlipChance, 0.10);
+      expect(AiEngine.expertNodeBudget, 15000);
+      expect(AiEngine.expertRankedNodeBudget, 25000);
+    });
+
+    test('ranked Hard and Expert still return legal moves and take wins', () {
+      final winBoard = _emptyBoard(rows: 3, cols: 3);
+      winBoard.grid[0] = FastBoard.createCell(1, 1);
+      winBoard.grid[1] = FastBoard.createCell(2, 1);
+      winBoard.turnCount = 4;
+
+      for (final diff in [AiDifficulty.hard, AiDifficulty.expert]) {
+        expect(
+          AiEngine.computeBestMove(
+            winBoard,
+            diff,
+            1,
+            random: Random(0),
+            isRanked: true,
+          ),
+          0,
+        );
+      }
+    });
   });
 }

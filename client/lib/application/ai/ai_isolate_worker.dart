@@ -12,6 +12,7 @@ class AiWorkerPayload {
   final int turnCount;
   final int aiPlayerIndex;
   final AiDifficulty difficulty;
+  final bool isRanked;
 
   AiWorkerPayload({
     required this.rows,
@@ -20,6 +21,7 @@ class AiWorkerPayload {
     required this.turnCount,
     required this.aiPlayerIndex,
     required this.difficulty,
+    this.isRanked = false,
   });
 }
 
@@ -47,6 +49,7 @@ AiWorkerResult computeMoveInIsolate(AiWorkerPayload payload) {
     fastBoard,
     payload.difficulty,
     payload.aiPlayerIndex,
+    isRanked: payload.isRanked,
   );
 
   if (bestMoveIndex == -1) {

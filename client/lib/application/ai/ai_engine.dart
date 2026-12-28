@@ -22,13 +22,16 @@ class _SearchBudget {
 class AiEngine {
   static final _random = Random();
 
-  static const double mediumSlipChance = 0.32;
-  static const double hardSlipChance = 0.18;
-  static const double expertSlipChance = 0.05;
+  static const double mediumSlipChance = 0.45;
+  static const double hardSlipChance = 0.25;
+  static const double hardRankedSlipChance = 0.17;
+  static const double expertSlipChance = 0.15;
+  static const double expertRankedSlipChance = 0.10;
 
-  /// Fixed node budget for Expert iterative deepening so difficulty stays
+  /// Fixed node budgets for Expert iterative deepening so difficulty stays
   /// identical across fast and slow devices.
-  static const int expertNodeBudget = 40000;
+  static const int expertNodeBudget = 15000;
+  static const int expertRankedNodeBudget = 25000;
   static const int expertMaxDepth = 10;
 
   /// Entry point for AI computation.
@@ -39,6 +42,7 @@ class AiEngine {
     AiDifficulty difficulty,
     int aiPlayerIndex, {
     Random? random,
+    bool isRanked = false,
   }) {
     final rng = random ?? _random;
     switch (difficulty) {
@@ -47,9 +51,9 @@ class AiEngine {
       case AiDifficulty.medium:
         return _computeMedium(board, aiPlayerIndex, rng);
       case AiDifficulty.hard:
-        return _computeHard(board, aiPlayerIndex, rng);
+        return _computeHard(board, aiPlayerIndex, rng, isRanked: isRanked);
       case AiDifficulty.expert:
-        return _computeExpert(board, aiPlayerIndex, rng);
+        return _computeExpert(board, aiPlayerIndex, rng, isRanked: isRanked);
     }
   }
 
@@ -70,8 +74,8 @@ class AiEngine {
 
   /// MEDIUM: 1-ply greedy with randomized tie-breaking and human-like mistakes.
   ///
-  /// On slip turns (~32%), ignores bomb-vulnerability awareness and picks from
-  /// ranks #2–#5 so new players can bait traps and win fairly.
+  /// On slip turns (~45%), ignores bomb-vulnerability awareness and picks from
+  /// ranks #2–#12 so newer players can bait traps and win fairly.
   static int _computeMedium(FastBoard board, int aiPlayerIndex, Random rng) {
     final validMoves = board.getValidMoves(aiPlayerIndex)..shuffle(rng);
     if (validMoves.isEmpty) return -1;
@@ -98,13 +102,19 @@ class AiEngine {
       scored,
       rng,
       slip: isSlip,
-      maxSlipRank: 5,
+      minSlipRank: 2,
+      maxSlipRank: 12,
     );
   }
 
-  /// HARD: Minimax with Alpha-Beta Pruning (depth 3), randomized tie-breaking,
-  /// and an ~18% chance to slip to the #2 or #3 move (never missing a 1-move win).
-  static int _computeHard(FastBoard board, int aiPlayerIndex, Random rng) {
+  /// HARD: Minimax with Alpha-Beta Pruning (depth 2), randomized tie-breaking,
+  /// and imperfect slips (casual: 25% #3–#6; ranked: 17% #2–#4).
+  static int _computeHard(
+    FastBoard board,
+    int aiPlayerIndex,
+    Random rng, {
+    required bool isRanked,
+  }) {
     final validMoves = board.getValidMoves(aiPlayerIndex)..shuffle(rng);
     if (validMoves.isEmpty) return -1;
     if (validMoves.length == 1) return validMoves[0];
@@ -112,7 +122,7 @@ class AiEngine {
     final winningMove = _findImmediateWin(board, validMoves, aiPlayerIndex);
     if (winningMove != null) return winningMove;
 
-    const int maxDepth = 3;
+    const int maxDepth = 2;
     final scored = <_ScoredMove>[];
 
     for (final move in validMoves) {
@@ -130,13 +140,25 @@ class AiEngine {
       scored.add((move: move, score: score));
     }
 
-    final isSlip = rng.nextDouble() < hardSlipChance;
-    return _selectScoredMove(scored, rng, slip: isSlip, maxSlipRank: 3);
+    final slipChance = isRanked ? hardRankedSlipChance : hardSlipChance;
+    final isSlip = rng.nextDouble() < slipChance;
+    return _selectScoredMove(
+      scored,
+      rng,
+      slip: isSlip,
+      minSlipRank: isRanked ? 2 : 3,
+      maxSlipRank: isRanked ? 4 : 6,
+    );
   }
 
-  /// EXPERT: Iterative Deepening with a fixed node budget (device-independent),
-  /// randomized tie-breaking, and a subtle 5% chance to slip to #2 or #3.
-  static int _computeExpert(FastBoard board, int aiPlayerIndex, Random rng) {
+  /// EXPERT: Iterative Deepening with a fixed node budget (device-independent).
+  /// Casual uses 15k nodes / 15% slip; ranked uses 25k nodes / 10% slip (#2–#3).
+  static int _computeExpert(
+    FastBoard board,
+    int aiPlayerIndex,
+    Random rng, {
+    required bool isRanked,
+  }) {
     final validMoves = board.getValidMoves(aiPlayerIndex)..shuffle(rng);
     if (validMoves.isEmpty) return -1;
     if (validMoves.length == 1) return validMoves[0];
@@ -147,7 +169,9 @@ class AiEngine {
     List<_ScoredMove> lastCompleted = [
       for (final move in validMoves) (move: move, score: 0.0),
     ];
-    final budget = _SearchBudget(expertNodeBudget);
+    final budget = _SearchBudget(
+      isRanked ? expertRankedNodeBudget : expertNodeBudget,
+    );
 
     int currentDepth = 1;
     while (!budget.exhausted && currentDepth <= expertMaxDepth) {
@@ -184,7 +208,8 @@ class AiEngine {
       currentDepth++;
     }
 
-    final isSlip = rng.nextDouble() < expertSlipChance;
+    final slipChance = isRanked ? expertRankedSlipChance : expertSlipChance;
+    final isSlip = rng.nextDouble() < slipChance;
     return _selectScoredMove(lastCompleted, rng, slip: isSlip, maxSlipRank: 3);
   }
 
@@ -205,11 +230,12 @@ class AiEngine {
     return null;
   }
 
-  /// Picks #1 normally, or a random candidate from ranks #2..[maxSlipRank] on a slip.
+  /// Picks #1 normally, or a random candidate from ranks #[minSlipRank]..[maxSlipRank] on a slip.
   static int _selectScoredMove(
     List<_ScoredMove> scored,
     Random rng, {
     required bool slip,
+    int minSlipRank = 2,
     required int maxSlipRank,
   }) {
     if (scored.isEmpty) return -1;
@@ -217,7 +243,11 @@ class AiEngine {
 
     if (slip && scored.length > 1) {
       final upperExclusive = min(maxSlipRank, scored.length);
-      final slipIndex = 1 + rng.nextInt(upperExclusive - 1);
+      final lowerInclusive = min(minSlipRank - 1, upperExclusive - 1);
+      final span = upperExclusive - lowerInclusive;
+      final slipIndex = span > 1
+          ? lowerInclusive + rng.nextInt(span)
+          : lowerInclusive;
       return scored[slipIndex].move;
     }
 

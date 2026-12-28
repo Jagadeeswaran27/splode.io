@@ -37,7 +37,7 @@ const Map<AiDifficulty, AiDifficultyData> kAiDifficulties = {
   AiDifficulty.hard: AiDifficultyData(
     label: 'HARD',
     botName: 'Tactician Bot',
-    subtitle: 'Thinks 3 moves ahead.\nExploits tactical weaknesses.',
+    subtitle: 'Thinks 2 moves ahead.\nExploits tactical weaknesses.',
     color: Color(AiDifficulty.hardColorValue),
     dangerLevel: 3,
   ),

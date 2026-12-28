@@ -6,7 +6,7 @@ enum AiDifficulty {
   /// Greedy bot. Looks 1 move ahead.
   medium,
 
-  /// Tactician bot. Minimax, looks 3 moves ahead.
+  /// Tactician bot. Minimax, looks 2 moves ahead.
   hard,
 
   /// Grandmaster bot. Iterative Deepening with a device-independent node budget.
