@@ -208,7 +208,7 @@ See [backend/docs/ARCHITECTURE.md](backend/docs/ARCHITECTURE.md) for the full ba
 - Flutter SDK: `>= 3.47.0` (with Dart SDK `>= 3.13.0`)
 - Go: `>= 1.27.0` (for the multiplayer backend)
 - Optional: [`air`](https://github.com/air-verse/air) for Go live-reload during development
-- Java Development Kit (JDK): Version 17 (for Android compilation)
+- Java Development Kit (JDK): Version 21 (for Android compilation / AGP 9.3+)
 - Git command-line tools
 
 ### Environment Configuration

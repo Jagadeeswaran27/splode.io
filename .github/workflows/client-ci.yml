@@ -56,12 +56,12 @@ jobs:
             echo "No client changes detected; skipping Flutter checks."
           fi
 
-      - name: Setup Java 17
+      - name: Setup Java 21
         if: steps.changes.outputs.run == 'true'
         uses: actions/setup-java@v6
         with:
           distribution: "temurin"
-          java-version: "17"
+          java-version: "21"
 
       - name: Setup Flutter
         if: steps.changes.outputs.run == 'true'
