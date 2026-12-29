@@ -3,12 +3,17 @@ import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:client/core/providers/supabase_provider.dart';
 import 'package:client/core/utils/app_logger.dart';
+
+/// Device-level notification permission state used by Settings UI.
+enum NotificationPermissionStatus { granted, notDetermined, denied, unsupported }
 
 /// Parsed push payload emitted when a user taps a Splode notification.
 class PushTapEvent {
@@ -44,6 +49,9 @@ final pushNotificationServiceProvider = Provider<PushNotificationService>((ref) 
 /// Handles Android FCM initialization, token registration, and notification taps.
 /// Safely no-ops on unsupported platforms or when Firebase config is absent.
 class PushNotificationService {
+  static const _settingsChannel = MethodChannel('com.splode.app/settings');
+  static const _autoPromptedKey = 'notif_permission_auto_prompted';
+
   final SupabaseClient Function() _clientProvider;
 
   bool _initialized = false;
@@ -109,6 +117,52 @@ class PushNotificationService {
     }
   }
 
+  /// Checks current OS-level notification permission without prompting.
+  Future<NotificationPermissionStatus> getPermissionStatus() async {
+    if (!await ensureInitialized()) {
+      return NotificationPermissionStatus.unsupported;
+    }
+    try {
+      final settings =
+          await FirebaseMessaging.instance.getNotificationSettings();
+      return switch (settings.authorizationStatus) {
+        AuthorizationStatus.authorized ||
+        AuthorizationStatus.provisional =>
+          NotificationPermissionStatus.granted,
+        AuthorizationStatus.notDetermined =>
+          NotificationPermissionStatus.notDetermined,
+        AuthorizationStatus.denied ||
+        AuthorizationStatus.deniedPermanently =>
+          NotificationPermissionStatus.denied,
+      };
+    } catch (e) {
+      AppLogger.warn(
+        'PushNotificationService',
+        'Failed to read notification permission status',
+        error: e,
+      );
+      return NotificationPermissionStatus.denied;
+    }
+  }
+
+  /// Opens the device's notification settings screen for Splode.io.
+  Future<bool> openNotificationSettings() async {
+    if (!_isAndroid) return false;
+    try {
+      final opened = await _settingsChannel.invokeMethod<bool>(
+        'openNotificationSettings',
+      );
+      return opened ?? false;
+    } catch (e) {
+      AppLogger.warn(
+        'PushNotificationService',
+        'Failed to open notification settings',
+        error: e,
+      );
+      return false;
+    }
+  }
+
   /// Registers the current device's FCM token for [userId] and subscribes to refreshes.
   Future<void> syncTokenForUser(
     String userId, {
@@ -119,7 +173,7 @@ class PushNotificationService {
     try {
       final messaging = FirebaseMessaging.instance;
       if (requestOsPermission) {
-        await messaging.requestPermission();
+        await _maybeAutoRequestPermission(messaging);
       }
       final token = await messaging.getToken();
       if (token != null && token.isNotEmpty) {
@@ -139,6 +193,17 @@ class PushNotificationService {
         error: e,
       );
     }
+  }
+
+  Future<void> _maybeAutoRequestPermission(FirebaseMessaging messaging) async {
+    final status = await getPermissionStatus();
+    if (status != NotificationPermissionStatus.notDetermined) return;
+
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(_autoPromptedKey) ?? false) return;
+    await prefs.setBool(_autoPromptedKey, true);
+
+    await messaging.requestPermission();
   }
 
   /// Removes this device's token before sign-out so alerts stop arriving.
