@@ -91,6 +91,7 @@ jobs:
       - name: Restore Android Keystore & Config
         env:
           KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
@@ -100,7 +101,14 @@ jobs:
           mkdir -p client/android/app
           echo "$KEYSTORE_BASE64" | base64 -d > client/android/app/upload-keystore.jks
 
-          # 2. Write key.properties
+          # 2. Decode Firebase Config (Android Push)
+          if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 -d > client/android/app/google-services.json
+          else
+            echo "::warning::GOOGLE_SERVICES_JSON_BASE64 not set; building without Firebase push."
+          fi
+
+          # 3. Write key.properties
           cat <<EOF > client/android/key.properties
           storePassword=android
           keyPassword=android
@@ -108,7 +116,7 @@ jobs:
           storeFile=upload-keystore.jks
           EOF
 
-          # 3. Write client/.env
+          # 4. Write client/.env
           cat <<EOF > client/.env
           SUPABASE_URL=${SUPABASE_URL}
           SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY}

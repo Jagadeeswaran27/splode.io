@@ -1,0 +1,168 @@
+import 'dart:async';
+
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'package:client/core/providers/supabase_provider.dart';
+import 'package:client/core/utils/app_logger.dart';
+
+/// Parsed push payload emitted when a user taps a Splode notification.
+class PushTapEvent {
+  final String type;
+  final Map<String, dynamic> data;
+
+  const PushTapEvent({required this.type, required this.data});
+}
+
+final pushNotificationServiceProvider = Provider<PushNotificationService>((ref) {
+  final service = PushNotificationService(
+    clientProvider: () => ref.read(supabaseClientProvider),
+  );
+  ref.onDispose(service.dispose);
+  return service;
+});
+
+/// Handles Android FCM initialization, token registration, and notification taps.
+/// Safely no-ops on unsupported platforms or when Firebase config is absent.
+class PushNotificationService {
+  final SupabaseClient Function() _clientProvider;
+
+  bool _initialized = false;
+  bool _available = false;
+  String? _lastSyncedToken;
+  String? _lastSyncedUserId;
+  StreamSubscription<String>? _tokenRefreshSub;
+  StreamSubscription<RemoteMessage>? _openedAppSub;
+  final _tapController = StreamController<PushTapEvent>.broadcast();
+
+  PushNotificationService({required this._clientProvider});
+
+  Stream<PushTapEvent> get onTap => _tapController.stream;
+
+  bool get _isAndroid =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  Future<bool> ensureInitialized() async {
+    if (!_isAndroid) return false;
+    if (_initialized) return _available;
+    _initialized = true;
+
+    try {
+      await Firebase.initializeApp();
+      _available = true;
+
+      _openedAppSub = FirebaseMessaging.onMessageOpenedApp.listen(_emitTap);
+      final initial = await FirebaseMessaging.instance.getInitialMessage();
+      if (initial != null) {
+        Future.microtask(() => _emitTap(initial));
+      }
+      return true;
+    } catch (e) {
+      AppLogger.warn(
+        'PushNotificationService',
+        'Firebase init skipped or failed',
+        error: e,
+      );
+      _available = false;
+      return false;
+    }
+  }
+
+  Future<bool> requestPermission() async {
+    if (!await ensureInitialized()) return false;
+    try {
+      final settings = await FirebaseMessaging.instance.requestPermission();
+      return settings.authorizationStatus == AuthorizationStatus.authorized ||
+          settings.authorizationStatus == AuthorizationStatus.provisional;
+    } catch (e) {
+      AppLogger.warn(
+        'PushNotificationService',
+        'Notification permission request failed',
+        error: e,
+      );
+      return false;
+    }
+  }
+
+  /// Registers the current device's FCM token for [userId] and subscribes to refreshes.
+  Future<void> syncTokenForUser(
+    String userId, {
+    bool requestOsPermission = false,
+  }) async {
+    if (!await ensureInitialized()) return;
+
+    try {
+      final messaging = FirebaseMessaging.instance;
+      if (requestOsPermission) {
+        await messaging.requestPermission();
+      }
+      final token = await messaging.getToken();
+      if (token != null && token.isNotEmpty) {
+        await _upsertToken(userId, token);
+      }
+
+      _tokenRefreshSub ??= messaging.onTokenRefresh.listen((newToken) {
+        final activeUserId = _lastSyncedUserId ?? userId;
+        if (newToken.isNotEmpty && activeUserId.isNotEmpty) {
+          unawaited(_upsertToken(activeUserId, newToken));
+        }
+      });
+    } catch (e) {
+      AppLogger.warn(
+        'PushNotificationService',
+        'Failed to sync FCM token',
+        error: e,
+      );
+    }
+  }
+
+  /// Removes this device's token before sign-out so alerts stop arriving.
+  Future<void> clearCurrentToken() async {
+    if (!_available) return;
+    try {
+      final token =
+          _lastSyncedToken ?? await FirebaseMessaging.instance.getToken();
+      if (token != null && token.isNotEmpty) {
+        await _clientProvider().rpc(
+          'delete_device_token',
+          params: {'p_token': token},
+        );
+      }
+    } catch (e) {
+      AppLogger.warn(
+        'PushNotificationService',
+        'Failed to delete FCM token on sign-out',
+        error: e,
+      );
+    } finally {
+      _lastSyncedToken = null;
+      _lastSyncedUserId = null;
+    }
+  }
+
+  Future<void> _upsertToken(String userId, String token) async {
+    if (_lastSyncedUserId == userId && _lastSyncedToken == token) return;
+    await _clientProvider().rpc(
+      'upsert_device_token',
+      params: {'p_token': token, 'p_platform': 'android'},
+    );
+    _lastSyncedUserId = userId;
+    _lastSyncedToken = token;
+  }
+
+  void _emitTap(RemoteMessage message) {
+    final type = (message.data['type'] as String?)?.trim() ?? '';
+    if (type.isEmpty || _tapController.isClosed) return;
+    _tapController.add(PushTapEvent(type: type, data: message.data));
+  }
+
+  void dispose() {
+    _tokenRefreshSub?.cancel();
+    _openedAppSub?.cancel();
+    _tapController.close();
+  }
+}

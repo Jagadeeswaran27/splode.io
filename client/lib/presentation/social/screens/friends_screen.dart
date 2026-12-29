@@ -19,7 +19,9 @@ enum FriendsTab { friends, ranks, requests, add }
 /// Friends hub with swipeable `FRIENDS`, `RANKS`, `REQUESTS`, and `ADD` tabs
 /// reusing [SplodeSegmentedControl] and [KeepAlivePage].
 class FriendsScreen extends ConsumerStatefulWidget {
-  const FriendsScreen({super.key});
+  final FriendsTab initialTab;
+
+  const FriendsScreen({super.key, this.initialTab = FriendsTab.friends});
 
   @override
   ConsumerState<FriendsScreen> createState() => _FriendsScreenState();
@@ -27,13 +29,14 @@ class FriendsScreen extends ConsumerStatefulWidget {
 
 class _FriendsScreenState extends ConsumerState<FriendsScreen> {
   late final PageController _pageController;
-  FriendsTab _selectedTab = FriendsTab.friends;
+  late FriendsTab _selectedTab;
   late final AppLifecycleListener _lifecycleListener;
 
   @override
   void initState() {
     super.initState();
-    _pageController = PageController(initialPage: 0);
+    _selectedTab = widget.initialTab;
+    _pageController = PageController(initialPage: widget.initialTab.index);
     _lifecycleListener = AppLifecycleListener(
       onResume: () {
         if (mounted) ref.read(socialProvider.notifier).refresh();

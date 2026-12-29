@@ -262,6 +262,28 @@ func (c *Client) RestPost(ctx context.Context, postReq RestPostRequest, dest any
 	return c.doJSON(req, dest, "rest post "+cleanTable)
 }
 
+// RestDelete deletes matching rows from a PostgREST table endpoint.
+func (c *Client) RestDelete(ctx context.Context, table string, query url.Values) error {
+	cleanTable, err := validateIdentifier("table", table)
+	if err != nil {
+		return err
+	}
+
+	endpoint := c.baseURL + "/rest/v1/" + url.PathEscape(cleanTable)
+	if encoded := query.Encode(); encoded != "" {
+		endpoint += "?" + encoded
+	}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, endpoint, nil)
+	if err != nil {
+		return fmt.Errorf("supabase: build rest delete: %w", err)
+	}
+	req.Header.Set("apikey", c.secretKey)
+	req.Header.Set("Accept", "application/json")
+
+	return c.doJSON(req, nil, "rest delete "+cleanTable)
+}
+
 // CallRPC invokes a Postgres function exposed at /rest/v1/rpc/<fnName>.
 func (c *Client) CallRPC(ctx context.Context, fnName string, params any, dest any) error {
 	cleanFn, err := validateIdentifier("rpc function", fnName)

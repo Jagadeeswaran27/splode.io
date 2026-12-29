@@ -10,8 +10,10 @@ import (
 	"time"
 
 	"github.com/Jagadeeswaran27/splode.io/backend/internal/matchmaker"
+	"github.com/Jagadeeswaran27/splode.io/backend/internal/push"
 	"github.com/Jagadeeswaran27/splode.io/backend/internal/room"
 	"github.com/Jagadeeswaran27/splode.io/backend/internal/server"
+	"github.com/Jagadeeswaran27/splode.io/backend/internal/store"
 	"github.com/Jagadeeswaran27/splode.io/backend/internal/supabase"
 )
 
@@ -226,5 +228,127 @@ func TestWebSocketPresenceAndFriendChallenge(t *testing.T) {
 	}
 	if badPayload.Code != "invalid_emote" {
 		t.Fatalf("expected invalid_emote, got %q", badPayload.Code)
+	}
+}
+
+type recordingPushSender struct {
+	mu   sync.Mutex
+	sent []push.Message
+}
+
+func (r *recordingPushSender) SendToToken(_ context.Context, _ string, msg push.Message) (bool, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.sent = append(r.sent, msg)
+	return false, nil
+}
+
+type staticPushStore struct {
+	targets map[string]store.PushTargets
+}
+
+func (s *staticPushStore) GetPushTargets(_ context.Context, userID string) (store.PushTargets, error) {
+	return s.targets[userID], nil
+}
+
+func (s *staticPushStore) GetUsername(_ context.Context, _ string) (string, error) {
+	return "Alice", nil
+}
+
+func (s *staticPushStore) DeleteDeviceToken(_ context.Context, _ string) error {
+	return nil
+}
+
+func TestOfflineFriendChallengeTriggersPushAndReplay(t *testing.T) {
+	t.Parallel()
+
+	auth := &tokenAuthSupabase{
+		users: map[string]*supabase.User{
+			"tok-a": {ID: "u1", Role: "authenticated"},
+			"tok-b": {ID: "u2", Role: "authenticated"},
+		},
+	}
+	matchStore := &fakeStore{ratings: map[string]int{"u1": 1300, "u2": 1250}}
+	friends := &fakeFriends{
+		edges: map[string][]string{
+			"u1": {"u2"},
+			"u2": {"u1"},
+		},
+	}
+	pushSender := &recordingPushSender{}
+	pushStore := &staticPushStore{
+		targets: map[string]store.PushTargets{
+			"u2": {
+				Tokens:               []string{"fcm-tok-b"},
+				NotifyFriendRequests: true,
+				NotifyMatchInvites:   true,
+			},
+		},
+	}
+
+	srv := server.NewServer(auth, server.Options{
+		Logger:     slog.Default(),
+		Matchmaker: matchmaker.New(),
+		Rooms:      room.NewManager(nil),
+		Store:      matchStore,
+		Friends:    friends,
+		PushSender: pushSender,
+		PushStore:  pushStore,
+	})
+	ts := httptest.NewServer(srv.Handler())
+	defer ts.Close()
+
+	// Only Friend A is online; Friend B is offline.
+	connA := dialWS(t, ts.URL, "tok-a")
+	_ = readWS(t, connA) // queue.status
+
+	sendWS(t, connA, "challenge.send", map[string]any{
+		"target_user_id": "u2",
+		"rows":           6,
+		"cols":           4,
+		"turn_seconds":   30,
+	})
+	sentEnv := readUntilType(t, func() wsEnvelope { return readWS(t, connA) }, "challenge.sent")
+	var sentPayload struct {
+		ChallengeID string `json:"challenge_id"`
+	}
+	if err := json.Unmarshal(sentEnv.Payload, &sentPayload); err != nil {
+		t.Fatalf("decode challenge.sent: %v", err)
+	}
+	if sentPayload.ChallengeID == "" {
+		t.Fatal("expected non-empty challenge_id")
+	}
+
+	// Wait for async FCM push dispatch.
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		pushSender.mu.Lock()
+		n := len(pushSender.sent)
+		pushSender.mu.Unlock()
+		if n == 1 {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	pushSender.mu.Lock()
+	if len(pushSender.sent) != 1 || pushSender.sent[0].Data["type"] != "challenge_invite" {
+		t.Fatalf("expected challenge_invite push, got %+v", pushSender.sent)
+	}
+	if pushSender.sent[0].Data["challenge_id"] != sentPayload.ChallengeID {
+		t.Fatalf("push challenge_id mismatch: got %q want %q", pushSender.sent[0].Data["challenge_id"], sentPayload.ChallengeID)
+	}
+	pushSender.mu.Unlock()
+
+	// When Friend B connects, the unexpired challenge is replayed immediately.
+	connB := dialWS(t, ts.URL, "tok-b")
+	incoming := readUntilType(t, func() wsEnvelope { return readWS(t, connB) }, "challenge.incoming")
+	var incPayload struct {
+		ChallengeID string `json:"challenge_id"`
+	}
+	if err := json.Unmarshal(incoming.Payload, &incPayload); err != nil {
+		t.Fatalf("decode replayed challenge.incoming: %v", err)
+	}
+	if incPayload.ChallengeID != sentPayload.ChallengeID {
+		t.Fatalf("replayed challenge_id mismatch: got %q want %q", incPayload.ChallengeID, sentPayload.ChallengeID)
 	}
 }

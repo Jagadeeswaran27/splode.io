@@ -12,10 +12,12 @@ import (
 
 // Config holds runtime configuration loaded from environment variables.
 type Config struct {
-	Port              string
-	SupabaseURL       string
-	SupabaseSecretKey string
-	EnableDocs        bool
+	Port                  string
+	SupabaseURL           string
+	SupabaseSecretKey     string
+	EnableDocs            bool
+	FCMServiceAccountJSON string
+	PushWebhookSecret     string
 }
 
 // LogValue implements slog.LogValuer to prevent leaking secrets in structured logs.
@@ -25,6 +27,8 @@ func (c Config) LogValue() slog.Value {
 		slog.String("supabase_url", c.SupabaseURL),
 		slog.String("supabase_secret_key", "[REDACTED]"),
 		slog.Bool("enable_docs", c.EnableDocs),
+		slog.Bool("fcm_configured", c.FCMServiceAccountJSON != ""),
+		slog.Bool("push_webhook_secret_set", c.PushWebhookSecret != ""),
 	)
 }
 
@@ -60,10 +64,12 @@ func Load() (Config, error) {
 	}
 
 	return Config{
-		Port:              port,
-		SupabaseURL:       supabaseURL,
-		SupabaseSecretKey: supabaseSecretKey,
-		EnableDocs:        enableDocs,
+		Port:                  port,
+		SupabaseURL:           supabaseURL,
+		SupabaseSecretKey:     supabaseSecretKey,
+		EnableDocs:            enableDocs,
+		FCMServiceAccountJSON: strings.TrimSpace(os.Getenv("FCM_SERVICE_ACCOUNT_JSON")),
+		PushWebhookSecret:     strings.TrimSpace(os.Getenv("PUSH_WEBHOOK_SECRET")),
 	}, nil
 }
 

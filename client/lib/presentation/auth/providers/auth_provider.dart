@@ -3,6 +3,7 @@ import 'package:google_sign_in/google_sign_in.dart' as gsi;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:client/core/providers/supabase_provider.dart';
+import 'package:client/data/services/push_notification_service.dart';
 
 /// Outcome of attempting to link a guest account to Google.
 enum GoogleLinkOutcome { linked, canceled }
@@ -27,13 +28,19 @@ final currentUserProvider = Provider<User?>((ref) {
 
 /// Provides access to authentication actions (signIn, signOut, etc.)
 final authLogicProvider = Provider<AuthLogic>((ref) {
-  return AuthLogic(client: ref.watch(supabaseClientProvider));
+  return AuthLogic(
+    client: ref.watch(supabaseClientProvider),
+    onBeforeSignOut: () =>
+        ref.read(pushNotificationServiceProvider).clearCurrentToken(),
+  );
 });
 
 class AuthLogic {
   final SupabaseClient _supabase;
+  final Future<void> Function()? _onBeforeSignOut;
 
-  AuthLogic({required SupabaseClient client}) : _supabase = client;
+  AuthLogic({required SupabaseClient client, this._onBeforeSignOut})
+    : _supabase = client;
 
   /// Signs the user in using Google Auth via native sheet.
   Future<void> signInWithGoogle({required String webClientId}) async {
@@ -117,8 +124,9 @@ class AuthLogic {
     await _supabase.auth.signInAnonymously();
   }
 
-  /// Signs the user out.
+  /// Signs the user out after clearing this device's push token.
   Future<void> signOut() async {
+    await _onBeforeSignOut?.call();
     await _supabase.auth.signOut();
   }
 }

@@ -12,6 +12,7 @@ import (
 
 	"github.com/Jagadeeswaran27/splode.io/backend/internal/config"
 	"github.com/Jagadeeswaran27/splode.io/backend/internal/matchmaker"
+	"github.com/Jagadeeswaran27/splode.io/backend/internal/push"
 	"github.com/Jagadeeswaran27/splode.io/backend/internal/room"
 	"github.com/Jagadeeswaran27/splode.io/backend/internal/server"
 	"github.com/Jagadeeswaran27/splode.io/backend/internal/store"
@@ -47,15 +48,30 @@ func run(logger *slog.Logger) error {
 	}
 
 	matchStore := store.NewSupabaseStore(sb)
+	pushStore := store.NewPushStore(sb)
 	mm := matchmaker.New()
 	rooms := room.NewManager(matchStore)
 
+	var pushSender push.Sender
+	if cfg.FCMServiceAccountJSON != "" {
+		fcmClient, err := push.NewFCMClient(cfg.FCMServiceAccountJSON)
+		if err != nil {
+			logger.Warn("fcm push client disabled due to config error", "err", err)
+		} else {
+			pushSender = fcmClient
+			logger.Info("fcm push sender configured")
+		}
+	}
+
 	app := server.NewServer(sb, server.Options{
-		Logger:     logger,
-		EnableDocs: cfg.EnableDocs,
-		Matchmaker: mm,
-		Rooms:      rooms,
-		Store:      matchStore,
+		Logger:            logger,
+		EnableDocs:        cfg.EnableDocs,
+		Matchmaker:        mm,
+		Rooms:             rooms,
+		Store:             matchStore,
+		PushSender:        pushSender,
+		PushStore:         pushStore,
+		PushWebhookSecret: cfg.PushWebhookSecret,
 	})
 
 	srv := &http.Server{
