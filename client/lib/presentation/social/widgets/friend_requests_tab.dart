@@ -47,6 +47,7 @@ class FriendRequestsTab extends ConsumerWidget {
             for (final req in incoming) ...[
               FriendPlayerRow(
                 username: req.username,
+                avatarUrl: req.avatarUrl,
                 isGuest: req.isGuest,
                 subtitle: '${req.blastPoints} BP · Wants to be friends',
                 trailing: state.busyIds.contains(req.userId)
@@ -131,6 +132,7 @@ class FriendRequestsTab extends ConsumerWidget {
             for (final req in outgoing) ...[
               FriendPlayerRow(
                 username: req.username,
+                avatarUrl: req.avatarUrl,
                 isGuest: req.isGuest,
                 subtitle: '${req.blastPoints} BP · Pending approval',
                 trailing: state.busyIds.contains(req.userId)

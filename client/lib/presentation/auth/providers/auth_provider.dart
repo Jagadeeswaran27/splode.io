@@ -1,9 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_sign_in/google_sign_in.dart' as gsi;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'package:google_sign_in/google_sign_in.dart' as gsi;
-
 import 'package:client/core/providers/supabase_provider.dart';
+
+/// Outcome of attempting to link a guest account to Google.
+enum GoogleLinkOutcome { linked, canceled }
+
+/// Thrown when the selected Google account is already attached to another user.
+class GoogleAccountAlreadyLinkedException implements Exception {
+  const GoogleAccountAlreadyLinkedException();
+}
 
 /// Provides a stream of AuthState changes from Supabase.
 final authStateProvider = StreamProvider<AuthState>((ref) {
@@ -52,6 +59,55 @@ class AuthLogic {
       provider: OAuthProvider.google,
       idToken: idToken,
     );
+  }
+
+  /// Links the active anonymous (Guest) account to a Google account in place,
+  /// preserving the user's UUID, Blast Points, history, and friends.
+  ///
+  /// Returns [GoogleLinkOutcome.canceled] if the user dismisses the picker.
+  /// Throws [GoogleAccountAlreadyLinkedException] if that Google account is
+  /// already linked to a different Splode account.
+  Future<GoogleLinkOutcome> linkGuestWithGoogle({
+    required String webClientId,
+  }) async {
+    final user = _supabase.auth.currentUser;
+    if (user == null || !user.isAnonymous) {
+      throw const AuthException('No active guest session to transfer.');
+    }
+
+    await gsi.GoogleSignIn.instance.initialize(serverClientId: webClientId);
+    await gsi.GoogleSignIn.instance.signOut();
+
+    final gsi.GoogleSignInAccount googleUser;
+    try {
+      googleUser = await gsi.GoogleSignIn.instance.authenticate();
+    } on gsi.GoogleSignInException catch (e) {
+      if (e.code == gsi.GoogleSignInExceptionCode.canceled) {
+        return GoogleLinkOutcome.canceled;
+      }
+      rethrow;
+    }
+
+    final idToken = googleUser.authentication.idToken;
+    if (idToken == null) {
+      throw 'No ID Token found.';
+    }
+
+    try {
+      await _supabase.auth.linkIdentityWithIdToken(
+        provider: OAuthProvider.google,
+        idToken: idToken,
+      );
+      return GoogleLinkOutcome.linked;
+    } on AuthException catch (e) {
+      final msg = e.message.toLowerCase();
+      if (e.code == 'identity_already_exists' ||
+          msg.contains('already linked') ||
+          msg.contains('already exists')) {
+        throw const GoogleAccountAlreadyLinkedException();
+      }
+      rethrow;
+    }
   }
 
   /// Signs the user in anonymously (Guest Mode).

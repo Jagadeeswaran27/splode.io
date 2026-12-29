@@ -5,7 +5,7 @@ import 'package:client/presentation/core/widgets/splode_segmented_control.dart';
 
 enum BattleLogTab { online, bot }
 
-/// Segmented royal amber-gold toggle between `ONLINE` and `VS BOT` battle logs.
+/// Segmented royal amber-gold toggle between `ONLINE` and `BOT` battle logs.
 class BattleLogTabBar extends StatelessWidget {
   final BattleLogTab selected;
   final ValueChanged<BattleLogTab> onChanged;
@@ -21,7 +21,7 @@ class BattleLogTabBar extends StatelessWidget {
     return SplodeSegmentedControl<BattleLogTab>(
       items: const [
         SplodeSegmentItem(value: BattleLogTab.online, label: 'ONLINE'),
-        SplodeSegmentItem(value: BattleLogTab.bot, label: 'VS BOT'),
+        SplodeSegmentItem(value: BattleLogTab.bot, label: 'BOT'),
       ],
       selected: selected,
       onChanged: onChanged,

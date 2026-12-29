@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/data/services/bot_history_service.dart';
+import 'package:client/presentation/core/widgets/archive_list_skeleton.dart';
 import 'package:client/presentation/core/widgets/load_more_button.dart';
 import 'package:client/presentation/game/providers/bot_history_provider.dart';
 
@@ -23,9 +24,7 @@ class BotHistoryList extends ConsumerWidget {
     final state = ref.watch(botMatchHistoryProvider);
 
     if (state.isLoading && state.records.isEmpty) {
-      return const Center(
-        child: CircularProgressIndicator(color: SplodeColors.gold),
-      );
+      return ArchiveListSkeleton(padding: padding);
     }
 
     if (state.error != null && state.records.isEmpty) {

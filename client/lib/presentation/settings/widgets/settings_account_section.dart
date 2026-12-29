@@ -1,20 +1,106 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/config/env_config.dart';
 import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/presentation/auth/providers/auth_provider.dart';
 import 'package:client/presentation/auth/providers/profile_provider.dart';
+import 'package:client/presentation/auth/screens/auth_screen.dart';
 import 'package:client/presentation/core/utils/splode_haptics.dart';
+import 'package:client/presentation/core/utils/splode_snackbar.dart';
 import 'package:client/presentation/core/widgets/splode_dialog.dart';
 import 'package:client/presentation/settings/widgets/settings_section_card.dart';
 
-/// Shows Transfer Account for guests (UI preview) or Google link status otherwise.
-class SettingsAccountSection extends ConsumerWidget {
+/// Shows Transfer Account for guests (in-place Google link) or Google link status.
+class SettingsAccountSection extends ConsumerStatefulWidget {
   const SettingsAccountSection({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SettingsAccountSection> createState() =>
+      _SettingsAccountSectionState();
+}
+
+class _SettingsAccountSectionState
+    extends ConsumerState<SettingsAccountSection> {
+  bool _isLinking = false;
+
+  Future<void> _handleTransferAccount() async {
+    if (_isLinking) return;
+    SplodeHaptics.lightImpact();
+    setState(() => _isLinking = true);
+
+    try {
+      final outcome = await ref
+          .read(authLogicProvider)
+          .linkGuestWithGoogle(webClientId: EnvConfig.googleWebClientId);
+
+      if (!mounted) return;
+      if (outcome == GoogleLinkOutcome.canceled) {
+        return;
+      }
+
+      ref.invalidate(userProfileProvider);
+      SplodeSnackbar.show(
+        context: context,
+        message: 'Account linked to Google!',
+        type: SnackbarType.success,
+      );
+    } on GoogleAccountAlreadyLinkedException {
+      if (mounted) {
+        _showAlreadyLinkedDialog();
+      }
+    } catch (e) {
+      if (mounted) {
+        SplodeSnackbar.show(
+          context: context,
+          message: friendlyAuthError(e),
+          type: SnackbarType.error,
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLinking = false);
+      }
+    }
+  }
+
+  void _showAlreadyLinkedDialog() {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => SplodeDialog(
+        title: 'Account Already Linked',
+        icon: Icons.info_outline_rounded,
+        iconColor: SplodeColors.goldHighlight,
+        borderColor: SplodeColors.gold.withValues(alpha: 0.35),
+        content: Text(
+          'This Google account is already used by another Splode profile.\n\nPick a different Google account to keep your guest progress.',
+          style: SplodeTextStyles.inter(
+            fontSize: 14,
+            color: Colors.white.withValues(alpha: 0.78),
+            height: 1.5,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(
+              'GOT IT',
+              style: SplodeTextStyles.outfit(
+                color: SplodeColors.gold,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.2,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final user = ref.watch(currentUserProvider);
     final profile = ref.watch(userProfileProvider).value;
     final isGuest = profile?.isGuest ?? user?.isAnonymous ?? false;
@@ -78,17 +164,24 @@ class SettingsAccountSection extends ConsumerWidget {
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
-                onPressed: () {
-                  SplodeHaptics.lightImpact();
-                  _showTransferPreviewDialog(context);
-                },
-                icon: const Icon(
-                  Icons.shield_outlined,
-                  size: 17,
-                  color: SplodeColors.goldHighlight,
-                ),
+                onPressed: _isLinking ? null : _handleTransferAccount,
+                icon: _isLinking
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: SplodeColors.goldHighlight,
+                        ),
+                      )
+                    : Image.asset(
+                        'assets/icons/google.png',
+                        width: 17,
+                        height: 17,
+                        fit: BoxFit.contain,
+                      ),
                 label: Text(
-                  'TRANSFER ACCOUNT',
+                  _isLinking ? 'LINKING...' : 'TRANSFER WITH GOOGLE',
                   style: SplodeTextStyles.outfit(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w800,
@@ -118,48 +211,20 @@ class SettingsAccountSection extends ConsumerWidget {
     return SettingsSectionCard(
       title: 'CONNECTED SOCIAL',
       child: SettingsRow(
-        icon: Icons.g_mobiledata_rounded,
+        leading: Image.asset(
+          'assets/icons/google.png',
+          width: 20,
+          height: 20,
+          fit: BoxFit.contain,
+        ),
         title: 'Google',
         subtitle: email ?? 'Account linked via Google',
-        accentColor: SplodeColors.teal,
+        accentColor: Colors.white,
         trailing: const Icon(
           Icons.check_circle_rounded,
           color: SplodeColors.teal,
           size: 20,
         ),
-      ),
-    );
-  }
-
-  void _showTransferPreviewDialog(BuildContext context) {
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => SplodeDialog(
-        title: 'Account Transfer',
-        icon: Icons.swap_horiz_rounded,
-        iconColor: SplodeColors.goldHighlight,
-        borderColor: SplodeColors.gold.withValues(alpha: 0.35),
-        content: Text(
-          'Linking a Guest session to Google is coming soon.\n\nUntil then, avoid logging out on this device so your Blast Points, friends, and replay history stay intact.',
-          style: SplodeTextStyles.inter(
-            fontSize: 13.5,
-            color: Colors.white70,
-            height: 1.5,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(
-              'GOT IT',
-              style: SplodeTextStyles.outfit(
-                color: SplodeColors.gold,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 1,
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

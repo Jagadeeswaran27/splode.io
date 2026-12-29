@@ -2,11 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:client/presentation/auth/providers/auth_provider.dart';
-import 'package:client/presentation/game/providers/bot_history_provider.dart';
-import 'package:client/presentation/game/screens/battle_archive_screen.dart';
 import 'package:client/data/services/bot_history_service.dart';
 import 'package:client/domain/models/online_history_models.dart';
+import 'package:client/presentation/auth/providers/auth_provider.dart';
+import 'package:client/presentation/core/widgets/archive_list_skeleton.dart';
+import 'package:client/presentation/game/providers/bot_history_provider.dart';
+import 'package:client/presentation/game/screens/battle_archive_screen.dart';
 import 'package:client/presentation/online/providers/online_history_provider.dart';
 
 class _StubOnlineHistoryNotifier extends OnlineHistoryNotifier {
@@ -40,7 +41,7 @@ class _StubBotHistoryNotifier extends BotHistoryNotifier {
 }
 
 void main() {
-  testWidgets('switches smoothly between ONLINE and VS BOT tabs on 320px', (
+  testWidgets('switches smoothly between ONLINE and BOT tabs on 320px', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(320, 640);
@@ -89,17 +90,21 @@ void main() {
       playedAt: DateTime.utc(2026, 12, 25, 9, 0),
     );
 
+    int onlineBuildCount = 0;
+    int botBuildCount = 0;
     late _StubBotHistoryNotifier botNotifier;
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           currentUserProvider.overrideWithValue(null),
-          onlineHistoryProvider.overrideWith(
-            () => _StubOnlineHistoryNotifier(
+          onlineHistoryProvider.overrideWith(() {
+            onlineBuildCount++;
+            return _StubOnlineHistoryNotifier(
               OnlineHistoryListState(matches: [onlineMatch]),
-            ),
-          ),
+            );
+          }),
           botMatchHistoryProvider.overrideWith(() {
+            botBuildCount++;
             botNotifier = _StubBotHistoryNotifier(
               BotHistoryListState(records: [botMatch], hasMore: true),
             );
@@ -112,18 +117,22 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
+    expect(onlineBuildCount, 1);
+    expect(botBuildCount, 0);
+
     expect(find.text('BATTLE ARCHIVE'), findsOneWidget);
     expect(find.byTooltip('What gets saved'), findsNothing);
     expect(find.text('vs Rival'), findsOneWidget);
     expect(find.text('RANKED'), findsOneWidget);
 
-    await tester.tap(find.text('VS BOT'));
+    await tester.tap(find.text('BOT'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.byTooltip('What gets saved'), findsOneWidget);
     expect(find.text('vs Hard Bot'), findsOneWidget);
-    expect(find.text('BOT'), findsOneWidget);
+    // One for the tab label, one for the legacy card metadata badge.
+    expect(find.text('BOT'), findsNWidgets(2));
     expect(find.text('LOAD MORE'), findsOneWidget);
 
     await tester.tap(find.byTooltip('What gets saved'));
@@ -140,6 +149,53 @@ void main() {
     await tester.tap(find.text('LOAD MORE'));
     await tester.pump();
     expect(botNotifier.loadMoreCalls, 1);
+
+    // Switching tabs back and forth must not dispose or re-create providers.
+    await tester.tap(find.text('ONLINE'));
+    await tester.pump();
+    await tester.tap(find.text('BOT'));
+    await tester.pump();
+    expect(onlineBuildCount, 1);
+    expect(botBuildCount, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('shows ArchiveListSkeleton while loading', (tester) async {
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          currentUserProvider.overrideWithValue(null),
+          onlineHistoryProvider.overrideWith(
+            () => _StubOnlineHistoryNotifier(
+              const OnlineHistoryListState(isLoading: true),
+            ),
+          ),
+          botMatchHistoryProvider.overrideWith(
+            () => _StubBotHistoryNotifier(
+              const BotHistoryListState(isLoading: true),
+            ),
+          ),
+        ],
+        child: const MaterialApp(home: BattleArchiveScreen()),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(find.byType(ArchiveListSkeleton), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('BOT'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(find.byType(ArchiveListSkeleton), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

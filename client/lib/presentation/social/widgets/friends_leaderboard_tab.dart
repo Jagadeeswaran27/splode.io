@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/domain/models/social_models.dart';
+import 'package:client/presentation/core/widgets/splode_avatar.dart';
 import 'package:client/presentation/social/providers/social_provider.dart';
 import 'package:client/presentation/social/widgets/friend_h2h_sheet.dart';
 import 'package:client/presentation/social/widgets/friend_player_row.dart';
@@ -81,6 +82,7 @@ class FriendsLeaderboardTab extends ConsumerWidget {
                           context,
                           friendUserId: entry.userId,
                           username: entry.username,
+                          avatarUrl: entry.avatarUrl,
                           blastPoints: entry.blastPoints,
                           totalWins: entry.totalWins,
                           totalLosses: entry.totalLosses,
@@ -167,7 +169,17 @@ class _LeaderboardRow extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
+              SplodeAvatar(
+                avatarUrl: entry.avatarUrl,
+                radius: 17,
+                isGuest: entry.isGuest,
+                accentColor: entry.isMe ? SplodeColors.gold : Colors.white54,
+                iconColor: entry.isMe
+                    ? SplodeColors.goldHighlight
+                    : Colors.white70,
+              ),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

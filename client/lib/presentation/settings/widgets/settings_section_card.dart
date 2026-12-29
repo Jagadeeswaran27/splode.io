@@ -124,7 +124,8 @@ class SettingsDivider extends StatelessWidget {
 
 /// Consistent icon + title + subtitle + trailing control row for settings.
 class SettingsRow extends StatelessWidget {
-  final IconData icon;
+  final IconData? icon;
+  final Widget? leading;
   final String title;
   final String? subtitle;
   final Widget? trailing;
@@ -135,7 +136,8 @@ class SettingsRow extends StatelessWidget {
 
   const SettingsRow({
     super.key,
-    required this.icon,
+    this.icon,
+    this.leading,
     required this.title,
     this.subtitle,
     this.trailing,
@@ -143,7 +145,7 @@ class SettingsRow extends StatelessWidget {
     this.accentColor = SplodeColors.gold,
     this.enabled = true,
     this.titleColor,
-  });
+  }) : assert(icon != null || leading != null);
 
   @override
   Widget build(BuildContext context) {
@@ -166,7 +168,7 @@ class SettingsRow extends StatelessWidget {
                 ),
               ),
               alignment: Alignment.center,
-              child: Icon(icon, size: 19, color: accentColor),
+              child: leading ?? Icon(icon!, size: 19, color: accentColor),
             ),
             const SizedBox(width: 14),
             Expanded(

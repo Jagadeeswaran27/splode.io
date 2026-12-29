@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/domain/models/social_models.dart';
+import 'package:client/presentation/core/widgets/splode_avatar.dart';
 import 'package:client/presentation/social/providers/social_provider.dart';
 
 /// Opens the royal modal sheet showing head-to-head W-L-D stats vs a friend.
@@ -12,6 +13,7 @@ Future<void> showFriendH2hSheet(
   BuildContext context, {
   required String friendUserId,
   required String username,
+  String? avatarUrl,
   required int blastPoints,
   required int totalWins,
   required int totalLosses,
@@ -24,6 +26,7 @@ Future<void> showFriendH2hSheet(
     builder: (_) => FriendH2hSheet(
       friendUserId: friendUserId,
       username: username,
+      avatarUrl: avatarUrl,
       blastPoints: blastPoints,
       totalWins: totalWins,
       totalLosses: totalLosses,
@@ -35,6 +38,7 @@ Future<void> showFriendH2hSheet(
 class FriendH2hSheet extends ConsumerWidget {
   final String friendUserId;
   final String username;
+  final String? avatarUrl;
   final int blastPoints;
   final int totalWins;
   final int totalLosses;
@@ -44,6 +48,7 @@ class FriendH2hSheet extends ConsumerWidget {
     super.key,
     required this.friendUserId,
     required this.username,
+    this.avatarUrl,
     required this.blastPoints,
     required this.totalWins,
     required this.totalLosses,
@@ -81,16 +86,12 @@ class FriendH2hSheet extends ConsumerWidget {
             const SizedBox(height: 16),
             Row(
               children: [
-                CircleAvatar(
+                SplodeAvatar(
+                  avatarUrl: avatarUrl,
                   radius: 22,
-                  backgroundColor: SplodeColors.gold.withValues(alpha: 0.14),
-                  child: Icon(
-                    isGuest
-                        ? Icons.person_outline_rounded
-                        : Icons.person_rounded,
-                    color: SplodeColors.goldHighlight,
-                    size: 22,
-                  ),
+                  isGuest: isGuest,
+                  accentColor: SplodeColors.gold,
+                  iconColor: SplodeColors.goldHighlight,
                 ),
                 const SizedBox(width: 12),
                 Expanded(

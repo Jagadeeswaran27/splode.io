@@ -222,6 +222,7 @@ class _OnlineMatchmakingScreenState
                               key: ValueKey('arena_$_switchEpoch'),
                               isMatched: showReveal,
                               username: username,
+                              avatarUrl: profile?.avatarUrl,
                               blastPoints: blastPoints,
                               mode: _selectedMode,
                               grid: _selectedGrid,

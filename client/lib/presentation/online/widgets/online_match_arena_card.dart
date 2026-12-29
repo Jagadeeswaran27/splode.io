@@ -18,6 +18,7 @@ import 'package:client/presentation/online/widgets/online_arena_slots.dart';
 class OnlineMatchArenaCard extends StatefulWidget {
   final bool isMatched;
   final String username;
+  final String? avatarUrl;
   final int blastPoints;
   final OnlineMode mode;
   final OnlineGridOption grid;
@@ -32,6 +33,7 @@ class OnlineMatchArenaCard extends StatefulWidget {
     super.key,
     required this.isMatched,
     required this.username,
+    this.avatarUrl,
     required this.blastPoints,
     required this.mode,
     required this.grid,
@@ -314,6 +316,7 @@ class _OnlineMatchArenaCardState extends State<OnlineMatchArenaCard>
                                           color: myColor,
                                           pulse: wave,
                                           showPersonIcon: !matched,
+                                          avatarUrl: widget.avatarUrl,
                                         ),
                                       ),
                                       role: matched ? 'YOU' : null,
