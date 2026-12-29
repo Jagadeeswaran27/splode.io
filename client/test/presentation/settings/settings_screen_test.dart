@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:client/data/services/push_notification_service.dart';
 import 'package:client/domain/models/app_settings.dart';
 import 'package:client/presentation/auth/providers/auth_provider.dart';
 import 'package:client/presentation/auth/providers/profile_provider.dart';
@@ -16,16 +17,41 @@ import 'package:client/presentation/settings/widgets/chain_speed_preview.dart';
 import 'package:client/presentation/settings/widgets/splode_orb_toggle.dart';
 
 class _StubNotificationPrefsNotifier extends NotificationPrefsNotifier {
+  final NotificationPermissionStatus initialPermission;
+  final VoidCallback? onEnable;
+
+  _StubNotificationPrefsNotifier({
+    this.initialPermission = NotificationPermissionStatus.granted,
+    this.onEnable,
+  });
+
   @override
-  NotificationPrefs build() => const NotificationPrefs();
+  NotificationPrefs build() =>
+      NotificationPrefs(permissionStatus: initialPermission);
+
+  @override
+  Future<void> refreshPermissionStatus() async {}
+
+  @override
+  Future<void> enableNotifications() async {
+    onEnable?.call();
+  }
+
+  void grantPermission() {
+    state = state.copyWith(
+      permissionStatus: NotificationPermissionStatus.granted,
+    );
+  }
 
   @override
   Future<void> setFriendRequests(bool enabled) async {
+    if (!state.isPermissionGranted) return;
     state = state.copyWith(friendRequests: enabled);
   }
 
   @override
   Future<void> setMatchInvites(bool enabled) async {
+    if (!state.isPermissionGranted) return;
     state = state.copyWith(matchInvites: enabled);
   }
 }
@@ -310,4 +336,116 @@ void main() {
     expect(find.text('AUDIO'), findsOneWidget);
     expect(find.text('NOTIFICATIONS'), findsOneWidget);
   });
+
+  testWidgets(
+    'disables notification toggles when OS permission is denied and calls enable',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 1200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      var enableTapped = false;
+      final container = ProviderContainer(
+        overrides: [
+          currentUserProvider.overrideWithValue(_fakeUser(isAnonymous: false)),
+          userProfileProvider.overrideWith(
+            (_) async => _fakeProfile(isGuest: false),
+          ),
+          notificationPrefsProvider.overrideWith(
+            () => _StubNotificationPrefsNotifier(
+              initialPermission: NotificationPermissionStatus.denied,
+              onEnable: () => enableTapped = true,
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        _wrapWithScope(
+          user: _fakeUser(isAnonymous: false),
+          profile: _fakeProfile(isGuest: false),
+          surfaceSize: const Size(390, 1200),
+          container: container,
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text('Notifications Off'), findsOneWidget);
+      expect(find.text('OPEN SETTINGS'), findsOneWidget);
+
+      final toggles = tester.widgetList<SplodeOrbToggle>(
+        find.byType(SplodeOrbToggle),
+      );
+      final notificationToggles = toggles.toList().sublist(3);
+      expect(notificationToggles.length, 2);
+      expect(notificationToggles.every((t) => !t.enabled), isTrue);
+
+      await tester.tap(find.text('OPEN SETTINGS'));
+      await tester.pump();
+      expect(enableTapped, isTrue);
+    },
+  );
+
+  testWidgets(
+    'shows ENABLE for notDetermined and re-enables toggles once granted',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 1200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      late _StubNotificationPrefsNotifier stub;
+      final container = ProviderContainer(
+        overrides: [
+          currentUserProvider.overrideWithValue(_fakeUser(isAnonymous: false)),
+          userProfileProvider.overrideWith(
+            (_) async => _fakeProfile(isGuest: false),
+          ),
+          notificationPrefsProvider.overrideWith(() {
+            stub = _StubNotificationPrefsNotifier(
+              initialPermission: NotificationPermissionStatus.notDetermined,
+            );
+            return stub;
+          }),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        _wrapWithScope(
+          user: _fakeUser(isAnonymous: false),
+          profile: _fakeProfile(isGuest: false),
+          surfaceSize: const Size(390, 1200),
+          container: container,
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text('ENABLE'), findsOneWidget);
+      expect(
+        tester
+            .widgetList<SplodeOrbToggle>(find.byType(SplodeOrbToggle))
+            .toList()
+            .sublist(3)
+            .every((t) => !t.enabled),
+        isTrue,
+      );
+
+      stub.grantPermission();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+
+      expect(find.text('Notifications Off'), findsNothing);
+      expect(
+        tester
+            .widgetList<SplodeOrbToggle>(find.byType(SplodeOrbToggle))
+            .toList()
+            .sublist(3)
+            .every((t) => t.enabled),
+        isTrue,
+      );
+    },
+  );
 }

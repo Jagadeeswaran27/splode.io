@@ -48,6 +48,7 @@ class _SocialRealtimeHostState extends ConsumerState<SocialRealtimeHost> {
   StreamSubscription<PushForegroundEvent>? _pushForegroundSub;
   VoidCallback? _cancelPendingRoute;
   String _currentPath = '/';
+  String? _lastSyncedPushUserId;
   bool _confirmingAccept = false;
 
   String get _resolvedPath {
@@ -61,8 +62,22 @@ class _SocialRealtimeHostState extends ConsumerState<SocialRealtimeHost> {
     Future.microtask(() {
       if (mounted && _currentPath != next) {
         setState(() => _currentPath = next);
+        _maybeSyncPushToken();
       }
     });
+  }
+
+  void _maybeSyncPushToken() {
+    if (!mounted) return;
+    if (_resolvedPath == '/') return;
+    final user = ref.read(currentUserProvider);
+    if (user == null || _lastSyncedPushUserId == user.id) return;
+    _lastSyncedPushUserId = user.id;
+    unawaited(
+      ref
+          .read(pushNotificationServiceProvider)
+          .syncTokenForUser(user.id, requestOsPermission: true),
+    );
   }
 
   @override
@@ -84,10 +99,7 @@ class _SocialRealtimeHostState extends ConsumerState<SocialRealtimeHost> {
       _pushForegroundSub = push.onForegroundMessage.listen(
         _handleForegroundPush,
       );
-      final user = ref.read(currentUserProvider);
-      if (user != null) {
-        unawaited(push.syncTokenForUser(user.id, requestOsPermission: true));
-      }
+      _maybeSyncPushToken();
     });
   }
 
@@ -231,12 +243,12 @@ class _SocialRealtimeHostState extends ConsumerState<SocialRealtimeHost> {
         isInRankedBotMatch || _currentPath == '/online/match';
 
     ref.listen(currentUserProvider, (prev, next) {
-      if (next != null && next.id != prev?.id) {
-        unawaited(
-          ref
-              .read(pushNotificationServiceProvider)
-              .syncTokenForUser(next.id, requestOsPermission: true),
-        );
+      if (next == null) {
+        _lastSyncedPushUserId = null;
+        return;
+      }
+      if (next.id != prev?.id) {
+        _maybeSyncPushToken();
       }
     });
 

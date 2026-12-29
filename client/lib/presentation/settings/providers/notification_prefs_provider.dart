@@ -8,32 +8,45 @@ import 'package:client/core/utils/app_logger.dart';
 import 'package:client/data/services/push_notification_service.dart';
 import 'package:client/presentation/auth/providers/auth_provider.dart';
 
-/// Persisted push notification preferences stored on `public.profiles`.
+/// Persisted push notification preferences stored on `public.profiles`
+/// alongside the current OS-level notification permission status.
 class NotificationPrefs extends Equatable {
   final bool friendRequests;
   final bool matchInvites;
+  final NotificationPermissionStatus permissionStatus;
   final bool isLoading;
 
   const NotificationPrefs({
     this.friendRequests = true,
     this.matchInvites = true,
+    this.permissionStatus = NotificationPermissionStatus.notDetermined,
     this.isLoading = false,
   });
+
+  bool get isPermissionGranted =>
+      permissionStatus == NotificationPermissionStatus.granted;
 
   NotificationPrefs copyWith({
     bool? friendRequests,
     bool? matchInvites,
+    NotificationPermissionStatus? permissionStatus,
     bool? isLoading,
   }) {
     return NotificationPrefs(
       friendRequests: friendRequests ?? this.friendRequests,
       matchInvites: matchInvites ?? this.matchInvites,
+      permissionStatus: permissionStatus ?? this.permissionStatus,
       isLoading: isLoading ?? this.isLoading,
     );
   }
 
   @override
-  List<Object> get props => [friendRequests, matchInvites, isLoading];
+  List<Object> get props => [
+    friendRequests,
+    matchInvites,
+    permissionStatus,
+    isLoading,
+  ];
 }
 
 final notificationPrefsProvider =
@@ -54,6 +67,9 @@ class NotificationPrefsNotifier extends Notifier<NotificationPrefs> {
   }
 
   Future<void> _load(String userId) async {
+    final push = ref.read(pushNotificationServiceProvider);
+    final statusFuture = push.getPermissionStatus();
+
     try {
       final row = await ref
           .read(supabaseClientProvider)
@@ -61,48 +77,84 @@ class NotificationPrefsNotifier extends Notifier<NotificationPrefs> {
           .select('notify_friend_requests, notify_match_invites')
           .eq('id', userId)
           .maybeSingle();
+      final status = await statusFuture;
 
       if (!ref.mounted) return;
-      if (row == null) {
-        state = state.copyWith(isLoading: false);
-        return;
-      }
       state = NotificationPrefs(
-        friendRequests: row['notify_friend_requests'] as bool? ?? true,
-        matchInvites: row['notify_match_invites'] as bool? ?? true,
+        friendRequests: row?['notify_friend_requests'] as bool? ?? true,
+        matchInvites: row?['notify_match_invites'] as bool? ?? true,
+        permissionStatus: status,
       );
     } catch (e) {
+      final status = await statusFuture;
       AppLogger.warn(
         'NotificationPrefsNotifier',
         'Failed to load notification prefs',
         error: e,
       );
       if (ref.mounted) {
-        state = state.copyWith(isLoading: false);
+        state = state.copyWith(permissionStatus: status, isLoading: false);
       }
     }
   }
 
+  /// Re-checks device permission status (e.g. on app resume from OS settings)
+  /// and syncs the FCM token if permission was newly granted.
+  Future<void> refreshPermissionStatus() async {
+    final user = ref.read(currentUserProvider);
+    if (user == null) return;
+
+    final push = ref.read(pushNotificationServiceProvider);
+    final nextStatus = await push.getPermissionStatus();
+    if (!ref.mounted) return;
+
+    final wasGranted = state.isPermissionGranted;
+    if (nextStatus != state.permissionStatus) {
+      state = state.copyWith(permissionStatus: nextStatus);
+    }
+    if (!wasGranted && nextStatus == NotificationPermissionStatus.granted) {
+      unawaited(push.syncTokenForUser(user.id));
+    }
+  }
+
+  /// Uses the native OS prompt when `notDetermined`, falling through to
+  /// Android's app notification settings when already denied.
+  Future<void> enableNotifications() async {
+    final user = ref.read(currentUserProvider);
+    if (user == null) return;
+
+    final push = ref.read(pushNotificationServiceProvider);
+    if (state.permissionStatus == NotificationPermissionStatus.notDetermined) {
+      await push.requestPermission();
+      final updatedStatus = await push.getPermissionStatus();
+      if (!ref.mounted) return;
+
+      state = state.copyWith(permissionStatus: updatedStatus);
+      if (updatedStatus == NotificationPermissionStatus.granted) {
+        unawaited(push.syncTokenForUser(user.id));
+        return;
+      }
+    }
+
+    await push.openNotificationSettings();
+  }
+
   Future<void> setFriendRequests(bool enabled) async {
-    await _save(state.copyWith(friendRequests: enabled), askPerm: enabled);
+    if (!state.isPermissionGranted) return;
+    await _save(state.copyWith(friendRequests: enabled));
   }
 
   Future<void> setMatchInvites(bool enabled) async {
-    await _save(state.copyWith(matchInvites: enabled), askPerm: enabled);
+    if (!state.isPermissionGranted) return;
+    await _save(state.copyWith(matchInvites: enabled));
   }
 
-  Future<void> _save(NotificationPrefs next, {required bool askPerm}) async {
+  Future<void> _save(NotificationPrefs next) async {
     final user = ref.read(currentUserProvider);
     if (user == null) return;
 
     final previous = state;
     state = next;
-
-    if (askPerm) {
-      final push = ref.read(pushNotificationServiceProvider);
-      await push.requestPermission();
-      unawaited(push.syncTokenForUser(user.id));
-    }
 
     try {
       await ref.read(supabaseClientProvider).rpc(
