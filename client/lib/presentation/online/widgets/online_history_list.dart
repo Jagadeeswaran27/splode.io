@@ -5,25 +5,47 @@ import 'package:material_ui/material_ui.dart';
 import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/presentation/core/widgets/archive_list_skeleton.dart';
-import 'package:client/presentation/core/widgets/load_more_button.dart';
+import 'package:client/presentation/core/widgets/archive_scroll_footer.dart';
 import 'package:client/presentation/online/providers/online_history_provider.dart';
 import 'package:client/presentation/online/widgets/online_history_card.dart';
+import 'package:client/presentation/online/widgets/online_history_filter_bar.dart';
 
-/// Paginated list of completed online multiplayer matches for [BattleArchiveScreen].
+/// Infinite-scrolling, searchable, and filterable list of online matches.
 class OnlineHistoryList extends ConsumerWidget {
   final String? currentUserId;
   final EdgeInsetsGeometry padding;
 
+  static const double _prefetchThresholdPx = 280.0;
+
   const OnlineHistoryList({
     super.key,
     required this.currentUserId,
-    this.padding = const EdgeInsets.fromLTRB(24, 8, 24, 24),
+    this.padding = const EdgeInsets.fromLTRB(24, 4, 24, 24),
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(onlineHistoryProvider);
+    final notifier = ref.read(onlineHistoryProvider.notifier);
 
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        OnlineHistoryFilterBar(
+          filter: state.filter,
+          onChanged: notifier.setFilter,
+          onClear: notifier.clearFilters,
+        ),
+        Expanded(child: _buildBody(context, state, notifier)),
+      ],
+    );
+  }
+
+  Widget _buildBody(
+    BuildContext context,
+    OnlineHistoryListState state,
+    OnlineHistoryNotifier notifier,
+  ) {
     if (state.isLoading && state.matches.isEmpty) {
       return ArchiveListSkeleton(padding: padding);
     }
@@ -35,11 +57,20 @@ class OnlineHistoryList extends ConsumerWidget {
             : Icons.error_outline_rounded,
         title: state.error!,
         actionLabel: 'RETRY',
-        onAction: () => ref.read(onlineHistoryProvider.notifier).refresh(),
+        onAction: notifier.refresh,
       );
     }
 
     if (state.matches.isEmpty) {
+      if (state.filter.isActive) {
+        return _OnlineHistoryMessage(
+          icon: Icons.filter_alt_off_rounded,
+          title: 'NO MATCHES FOUND',
+          subtitle: 'Try adjusting your search or clearing filters.',
+          actionLabel: 'CLEAR FILTERS',
+          onAction: notifier.clearFilters,
+        );
+      }
       return const _OnlineHistoryMessage(
         icon: Icons.public_rounded,
         title: 'NO ONLINE MATCHES YET',
@@ -47,57 +78,59 @@ class OnlineHistoryList extends ConsumerWidget {
       );
     }
 
-    final showFooter = state.hasMore || state.isLoadingMore;
-    final showInlineError = state.error != null && state.matches.isNotEmpty;
-    final itemCount =
-        state.matches.length + (showFooter ? 1 : 0) + (showInlineError ? 1 : 0);
+    final showFooter = state.isLoadingMore || state.error != null;
+    final itemCount = state.matches.length + (showFooter ? 1 : 0);
 
-    return RefreshIndicator(
-      color: SplodeColors.gold,
-      backgroundColor: SplodeColors.dialogBackground,
-      onRefresh: () => ref.read(onlineHistoryProvider.notifier).refresh(),
-      child: ListView.separated(
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: BouncingScrollPhysics(),
-        ),
-        padding: padding,
-        itemCount: itemCount,
-        separatorBuilder: (_, _) => Divider(
-          height: 1,
-          thickness: 0.6,
-          indent: 19,
-          color: Colors.white.withValues(alpha: 0.08),
-        ),
-        itemBuilder: (context, index) {
-          if (index < state.matches.length) {
-            final match = state.matches[index];
-            return OnlineHistoryCard(
-              match: match,
-              currentUserId: currentUserId,
-              onTap: () => context.push('/profile/replay', extra: match),
+    return NotificationListener<ScrollNotification>(
+      onNotification: (notification) {
+        if (notification.metrics.axis == Axis.vertical &&
+            notification.metrics.maxScrollExtent > 0 &&
+            notification.metrics.pixels >=
+                notification.metrics.maxScrollExtent - _prefetchThresholdPx &&
+            state.hasMore &&
+            !state.isLoadingMore &&
+            state.error == null) {
+          notifier.loadMore();
+        }
+        return false;
+      },
+      child: RefreshIndicator(
+        color: SplodeColors.gold,
+        backgroundColor: SplodeColors.dialogBackground,
+        onRefresh: notifier.refresh,
+        child: ListView.separated(
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
+          ),
+          padding: padding,
+          itemCount: itemCount,
+          separatorBuilder: (context, index) {
+            if (showFooter && index >= state.matches.length - 1) {
+              return const SizedBox.shrink();
+            }
+            return Divider(
+              height: 1,
+              thickness: 0.6,
+              indent: 19,
+              color: Colors.white.withValues(alpha: 0.08),
             );
-          }
-
-          if (showInlineError && index == state.matches.length) {
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Text(
-                state.error!,
-                textAlign: TextAlign.center,
-                style: SplodeTextStyles.inter(
-                  fontSize: 12,
-                  color: SplodeColors.defeat,
-                ),
-              ),
+          },
+          itemBuilder: (context, index) {
+            if (index < state.matches.length) {
+              final match = state.matches[index];
+              return OnlineHistoryCard(
+                match: match,
+                currentUserId: currentUserId,
+                onTap: () => context.push('/profile/replay', extra: match),
+              );
+            }
+            return ArchiveScrollFooter(
+              isLoadingMore: state.isLoadingMore,
+              error: state.error,
+              onRetry: notifier.loadMore,
             );
-          }
-
-          return LoadMoreButton(
-            isLoading: state.isLoadingMore,
-            onPressed: () =>
-                ref.read(onlineHistoryProvider.notifier).loadMore(),
-          );
-        },
+          },
+        ),
       ),
     );
   }
@@ -143,7 +176,10 @@ class _OnlineHistoryMessage extends StatelessWidget {
               Text(
                 subtitle!,
                 textAlign: TextAlign.center,
-                style: SplodeTextStyles.inter(fontSize: 12, color: Colors.white38),
+                style: SplodeTextStyles.inter(
+                  fontSize: 12,
+                  color: Colors.white38,
+                ),
               ),
             ],
             if (actionLabel != null && onAction != null) ...[

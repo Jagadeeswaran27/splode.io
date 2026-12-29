@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:client/core/providers/supabase_provider.dart';
 import 'package:client/core/utils/app_logger.dart';
 import 'package:client/data/services/bot_history_service.dart';
+import 'package:client/domain/models/archive_filters.dart';
 import 'package:client/domain/models/game_state.dart';
 import 'package:client/presentation/auth/providers/auth_provider.dart';
 import 'package:client/presentation/auth/providers/profile_provider.dart';
@@ -14,6 +15,7 @@ typedef BotHistoryRemoteFetcher = Future<List<BotMatchRecord>> Function({
   required String userId,
   required int limit,
   required int offset,
+  BotHistoryFilter filter,
 });
 
 final botHistoryServiceProvider = Provider((ref) => BotHistoryService());
@@ -25,14 +27,34 @@ final botHistoryRemoteFetcherProvider = Provider<BotHistoryRemoteFetcher>((ref) 
     required String userId,
     required int limit,
     required int offset,
+    BotHistoryFilter filter = const BotHistoryFilter(),
   }) async {
-    final response = await ref
+    var query = ref
         .read(supabaseClientProvider)
         .from('bot_match_history')
         .select(
           'id, difficulty, result, played_at, rows, cols, is_ranked, bp_delta, turn_count',
         )
-        .eq('user_id', userId)
+        .eq('user_id', userId);
+
+    if (filter.difficulty != null) {
+      query = query.eq('difficulty', filter.difficulty!);
+    }
+    if (filter.result.value != null) {
+      query = query.eq('result', filter.result.value!);
+    }
+    if (filter.mode.isRanked != null) {
+      query = query.eq('is_ranked', filter.mode.isRanked!);
+    }
+    final range = filter.resolveDateRange();
+    if (range.from != null) {
+      query = query.gte('played_at', range.from!.toIso8601String());
+    }
+    if (range.to != null) {
+      query = query.lte('played_at', range.to!.toIso8601String());
+    }
+
+    final response = await query
         .order('played_at', ascending: false)
         .range(offset, offset + limit - 1);
 
@@ -199,9 +221,10 @@ class BotHistoryManager {
 
 final botHistoryManagerProvider = Provider((ref) => BotHistoryManager(ref));
 
-/// Paginated state for VS Bot match history (local unsynced + remote pages).
+/// Paginated & filterable state for VS Bot match history.
 class BotHistoryListState {
   final List<BotMatchRecord> records;
+  final BotHistoryFilter filter;
   final bool isLoading;
   final bool isLoadingMore;
   final bool hasMore;
@@ -209,6 +232,7 @@ class BotHistoryListState {
 
   const BotHistoryListState({
     this.records = const [],
+    this.filter = const BotHistoryFilter(),
     this.isLoading = false,
     this.isLoadingMore = false,
     this.hasMore = false,
@@ -217,6 +241,7 @@ class BotHistoryListState {
 
   BotHistoryListState copyWith({
     List<BotMatchRecord>? records,
+    BotHistoryFilter? filter,
     bool? isLoading,
     bool? isLoadingMore,
     bool? hasMore,
@@ -224,6 +249,7 @@ class BotHistoryListState {
   }) {
     return BotHistoryListState(
       records: records ?? this.records,
+      filter: filter ?? this.filter,
       isLoading: isLoading ?? this.isLoading,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
       hasMore: hasMore ?? this.hasMore,
@@ -231,6 +257,9 @@ class BotHistoryListState {
     );
   }
 }
+
+String _botRecordKey(BotMatchRecord r) =>
+    r.id ?? '${r.playedAt.toIso8601String()}|${r.difficulty}|${r.result}';
 
 /// Riverpod 3 [Notifier] managing paginated VS Bot history with separate
 /// tracking for remote offset vs. local unsynced records.
@@ -252,26 +281,53 @@ class BotHistoryNotifier extends Notifier<BotHistoryListState> {
     return const BotHistoryListState(isLoading: true);
   }
 
+  void setFilter(BotHistoryFilter next) {
+    if (next == state.filter) return;
+    _remoteOffset = 0;
+    state = BotHistoryListState(filter: next, isLoading: true);
+    loadInitial();
+  }
+
+  void clearFilters() => setFilter(const BotHistoryFilter());
+
   Future<void> loadInitial() async {
     if (!ref.mounted) return;
     final gen = ++_generation;
+    final activeFilter = state.filter;
     _remoteOffset = 0;
     state = state.copyWith(
+      records: const [],
       isLoading: true,
       isLoadingMore: false,
+      hasMore: false,
       error: () => null,
     );
 
     final botHistoryService = ref.read(botHistoryServiceProvider);
-    final localRecords = await botHistoryService.getUnsyncedMatches();
+    final rawLocal = await botHistoryService.getUnsyncedMatches();
     if (!ref.mounted || gen != _generation) return;
+
+    final localRecords = rawLocal
+        .where(
+          (r) => activeFilter.matchesFields(
+            difficulty: r.difficulty,
+            result: r.result,
+            isRanked: r.isRanked,
+            playedAt: r.playedAt,
+          ),
+        )
+        .toList();
 
     final user = ref.read(currentUserProvider);
     final isOnline = ref.read(connectivityProvider).value ?? false;
 
     if (!isOnline || user == null) {
       localRecords.sort((a, b) => b.playedAt.compareTo(a.playedAt));
-      state = BotHistoryListState(records: localRecords, hasMore: false);
+      state = BotHistoryListState(
+        records: localRecords,
+        filter: activeFilter,
+        hasMore: false,
+      );
       return;
     }
 
@@ -281,6 +337,7 @@ class BotHistoryNotifier extends Notifier<BotHistoryListState> {
             userId: user.id,
             limit: botHistoryPageSize,
             offset: 0,
+            filter: activeFilter,
           );
       if (!ref.mounted || gen != _generation) return;
 
@@ -291,6 +348,7 @@ class BotHistoryNotifier extends Notifier<BotHistoryListState> {
 
       state = BotHistoryListState(
         records: combined,
+        filter: activeFilter,
         hasMore: remoteRecords.length == botHistoryPageSize,
       );
     } catch (e, st) {
@@ -304,6 +362,7 @@ class BotHistoryNotifier extends Notifier<BotHistoryListState> {
       localRecords.sort((a, b) => b.playedAt.compareTo(a.playedAt));
       state = BotHistoryListState(
         records: localRecords,
+        filter: activeFilter,
         hasMore: false,
         error: localRecords.isEmpty
             ? 'Failed to load bot match history.'
@@ -327,6 +386,7 @@ class BotHistoryNotifier extends Notifier<BotHistoryListState> {
     if (!isOnline || user == null) return;
 
     final gen = _generation;
+    final activeFilter = state.filter;
     final offset = _remoteOffset;
     state = state.copyWith(isLoadingMore: true, error: () => null);
 
@@ -336,12 +396,18 @@ class BotHistoryNotifier extends Notifier<BotHistoryListState> {
             userId: user.id,
             limit: botHistoryPageSize,
             offset: offset,
+            filter: activeFilter,
           );
       if (!ref.mounted || gen != _generation) return;
 
       _remoteOffset += remoteRecords.length;
 
-      final combined = [...state.records, ...remoteRecords]
+      final existingKeys = state.records.map(_botRecordKey).toSet();
+      final uniqueNew = remoteRecords
+          .where((r) => !existingKeys.contains(_botRecordKey(r)))
+          .toList();
+
+      final combined = [...state.records, ...uniqueNew]
         ..sort((a, b) => b.playedAt.compareTo(a.playedAt));
 
       state = state.copyWith(

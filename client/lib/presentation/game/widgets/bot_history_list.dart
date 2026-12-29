@@ -7,22 +7,44 @@ import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/data/services/bot_history_service.dart';
 import 'package:client/presentation/core/widgets/archive_list_skeleton.dart';
-import 'package:client/presentation/core/widgets/load_more_button.dart';
+import 'package:client/presentation/core/widgets/archive_scroll_footer.dart';
 import 'package:client/presentation/game/providers/bot_history_provider.dart';
+import 'package:client/presentation/game/widgets/bot_history_filter_bar.dart';
 
-/// Paginated list of VS Bot match outcomes styled to match [OnlineHistoryList].
+/// Infinite-scrolling, filterable list of Bot match outcomes.
 class BotHistoryList extends ConsumerWidget {
   final EdgeInsetsGeometry padding;
 
+  static const double _prefetchThresholdPx = 280.0;
+
   const BotHistoryList({
     super.key,
-    this.padding = const EdgeInsets.fromLTRB(24, 8, 24, 24),
+    this.padding = const EdgeInsets.fromLTRB(24, 4, 24, 24),
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(botMatchHistoryProvider);
+    final notifier = ref.read(botMatchHistoryProvider.notifier);
 
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        BotHistoryFilterBar(
+          filter: state.filter,
+          onChanged: notifier.setFilter,
+          onClear: notifier.clearFilters,
+        ),
+        Expanded(child: _buildBody(context, state, notifier)),
+      ],
+    );
+  }
+
+  Widget _buildBody(
+    BuildContext context,
+    BotHistoryListState state,
+    BotHistoryNotifier notifier,
+  ) {
     if (state.isLoading && state.records.isEmpty) {
       return ArchiveListSkeleton(padding: padding);
     }
@@ -52,8 +74,7 @@ class BotHistoryList extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               TextButton(
-                onPressed: () =>
-                    ref.read(botMatchHistoryProvider.notifier).refresh(),
+                onPressed: notifier.refresh,
                 child: Text(
                   'RETRY',
                   style: SplodeTextStyles.outfit(
@@ -70,6 +91,7 @@ class BotHistoryList extends ConsumerWidget {
     }
 
     if (state.records.isEmpty) {
+      final filtered = state.filter.isActive;
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -77,13 +99,15 @@ class BotHistoryList extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                Icons.smart_toy_outlined,
+                filtered
+                    ? Icons.filter_alt_off_rounded
+                    : Icons.smart_toy_outlined,
                 size: 52,
                 color: Colors.white.withValues(alpha: 0.14),
               ),
               const SizedBox(height: 14),
               Text(
-                'NO BOT MATCHES YET',
+                filtered ? 'NO MATCHES FOUND' : 'NO BOT MATCHES YET',
                 textAlign: TextAlign.center,
                 style: SplodeTextStyles.outfit(
                   fontSize: 14,
@@ -94,62 +118,83 @@ class BotHistoryList extends ConsumerWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                'Play against any AI bot to record your results.',
+                filtered
+                    ? 'Try adjusting or clearing your filters.'
+                    : 'Play against any AI bot to record your results.',
                 textAlign: TextAlign.center,
-                style: SplodeTextStyles.inter(fontSize: 12, color: Colors.white38),
+                style: SplodeTextStyles.inter(
+                  fontSize: 12,
+                  color: Colors.white38,
+                ),
               ),
+              if (filtered) ...[
+                const SizedBox(height: 16),
+                TextButton(
+                  onPressed: notifier.clearFilters,
+                  child: Text(
+                    'CLEAR FILTERS',
+                    style: SplodeTextStyles.outfit(
+                      color: SplodeColors.gold,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.4,
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
       );
     }
 
-    final showFooter = state.hasMore || state.isLoadingMore;
-    final showInlineError = state.error != null && state.records.isNotEmpty;
-    final itemCount =
-        state.records.length + (showFooter ? 1 : 0) + (showInlineError ? 1 : 0);
+    final showFooter = state.isLoadingMore || state.error != null;
+    final itemCount = state.records.length + (showFooter ? 1 : 0);
 
-    return RefreshIndicator(
-      color: SplodeColors.gold,
-      backgroundColor: SplodeColors.dialogBackground,
-      onRefresh: () => ref.read(botMatchHistoryProvider.notifier).refresh(),
-      child: ListView.separated(
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: BouncingScrollPhysics(),
-        ),
-        padding: padding,
-        itemCount: itemCount,
-        separatorBuilder: (_, _) => Divider(
-          height: 1,
-          thickness: 0.6,
-          indent: 19,
-          color: Colors.white.withValues(alpha: 0.08),
-        ),
-        itemBuilder: (context, index) {
-          if (index < state.records.length) {
-            return _BotHistoryCard(record: state.records[index]);
-          }
-
-          if (showInlineError && index == state.records.length) {
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Text(
-                state.error!,
-                textAlign: TextAlign.center,
-                style: SplodeTextStyles.inter(
-                  fontSize: 12,
-                  color: SplodeColors.defeat,
-                ),
-              ),
+    return NotificationListener<ScrollNotification>(
+      onNotification: (notification) {
+        if (notification.metrics.axis == Axis.vertical &&
+            notification.metrics.maxScrollExtent > 0 &&
+            notification.metrics.pixels >=
+                notification.metrics.maxScrollExtent - _prefetchThresholdPx &&
+            state.hasMore &&
+            !state.isLoadingMore &&
+            state.error == null) {
+          notifier.loadMore();
+        }
+        return false;
+      },
+      child: RefreshIndicator(
+        color: SplodeColors.gold,
+        backgroundColor: SplodeColors.dialogBackground,
+        onRefresh: notifier.refresh,
+        child: ListView.separated(
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
+          ),
+          padding: padding,
+          itemCount: itemCount,
+          separatorBuilder: (context, index) {
+            if (showFooter && index >= state.records.length - 1) {
+              return const SizedBox.shrink();
+            }
+            return Divider(
+              height: 1,
+              thickness: 0.6,
+              indent: 19,
+              color: Colors.white.withValues(alpha: 0.08),
             );
-          }
-
-          return LoadMoreButton(
-            isLoading: state.isLoadingMore,
-            onPressed: () =>
-                ref.read(botMatchHistoryProvider.notifier).loadMore(),
-          );
-        },
+          },
+          itemBuilder: (context, index) {
+            if (index < state.records.length) {
+              return _BotHistoryCard(record: state.records[index]);
+            }
+            return ArchiveScrollFooter(
+              isLoadingMore: state.isLoadingMore,
+              error: state.error,
+              onRetry: notifier.loadMore,
+            );
+          },
+        ),
       ),
     );
   }

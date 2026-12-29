@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:client/core/providers/supabase_provider.dart';
 import 'package:client/core/utils/app_logger.dart';
 import 'package:client/data/services/online_history_service.dart';
+import 'package:client/domain/models/archive_filters.dart';
 import 'package:client/domain/models/game_state.dart';
 import 'package:client/domain/models/online_history_models.dart';
 import 'package:client/presentation/auth/providers/auth_provider.dart';
@@ -16,9 +17,10 @@ final onlineHistoryServiceProvider = Provider<OnlineHistoryService>(
   ),
 );
 
-/// Paginated state for the authenticated player's online match archive.
+/// Paginated & filterable state for the authenticated player's online archive.
 class OnlineHistoryListState {
   final List<OnlineHistoryMatch> matches;
+  final OnlineHistoryFilter filter;
   final bool isLoading;
   final bool isLoadingMore;
   final bool hasMore;
@@ -27,6 +29,7 @@ class OnlineHistoryListState {
 
   const OnlineHistoryListState({
     this.matches = const [],
+    this.filter = const OnlineHistoryFilter(),
     this.isLoading = false,
     this.isLoadingMore = false,
     this.hasMore = false,
@@ -36,6 +39,7 @@ class OnlineHistoryListState {
 
   OnlineHistoryListState copyWith({
     List<OnlineHistoryMatch>? matches,
+    OnlineHistoryFilter? filter,
     bool? isLoading,
     bool? isLoadingMore,
     bool? hasMore,
@@ -44,6 +48,7 @@ class OnlineHistoryListState {
   }) {
     return OnlineHistoryListState(
       matches: matches ?? this.matches,
+      filter: filter ?? this.filter,
       isLoading: isLoading ?? this.isLoading,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
       hasMore: hasMore ?? this.hasMore,
@@ -53,13 +58,17 @@ class OnlineHistoryListState {
   }
 }
 
-/// Riverpod 3 [Notifier] managing paginated online match history.
+/// Riverpod 3 [Notifier] managing cursor-paginated, searchable online history.
 class OnlineHistoryNotifier extends Notifier<OnlineHistoryListState> {
   int _generation = 0;
+  DateTime? _cursorEndedAt;
+  String? _cursorId;
 
   @override
   OnlineHistoryListState build() {
     final buildGen = ++_generation;
+    _cursorEndedAt = null;
+    _cursorId = null;
     final user = ref.watch(currentUserProvider);
     final isOnline =
         ref.watch(connectivityProvider.select((async) => async.value)) ?? true;
@@ -82,18 +91,42 @@ class OnlineHistoryNotifier extends Notifier<OnlineHistoryListState> {
     return const OnlineHistoryListState(isLoading: true);
   }
 
+  void setFilter(OnlineHistoryFilter next) {
+    if (next == state.filter) return;
+    _cursorEndedAt = null;
+    _cursorId = null;
+    state = OnlineHistoryListState(filter: next, isLoading: true);
+    loadInitial();
+  }
+
+  void clearFilters() => setFilter(const OnlineHistoryFilter());
+
+  void _updateCursor(List<OnlineHistoryMatch> page) {
+    if (page.isEmpty) return;
+    final last = page.last;
+    if (last.endedAt != null) {
+      _cursorEndedAt = last.endedAt;
+      _cursorId = last.id;
+    } else {
+      _cursorEndedAt = null;
+      _cursorId = null;
+    }
+  }
+
   Future<void> loadInitial() async {
     if (!ref.mounted) return;
     final user = ref.read(currentUserProvider);
     final isOnline = ref.read(connectivityProvider).value ?? true;
+    final activeFilter = state.filter;
 
     if (user == null) {
-      state = const OnlineHistoryListState();
+      state = OnlineHistoryListState(filter: activeFilter);
       return;
     }
 
     if (!isOnline) {
-      state = const OnlineHistoryListState(
+      state = OnlineHistoryListState(
+        filter: activeFilter,
         isOffline: true,
         error: 'Offline — connect to view online match history.',
       );
@@ -101,10 +134,14 @@ class OnlineHistoryNotifier extends Notifier<OnlineHistoryListState> {
     }
 
     final gen = ++_generation;
+    _cursorEndedAt = null;
+    _cursorId = null;
     state = state.copyWith(
+      matches: const [],
       isLoading: true,
       isLoadingMore: false,
       isOffline: false,
+      hasMore: false,
       error: () => null,
     );
 
@@ -115,11 +152,14 @@ class OnlineHistoryNotifier extends Notifier<OnlineHistoryListState> {
             userId: user.id,
             limit: onlineHistoryPageSize,
             offset: 0,
+            filter: activeFilter,
           );
       if (!ref.mounted || gen != _generation) return;
 
+      _updateCursor(page);
       state = OnlineHistoryListState(
         matches: page,
+        filter: activeFilter,
         hasMore: page.length == onlineHistoryPageSize,
       );
     } catch (e, st) {
@@ -152,7 +192,8 @@ class OnlineHistoryNotifier extends Notifier<OnlineHistoryListState> {
     if (user == null || !isOnline) return;
 
     final gen = _generation;
-    final offset = state.matches.length;
+    final activeFilter = state.filter;
+    final useCursor = _cursorEndedAt != null && _cursorId != null;
     state = state.copyWith(isLoadingMore: true, error: () => null);
 
     try {
@@ -161,13 +202,17 @@ class OnlineHistoryNotifier extends Notifier<OnlineHistoryListState> {
           .fetchMatches(
             userId: user.id,
             limit: onlineHistoryPageSize,
-            offset: offset,
+            offset: useCursor ? 0 : state.matches.length,
+            filter: activeFilter,
+            cursorEndedAt: useCursor ? _cursorEndedAt : null,
+            cursorId: useCursor ? _cursorId : null,
           );
       if (!ref.mounted || gen != _generation) return;
 
       final existingIds = state.matches.map((m) => m.id).toSet();
       final uniqueNew = page.where((m) => !existingIds.contains(m.id)).toList();
 
+      _updateCursor(page);
       state = state.copyWith(
         matches: [...state.matches, ...uniqueNew],
         isLoadingMore: false,

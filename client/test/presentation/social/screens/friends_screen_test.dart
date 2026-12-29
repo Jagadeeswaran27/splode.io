@@ -162,24 +162,27 @@ void main() {
       // Switch to Ranks (Leaderboard) tab.
       await tester.tap(find.text('RANKS'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 260));
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pump();
       expect(find.text('#1'), findsOneWidget);
       expect(find.text('YOU'), findsOneWidget);
       expect(find.text('8W 3L · H2H 2–1'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
-      // Switch to Requests tab.
-      await tester.tap(find.text('REQUESTS (1)'));
+      // Switch to Requests tab via swipe left.
+      await tester.drag(find.byType(PageView), const Offset(-280, 0));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 260));
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pump();
       expect(find.text('Guest_98765'), findsOneWidget);
       expect(find.text('GUEST'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
-      // Switch to Add tab.
+      // Switch to Add tab via tap.
       await tester.tap(find.text('ADD'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 260));
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pump();
       expect(find.text('Find Friends'), findsOneWidget);
       expect(tester.takeException(), isNull);
 

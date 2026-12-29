@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/presentation/core/utils/responsive_layout.dart';
 import 'package:client/presentation/core/widgets/constellation_background.dart';
+import 'package:client/presentation/core/widgets/keep_alive_page.dart';
 import 'package:client/presentation/core/widgets/responsive_content_container.dart';
 import 'package:client/presentation/core/widgets/splode_app_bar.dart';
 import 'package:client/presentation/core/widgets/splode_segmented_control.dart';
@@ -15,8 +16,8 @@ import 'package:client/presentation/social/widgets/friends_list_tab.dart';
 
 enum FriendsTab { friends, ranks, requests, add }
 
-/// Friends hub with `FRIENDS`, `RANKS`, `REQUESTS`, and `ADD` tabs reusing
-/// [SplodeSegmentedControl].
+/// Friends hub with swipeable `FRIENDS`, `RANKS`, `REQUESTS`, and `ADD` tabs
+/// reusing [SplodeSegmentedControl] and [KeepAlivePage].
 class FriendsScreen extends ConsumerStatefulWidget {
   const FriendsScreen({super.key});
 
@@ -25,12 +26,14 @@ class FriendsScreen extends ConsumerStatefulWidget {
 }
 
 class _FriendsScreenState extends ConsumerState<FriendsScreen> {
+  late final PageController _pageController;
   FriendsTab _selectedTab = FriendsTab.friends;
   late final AppLifecycleListener _lifecycleListener;
 
   @override
   void initState() {
     super.initState();
+    _pageController = PageController(initialPage: 0);
     _lifecycleListener = AppLifecycleListener(
       onResume: () {
         if (mounted) ref.read(socialProvider.notifier).refresh();
@@ -44,7 +47,28 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
   @override
   void dispose() {
     _lifecycleListener.dispose();
+    _pageController.dispose();
     super.dispose();
+  }
+
+  void _selectTab(FriendsTab tab) {
+    if (tab != _selectedTab) {
+      setState(() => _selectedTab = tab);
+    }
+    if (_pageController.hasClients &&
+        _pageController.page?.round() != tab.index) {
+      _pageController.animateToPage(
+        tab.index,
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
+  void _onPageChanged(int index) {
+    final tab = FriendsTab.values[index];
+    if (tab == _selectedTab) return;
+    setState(() => _selectedTab = tab);
   }
 
   @override
@@ -97,32 +121,38 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
                         ),
                       ],
                       selected: _selectedTab,
-                      onChanged: (tab) => setState(() => _selectedTab = tab),
+                      onChanged: _selectTab,
                     ),
                   ),
                   Expanded(
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 220),
-                      switchInCurve: Curves.easeOutCubic,
-                      switchOutCurve: Curves.easeInCubic,
-                      child: switch (_selectedTab) {
-                        FriendsTab.friends => FriendsListTab(
-                          key: const ValueKey('social_friends'),
-                          onAddTap: () =>
-                              setState(() => _selectedTab = FriendsTab.add),
+                    child: PageView(
+                      controller: _pageController,
+                      physics: const BouncingScrollPhysics(),
+                      onPageChanged: _onPageChanged,
+                      children: [
+                        KeepAlivePage(
+                          child: FriendsListTab(
+                            key: const ValueKey('social_friends'),
+                            onAddTap: () => _selectTab(FriendsTab.add),
+                          ),
                         ),
-                        FriendsTab.ranks => FriendsLeaderboardTab(
-                          key: const ValueKey('social_ranks'),
-                          onAddTap: () =>
-                              setState(() => _selectedTab = FriendsTab.add),
+                        KeepAlivePage(
+                          child: FriendsLeaderboardTab(
+                            key: const ValueKey('social_ranks'),
+                            onAddTap: () => _selectTab(FriendsTab.add),
+                          ),
                         ),
-                        FriendsTab.requests => const FriendRequestsTab(
-                          key: ValueKey('social_requests'),
+                        const KeepAlivePage(
+                          child: FriendRequestsTab(
+                            key: ValueKey('social_requests'),
+                          ),
                         ),
-                        FriendsTab.add => const AddFriendTab(
-                          key: ValueKey('social_add'),
+                        const KeepAlivePage(
+                          child: AddFriendTab(
+                            key: ValueKey('social_add'),
+                          ),
                         ),
-                      },
+                      ],
                     ),
                   ),
                 ],
