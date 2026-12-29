@@ -125,11 +125,16 @@ class OnlineHistoryMatch {
         rawPlayers.map((row) {
           final userId = row['user_id'] as String;
           final profile = profilesById[userId];
+          final embeddedUsername = (row['username'] as String?)?.trim();
+          final embeddedAvatar = row['avatar_url'] as String?;
           final fallbackName = userId == currentUserId ? 'You' : 'Opponent';
           return OnlineHistoryPlayer.fromJson(
             row,
-            username: profile?.username ?? fallbackName,
-            avatarUrl: profile?.avatarUrl,
+            username: profile?.username ??
+                ((embeddedUsername != null && embeddedUsername.isNotEmpty)
+                    ? embeddedUsername
+                    : fallbackName),
+            avatarUrl: profile?.avatarUrl ?? embeddedAvatar,
           );
         }).toList()..sort((a, b) => a.seatIndex.compareTo(b.seatIndex));
 

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/domain/models/archive_filters.dart';
 import 'package:client/domain/models/online_history_models.dart';
 import 'package:client/presentation/online/providers/online_history_provider.dart';
 import 'package:client/presentation/online/widgets/online_history_list.dart';
@@ -88,7 +89,7 @@ void main() {
     expect(find.text('NO ONLINE MATCHES YET'), findsOneWidget);
   });
 
-  testWidgets('renders ranked & casual cards and triggers Load more', (
+  testWidgets('renders ranked & casual cards and auto-loads on scroll', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(320, 700);
@@ -111,6 +112,14 @@ void main() {
                     delta: 0,
                     opponent: 'CasualPal',
                   ),
+                  for (int i = 3; i <= 15; i++)
+                    _match(
+                      id: '$i',
+                      mode: 'casual',
+                      result: 'win',
+                      delta: 0,
+                      opponent: 'Peer$i',
+                    ),
                 ],
                 hasMore: true,
               ),
@@ -125,15 +134,87 @@ void main() {
     );
 
     expect(find.text('RANKED'), findsOneWidget);
-    expect(find.text('CASUAL'), findsOneWidget);
+    expect(find.text('CASUAL'), findsWidgets);
     expect(find.text('+16 BP'), findsOneWidget);
-    expect(find.text('UNRATED'), findsOneWidget);
-    expect(find.text('LOAD MORE'), findsOneWidget);
+    expect(find.text('UNRATED'), findsWidgets);
+    expect(find.text('LOAD MORE'), findsNothing);
 
-    await tester.tap(find.text('LOAD MORE'));
+    await tester.drag(find.byType(ListView), const Offset(0, -1600));
     await tester.pump();
 
-    expect(fakeNotifier.loadMoreCalls, 1);
+    expect(fakeNotifier.loadMoreCalls, greaterThanOrEqualTo(1));
+  });
+
+  testWidgets('shows filtered empty state and clears filters', (tester) async {
+    late _FakeOnlineHistoryNotifier fakeNotifier;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          onlineHistoryProvider.overrideWith(() {
+            fakeNotifier = _FakeOnlineHistoryNotifier(
+              const OnlineHistoryListState(
+                filter: OnlineHistoryFilter(type: OnlineMatchTypeFilter.room),
+              ),
+            );
+            return fakeNotifier;
+          }),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(body: OnlineHistoryList(currentUserId: 'u1')),
+        ),
+      ),
+    );
+
+    expect(find.text('NO MATCHES FOUND'), findsOneWidget);
+    expect(find.text('CLEAR FILTERS'), findsOneWidget);
+
+    await tester.tap(find.text('CLEAR FILTERS'));
+    await tester.pump();
+
+    expect(fakeNotifier.state.filter.isActive, isFalse);
+  });
+
+  testWidgets('opens Online filter sheet and applies date filter', (
+    tester,
+  ) async {
+    late _FakeOnlineHistoryNotifier fakeNotifier;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          onlineHistoryProvider.overrideWith(() {
+            fakeNotifier = _FakeOnlineHistoryNotifier(
+              OnlineHistoryListState(
+                matches: [
+                  _match(id: '1', mode: 'ranked', result: 'win', delta: 16),
+                ],
+              ),
+            );
+            return fakeNotifier;
+          }),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(body: OnlineHistoryList(currentUserId: 'u1')),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byTooltip('Filters'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('MATCH TYPE'), findsOneWidget);
+    expect(find.text('DATE'), findsOneWidget);
+
+    await tester.tap(find.text('Room'));
+    await tester.tap(find.text('Today'));
+    await tester.tap(find.text('APPLY FILTERS'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(fakeNotifier.state.filter.type, OnlineMatchTypeFilter.room);
+    expect(fakeNotifier.state.filter.datePreset, ArchiveDatePreset.today);
+    expect(find.text('Room'), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
   });
 
   testWidgets('renders 3-player custom room card cleanly on 320px', (

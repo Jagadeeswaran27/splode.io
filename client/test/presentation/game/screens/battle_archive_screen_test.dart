@@ -127,13 +127,28 @@ void main() {
 
     await tester.tap(find.text('BOT'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 350));
 
     expect(find.byTooltip('What gets saved'), findsOneWidget);
     expect(find.text('vs Hard Bot'), findsOneWidget);
     // One for the tab label, one for the legacy card metadata badge.
     expect(find.text('BOT'), findsNWidgets(2));
-    expect(find.text('LOAD MORE'), findsOneWidget);
+    expect(find.text('Filters'), findsOneWidget);
+
+    await tester.tap(find.text('Filters'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('DIFFICULTY'), findsOneWidget);
+    expect(find.text('DATE'), findsOneWidget);
+    expect(find.text('Last 7 Days'), findsOneWidget);
+    await tester.tap(find.text('Expert'));
+    await tester.tap(find.text('Last 7 Days'));
+    await tester.tap(find.text('APPLY FILTERS'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Expert'), findsOneWidget);
+    expect(find.text('Last 7d'), findsOneWidget);
+    expect(find.text('2 filters active'), findsOneWidget);
 
     await tester.tap(find.byTooltip('What gets saved'));
     await tester.pump();
@@ -146,17 +161,25 @@ void main() {
     await tester.pump(const Duration(milliseconds: 250));
     expect(find.text('What Gets Saved'), findsNothing);
 
-    await tester.tap(find.text('LOAD MORE'));
-    await tester.pump();
-    expect(botNotifier.loadMoreCalls, 1);
-
-    // Switching tabs back and forth must not dispose or re-create providers.
+    // Switching tabs back and forth (via tap and swipe) must not dispose providers.
     await tester.tap(find.text('ONLINE'));
     await tester.pump();
-    await tester.tap(find.text('BOT'));
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('Search opponent or room code'), findsOneWidget);
+
+    await tester.drag(find.byType(PageView), const Offset(-280, 0));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.byTooltip('What gets saved'), findsOneWidget);
+
+    await tester.drag(find.byType(PageView), const Offset(280, 0));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.byTooltip('What gets saved'), findsNothing);
+
     expect(onlineBuildCount, 1);
     expect(botBuildCount, 1);
+    expect(botNotifier.loadMoreCalls, 0);
     expect(tester.takeException(), isNull);
   });
 
@@ -192,7 +215,7 @@ void main() {
 
     await tester.tap(find.text('BOT'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 350));
 
     expect(find.byType(ArchiveListSkeleton), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
