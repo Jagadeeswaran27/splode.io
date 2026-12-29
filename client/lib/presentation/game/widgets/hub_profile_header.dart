@@ -6,6 +6,7 @@ import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/presentation/auth/providers/profile_provider.dart';
 import 'package:client/presentation/core/providers/audio_provider.dart';
+import 'package:client/presentation/core/providers/connectivity_provider.dart';
 import 'package:client/presentation/core/widgets/splode_avatar.dart';
 
 /// Top HUD bar on the main hub displaying the player's profile, BP ranking,
@@ -18,6 +19,7 @@ class HubProfileHeader extends ConsumerWidget {
     const amberGold = SplodeColors.gold;
     final profileAsync = ref.watch(userProfileProvider);
     final isMuted = ref.watch(audioMutedProvider);
+    final isOnline = ref.watch(connectivityProvider).value ?? true;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 12.0),
@@ -75,7 +77,9 @@ class HubProfileHeader extends ConsumerWidget {
                 ),
               );
             },
-            loading: () => const _SkeletonProfile(),
+            loading: () => isOnline
+                ? const _SkeletonProfile()
+                : const SizedBox.shrink(),
             error: (error, stack) => const SizedBox.shrink(),
           ),
 

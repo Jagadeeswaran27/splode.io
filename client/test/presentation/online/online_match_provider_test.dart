@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:client/core/providers/supabase_provider.dart';
 import 'package:client/data/services/online_ws_service.dart';
+import 'package:client/presentation/core/providers/connectivity_provider.dart';
 import 'package:client/presentation/online/models/online_match_models.dart';
 import 'package:client/presentation/online/providers/online_match_provider.dart';
 
@@ -48,6 +49,10 @@ class _FakeWsService extends OnlineWsService {
 class _TestableMatchNotifier extends OnlineMatchNotifier {
   void enterConnecting() {
     state = state.copyWith(phase: OnlineMatchPhase.connecting);
+  }
+
+  void enterQueued() {
+    state = state.copyWith(phase: OnlineMatchPhase.queued, queueSize: 2);
   }
 }
 
@@ -429,6 +434,45 @@ void main() {
       final matchState = container.read(onlineMatchProvider);
       expect(matchState.myUserId, 'u-challenger');
       expect(matchState.isMyTurn, isTrue);
+    });
+
+    test('cancels active search immediately when connectivity drops', () async {
+      final ws = _FakeWsService();
+      final connectivity = StreamController<bool>.broadcast();
+      late _TestableMatchNotifier notifier;
+
+      final container = ProviderContainer(
+        overrides: [
+          connectivityProvider.overrideWith((ref) => connectivity.stream),
+          onlineWsServiceProvider.overrideWith((ref) {
+            ref.onDispose(ws.dispose);
+            return ws;
+          }),
+          onlineMatchProvider.overrideWith(() {
+            notifier = _TestableMatchNotifier();
+            return notifier;
+          }),
+        ],
+      );
+      addTearDown(() async {
+        container.dispose();
+        await connectivity.close();
+      });
+
+      container.listen(onlineMatchProvider, (_, _) {});
+      connectivity.add(true);
+      await pumpEventQueue();
+      expect(container.read(connectivityProvider).value, isTrue);
+      notifier.enterQueued();
+
+      connectivity.add(false);
+      await pumpEventQueue();
+      expect(container.read(connectivityProvider).value, isFalse);
+
+      final afterDrop = container.read(onlineMatchProvider);
+      expect(afterDrop.phase, OnlineMatchPhase.idle);
+      expect(afterDrop.queueSize, 0);
+      expect(afterDrop.errorMessage, 'Internet disconnected. Search canceled.');
     });
   });
 }

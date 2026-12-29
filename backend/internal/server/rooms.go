@@ -189,6 +189,17 @@ func (s *Server) handleWSRoomLeave(ctx context.Context, client *wsConn, userID s
 	}
 }
 
+func (s *Server) leaveLobbyIfJoined(ctx context.Context, userID string) {
+	updated, code, closed, ok := s.lobbies.Leave(userID)
+	if !ok {
+		return
+	}
+	s.broadcast(ctx, []string{userID}, "room.left", map[string]any{"code": code})
+	if !closed {
+		s.broadcastLobby(ctx, updated, "room.updated", map[string]any{"lobby": updated})
+	}
+}
+
 func (s *Server) handleWSRoomStart(ctx context.Context, client *wsConn, userID string, raw json.RawMessage) {
 	var req wsRoomCodePayload
 	if err := json.Unmarshal(raw, &req); err != nil {
