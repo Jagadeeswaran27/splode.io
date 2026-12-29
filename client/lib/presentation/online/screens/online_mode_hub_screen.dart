@@ -35,8 +35,6 @@ class _OnlineModeHubScreenState extends ConsumerState<OnlineModeHubScreen> {
   Widget build(BuildContext context) {
     final isOnline = ref.watch(connectivityProvider).value ?? true;
     final profile = ref.watch(userProfileProvider).value;
-    final username = profile?.username ?? 'Player';
-    final blastPoints = profile?.blastPoints ?? 1200;
 
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -61,8 +59,8 @@ class _OnlineModeHubScreenState extends ConsumerState<OnlineModeHubScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       OnlineRatingHero(
-                        username: username,
-                        blastPoints: blastPoints,
+                        username: profile?.username,
+                        blastPoints: profile?.blastPoints,
                         isOnline: isOnline,
                       ),
                       SizedBox(height: context.isShortScreen ? 18 : 26),

@@ -1,6 +1,7 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:client/presentation/core/widgets/splode_app_bar.dart';
 
@@ -110,6 +111,35 @@ void main() {
       final appBarWidget = tester.widget<AppBar>(appBarFinder);
       expect(appBarWidget.backgroundColor, customBg);
       expect(appBarWidget.shape, isA<Border>());
+    });
+
+    testWidgets('falls back to /menu when nothing can be popped',
+        (tester) async {
+      final router = GoRouter(
+        initialLocation: '/friends',
+        routes: [
+          GoRoute(
+            path: '/menu',
+            builder: (_, _) => const Scaffold(body: Text('MENU')),
+          ),
+          GoRoute(
+            path: '/friends',
+            builder: (_, _) => const Scaffold(
+              appBar: SplodeAppBar(title: 'Friends'),
+            ),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.arrow_back));
+      await tester.pumpAndSettle();
+
+      expect(find.text('MENU'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 }

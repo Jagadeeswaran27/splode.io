@@ -11,6 +11,7 @@ import 'package:client/domain/engine/game_engine.dart';
 import 'package:client/domain/models/game_state.dart';
 import 'package:client/domain/models/match_emote.dart';
 import 'package:client/presentation/auth/providers/profile_provider.dart';
+import 'package:client/presentation/core/providers/connectivity_provider.dart';
 import 'package:client/presentation/online/models/online_match_models.dart';
 import 'package:client/presentation/online/models/online_match_state.dart';
 import 'package:client/presentation/online/models/online_queue_options.dart';
@@ -65,6 +66,18 @@ class OnlineMatchNotifier extends Notifier<OnlineMatchState> {
         }
       },
     );
+    ref.listen<AsyncValue<bool>>(connectivityProvider, (prev, next) {
+      if (next.value != false || prev?.value == false) return;
+      if (state.phase == OnlineMatchPhase.connecting ||
+          state.phase == OnlineMatchPhase.queued) {
+        _ws.cancelQueue();
+        state = state.copyWith(
+          phase: OnlineMatchPhase.idle,
+          queueSize: 0,
+          errorMessage: () => 'Internet disconnected. Search canceled.',
+        );
+      }
+    });
     ref.onDispose(() {
       _cancelReconnect();
       _clearAllEmoteTimers();
@@ -101,7 +114,8 @@ class OnlineMatchNotifier extends Notifier<OnlineMatchState> {
       accessToken: token,
       onError: (err) {
         if (!ref.mounted) return;
-        if (state.phase != OnlineMatchPhase.playing) {
+        if (state.phase == OnlineMatchPhase.connecting ||
+            state.phase == OnlineMatchPhase.queued) {
           state = state.copyWith(errorMessage: () => 'Connection error: $err');
         }
       },

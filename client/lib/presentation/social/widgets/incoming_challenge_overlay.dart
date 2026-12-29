@@ -11,13 +11,21 @@ import 'package:client/presentation/social/providers/presence_challenge_provider
 /// Floating top banner showing either an incoming casual duel invitation
 /// (with Accept / Decline + live countdown) or a waiting pill for an outgoing one.
 class IncomingChallengeOverlay extends ConsumerWidget {
-  const IncomingChallengeOverlay({super.key});
+  final bool suppressIncoming;
+  final VoidCallback? onAcceptIncoming;
+
+  const IncomingChallengeOverlay({
+    super.key,
+    this.suppressIncoming = false,
+    this.onAcceptIncoming,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final invite = ref.watch(
+    final rawInvite = ref.watch(
       presenceChallengeProvider.select((s) => s.incomingChallenge),
     );
+    final invite = suppressIncoming ? null : rawInvite;
     final outgoing = ref.watch(
       presenceChallengeProvider.select((s) => s.outgoingChallenge),
     );
@@ -42,9 +50,10 @@ class IncomingChallengeOverlay extends ConsumerWidget {
                 child: invite != null
                     ? _IncomingCard(
                         invite: invite,
-                        onAccept: () => ref
-                            .read(presenceChallengeProvider.notifier)
-                            .respondIncoming(accept: true),
+                        onAccept: onAcceptIncoming ??
+                            () => ref
+                                .read(presenceChallengeProvider.notifier)
+                                .respondIncoming(accept: true),
                         onDecline: () => ref
                             .read(presenceChallengeProvider.notifier)
                             .respondIncoming(accept: false),

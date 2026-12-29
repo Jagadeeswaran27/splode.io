@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:client/core/providers/supabase_provider.dart';
 import 'package:client/presentation/auth/providers/auth_provider.dart';
+import 'package:client/presentation/core/providers/connectivity_provider.dart';
 
 class UserProfile {
   final String id;
@@ -60,16 +61,32 @@ final userProfileProvider = FutureProvider<UserProfile?>((ref) async {
   final user = ref.watch(currentUserProvider);
   if (user == null) return null;
 
+  // Re-fetch once connectivity returns after starting offline without wiping
+  // an already-loaded profile when the device drops offline mid-session.
+  ref.listen<AsyncValue<bool>>(connectivityProvider, (prev, next) {
+    if (prev?.value == false && next.value == true) {
+      ref.invalidateSelf();
+    }
+  });
+
+  if (ref.read(connectivityProvider).value == false) {
+    return null;
+  }
+
   try {
     final data = await ref
         .read(supabaseClientProvider)
         .from('profiles')
         .select()
         .eq('id', user.id)
-        .single();
+        .single()
+        .timeout(const Duration(seconds: 8));
 
     return UserProfile.fromJson(data, user: user);
   } catch (e) {
+    if (ref.read(connectivityProvider).value == false) {
+      return null;
+    }
     // If the profile doesn't exist yet (e.g. trigger delay) or fetch fails,
     // return a local fallback using user metadata so the UI doesn't break.
     return UserProfile.fromJson({

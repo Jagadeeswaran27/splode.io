@@ -378,9 +378,11 @@ func (s *Server) handleWSChallengeRespond(ctx context.Context, client *wsConn, u
 		return
 	}
 
-	// Remove both players from random matchmaking queues before creating the room.
+	// Remove both players from random matchmaking queues and room lobbies before creating the duel.
 	s.matchmaker.Cancel(ch.FromUserID)
 	s.matchmaker.Cancel(userID)
+	s.leaveLobbyIfJoined(ctx, ch.FromUserID)
+	s.leaveLobbyIfJoined(ctx, userID)
 
 	matchID, err := newUUID()
 	if err != nil {

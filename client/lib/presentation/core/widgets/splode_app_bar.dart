@@ -39,7 +39,14 @@ class SplodeAppBar extends StatelessWidget implements PreferredSizeWidget {
     if (leadingWidget == null && showLeading) {
       leadingWidget = IconButton(
         icon: const Icon(Icons.arrow_back, color: Colors.white),
-        onPressed: onBack ?? () => context.pop(),
+        onPressed: onBack ??
+            () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go('/menu');
+              }
+            },
       );
     }
 

@@ -5,8 +5,8 @@ import 'package:client/core/theme/splode_text_styles.dart';
 
 /// Clean centerpiece displaying the player's competitive Blast Points (BP).
 class OnlineRatingHero extends StatelessWidget {
-  final String username;
-  final int blastPoints;
+  final String? username;
+  final int? blastPoints;
   final bool isOnline;
   final Color accentColor;
 
@@ -24,6 +24,11 @@ class OnlineRatingHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final statusColor = isOnline ? _emerald : _rose;
+    final trimmedName = username?.trim() ?? '';
+    final label = trimmedName.isNotEmpty
+        ? trimmedName.toUpperCase()
+        : (isOnline ? 'LOADING...' : 'OFFLINE');
+    final ratingText = blastPoints != null ? '$blastPoints' : '—';
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -50,7 +55,7 @@ class OnlineRatingHero extends StatelessWidget {
               const SizedBox(width: 8),
               Flexible(
                 child: Text(
-                  username.toUpperCase(),
+                  label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: SplodeTextStyles.outfit(
@@ -70,7 +75,7 @@ class OnlineRatingHero extends StatelessWidget {
             textBaseline: TextBaseline.alphabetic,
             children: [
               Text(
-                '$blastPoints',
+                ratingText,
                 style: SplodeTextStyles.outfit(
                   fontSize: 52,
                   fontWeight: FontWeight.w900,

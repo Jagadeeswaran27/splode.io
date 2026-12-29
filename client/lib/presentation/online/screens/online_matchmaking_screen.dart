@@ -239,8 +239,8 @@ class _OnlineMatchmakingScreenState
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 OnlineRatingHero(
-                                  username: username,
-                                  blastPoints: blastPoints,
+                                  username: profile?.username,
+                                  blastPoints: profile?.blastPoints,
                                   isOnline: isOnline,
                                   accentColor: accent,
                                 ),

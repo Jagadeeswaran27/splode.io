@@ -18,6 +18,21 @@ class PushTapEvent {
   const PushTapEvent({required this.type, required this.data});
 }
 
+/// Parsed push payload emitted when a message arrives while the app is open.
+class PushForegroundEvent {
+  final String type;
+  final String title;
+  final String body;
+  final Map<String, dynamic> data;
+
+  const PushForegroundEvent({
+    required this.type,
+    required this.title,
+    required this.body,
+    required this.data,
+  });
+}
+
 final pushNotificationServiceProvider = Provider<PushNotificationService>((ref) {
   final service = PushNotificationService(
     clientProvider: () => ref.read(supabaseClientProvider),
@@ -37,11 +52,16 @@ class PushNotificationService {
   String? _lastSyncedUserId;
   StreamSubscription<String>? _tokenRefreshSub;
   StreamSubscription<RemoteMessage>? _openedAppSub;
+  StreamSubscription<RemoteMessage>? _foregroundSub;
   final _tapController = StreamController<PushTapEvent>.broadcast();
+  final _foregroundController =
+      StreamController<PushForegroundEvent>.broadcast();
 
   PushNotificationService({required this._clientProvider});
 
   Stream<PushTapEvent> get onTap => _tapController.stream;
+  Stream<PushForegroundEvent> get onForegroundMessage =>
+      _foregroundController.stream;
 
   bool get _isAndroid =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
@@ -56,6 +76,7 @@ class PushNotificationService {
       _available = true;
 
       _openedAppSub = FirebaseMessaging.onMessageOpenedApp.listen(_emitTap);
+      _foregroundSub = FirebaseMessaging.onMessage.listen(_emitForeground);
       final initial = await FirebaseMessaging.instance.getInitialMessage();
       if (initial != null) {
         Future.microtask(() => _emitTap(initial));
@@ -160,9 +181,25 @@ class PushNotificationService {
     _tapController.add(PushTapEvent(type: type, data: message.data));
   }
 
+  void _emitForeground(RemoteMessage message) {
+    final type = (message.data['type'] as String?)?.trim() ?? '';
+    final body = message.notification?.body?.trim() ?? '';
+    if (type.isEmpty || body.isEmpty || _foregroundController.isClosed) return;
+    _foregroundController.add(
+      PushForegroundEvent(
+        type: type,
+        title: message.notification?.title?.trim() ?? '',
+        body: body,
+        data: message.data,
+      ),
+    );
+  }
+
   void dispose() {
     _tokenRefreshSub?.cancel();
     _openedAppSub?.cancel();
+    _foregroundSub?.cancel();
     _tapController.close();
+    _foregroundController.close();
   }
 }

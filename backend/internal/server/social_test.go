@@ -352,3 +352,65 @@ func TestOfflineFriendChallengeTriggersPushAndReplay(t *testing.T) {
 		t.Fatalf("replayed challenge_id mismatch: got %q want %q", incPayload.ChallengeID, sentPayload.ChallengeID)
 	}
 }
+
+func TestAcceptingDuelLeavesRoomLobby(t *testing.T) {
+	t.Parallel()
+
+	auth := &tokenAuthSupabase{
+		users: map[string]*supabase.User{
+			"tok-a": {ID: "u1", Role: "authenticated"},
+			"tok-b": {ID: "u2", Role: "authenticated"},
+		},
+	}
+	matchStore := &fakeStore{ratings: map[string]int{"u1": 1300, "u2": 1250}}
+	friends := &fakeFriends{
+		edges: map[string][]string{
+			"u1": {"u2"},
+			"u2": {"u1"},
+		},
+	}
+
+	srv := server.NewServer(auth, server.Options{
+		Logger:     slog.Default(),
+		Matchmaker: matchmaker.New(),
+		Rooms:      room.NewManager(nil),
+		Store:      matchStore,
+		Friends:    friends,
+	})
+	ts := httptest.NewServer(srv.Handler())
+	defer ts.Close()
+
+	connA := dialWS(t, ts.URL, "tok-a")
+	_ = readWS(t, connA)
+	connB := dialWS(t, ts.URL, "tok-b")
+	_ = readWS(t, connB)
+
+	// Friend B creates a waiting room lobby before accepting A's duel.
+	sendWS(t, connB, "room.create", map[string]any{
+		"rows":         6,
+		"cols":         4,
+		"turn_seconds": 30,
+	})
+	_ = readUntilType(t, func() wsEnvelope { return readWS(t, connB) }, "room.updated")
+
+	sendWS(t, connA, "challenge.send", map[string]any{
+		"target_user_id": "u2",
+		"rows":           6,
+		"cols":           4,
+		"turn_seconds":   30,
+	})
+	inc := readUntilType(t, func() wsEnvelope { return readWS(t, connB) }, "challenge.incoming")
+	var incPayload struct {
+		ChallengeID string `json:"challenge_id"`
+	}
+	if err := json.Unmarshal(inc.Payload, &incPayload); err != nil {
+		t.Fatalf("decode challenge.incoming: %v", err)
+	}
+
+	sendWS(t, connB, "challenge.respond", map[string]any{
+		"challenge_id": incPayload.ChallengeID,
+		"accept":       true,
+	})
+	_ = readUntilType(t, func() wsEnvelope { return readWS(t, connB) }, "room.left")
+	_ = readUntilType(t, func() wsEnvelope { return readWS(t, connB) }, "match.found")
+}

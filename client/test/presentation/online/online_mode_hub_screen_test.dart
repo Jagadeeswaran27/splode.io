@@ -106,6 +106,28 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('shows OFFLINE and dash BP when offline with no profile', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            connectivityProvider.overrideWith((ref) => Stream.value(false)),
+            userProfileProvider.overrideWith((ref) async => null),
+          ],
+          child: const MaterialApp(home: OnlineModeHubScreen()),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('OFFLINE'), findsOneWidget);
+      expect(find.text('—'), findsOneWidget);
+      expect(find.text('PLAYER'), findsNothing);
+      expect(find.text('1200'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
     for (final entry in <String, Size>{
       'Compact Mobile (iPhone SE)': const Size(320, 568),
       'Landscape Mobile (Short Screen)': const Size(800, 380),

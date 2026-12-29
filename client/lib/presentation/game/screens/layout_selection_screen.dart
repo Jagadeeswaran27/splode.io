@@ -8,6 +8,7 @@ import 'package:client/core/utils/tap_debouncer.dart';
 import 'package:client/presentation/core/providers/audio_provider.dart';
 import 'package:client/presentation/core/providers/connectivity_provider.dart';
 import 'package:client/presentation/core/utils/responsive_layout.dart';
+import 'package:client/presentation/core/utils/splode_snackbar.dart';
 import 'package:client/presentation/core/widgets/constellation_background.dart';
 import 'package:client/presentation/core/widgets/responsive_content_container.dart';
 import 'package:client/presentation/game/providers/bot_history_provider.dart';
@@ -168,7 +169,18 @@ class _LayoutSelectionScreenState extends ConsumerState<LayoutSelectionScreen> {
                       HubOnlineBanner(
                         isOnline: isOnline,
                         badgeLabel: 'BETA',
-                        onTap: () => _pushOnce('/online'),
+                        onTap: () {
+                          if (!isOnline) {
+                            SplodeSnackbar.show(
+                              context: context,
+                              message:
+                                  'Connect to the internet to play Online Multiplayer.',
+                              type: SnackbarType.info,
+                            );
+                            return;
+                          }
+                          _pushOnce('/online');
+                        },
                       ),
 
                       const SizedBox(height: 12),

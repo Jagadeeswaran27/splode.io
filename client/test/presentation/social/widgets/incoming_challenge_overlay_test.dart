@@ -102,4 +102,72 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('suppresses incoming banner and invokes custom accept callback', (
+    tester,
+  ) async {
+    final ws = _FakeWsService();
+    var acceptedViaCallback = false;
+
+    Widget buildHost({required bool suppress}) {
+      return ProviderScope(
+        overrides: [
+          currentUserProvider.overrideWithValue(_makeUser('u-1')),
+          onlineWsServiceProvider.overrideWith((ref) {
+            ref.onDispose(ws.dispose);
+            return ws;
+          }),
+          socialServiceProvider.overrideWithValue(_NoopSocialService()),
+        ],
+        child: MaterialApp(
+          home: const Scaffold(body: SizedBox.shrink()),
+          builder: (_, child) => Stack(
+            children: [
+              child ?? const SizedBox.shrink(),
+              IncomingChallengeOverlay(
+                suppressIncoming: suppress,
+                onAcceptIncoming: () => acceptedViaCallback = true,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    await tester.pumpWidget(buildHost(suppress: true));
+    await tester.pump();
+    ws.emit('challenge.incoming', {
+      'challenge_id': 'c-99',
+      'from_user_id': 'u-2',
+      'from_username': 'Arjun',
+      'from_rating': 1300,
+      'rows': 6,
+      'cols': 4,
+      'turn_seconds': 30,
+      'expires_at_ms': DateTime.now().millisecondsSinceEpoch + 45000,
+    });
+    await tester.pump(Duration.zero);
+    await tester.pump();
+    expect(find.text('Arjun challenged you'), findsNothing);
+
+    await tester.pumpWidget(buildHost(suppress: false));
+    await tester.pump();
+    ws.emit('challenge.incoming', {
+      'challenge_id': 'c-100',
+      'from_user_id': 'u-2',
+      'from_username': 'Arjun',
+      'from_rating': 1300,
+      'rows': 6,
+      'cols': 4,
+      'turn_seconds': 30,
+      'expires_at_ms': DateTime.now().millisecondsSinceEpoch + 45000,
+    });
+    await tester.pump(Duration.zero);
+    await tester.pump();
+    expect(find.text('Arjun challenged you'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.check_rounded));
+    await tester.pump();
+    expect(acceptedViaCallback, isTrue);
+  });
 }
