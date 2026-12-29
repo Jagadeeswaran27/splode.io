@@ -1,11 +1,13 @@
 # Splode.io
 
-A tactical, turn-based chain reaction strategy game engineered with Flutter, Go, and Supabase.
+A tactical, turn-based chain reaction strategy game engineered with Flutter, Go, Supabase, and Firebase Cloud Messaging (Android push).
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B.svg)](https://flutter.dev)
 [![Dart](https://img.shields.io/badge/Dart-3.13+-0175C2.svg)](https://dart.dev)
 [![Go](https://img.shields.io/badge/Backend-Go%201.27+-00ADD8.svg)](https://go.dev)
 [![Supabase](https://img.shields.io/badge/Database-Supabase-3ECF8E.svg)](https://supabase.com)
+[![Firebase](https://img.shields.io/badge/Push-Firebase%20FCM-FFCA28.svg)](https://firebase.google.com/docs/cloud-messaging)
+[![Fly.io](https://img.shields.io/badge/Deploy-Fly.io-7B3FE4.svg)](https://fly.io)
 [![Nightly Build](https://img.shields.io/badge/Release-Nightly%20APK-orange.svg)](https://github.com/Jagadeeswaran27/splode.io/releases/tag/nightly)
 
 ---
@@ -109,8 +111,12 @@ When an allocated orb causes a cell's count to reach its Critical Mass:
   - Animated gesture prompts and contextual tactical guidance.
 
 - **Authentication and Cloud Integration:**
-  - Supabase integration supporting Google Sign-In and anonymous guest authentication.
-  - Player profile tracking, including aggregate statistics and AI difficulty records.
+  - Supabase integration supporting Google Sign-In, anonymous guest authentication, and in-place guest-to-Google account linking.
+  - Player profile tracking, including aggregate statistics, battle archive search/filters, and AI difficulty records.
+
+- **Social, Friends & Push Notifications:**
+  - Friend codes, username search, requests, blocks, head-to-head stats, friends leaderboard, live presence, and casual duel invites.
+  - Android push notifications via **Firebase Cloud Messaging (FCM HTTP v1)** for friend requests, accepted requests, and offline match invites, with per-category toggles in Settings.
 
 - **Offline Resilience:**
   - Automatic network connectivity detection.
@@ -127,23 +133,24 @@ Splode.io separates real-time server authority (Go) from rich presentation and o
 ```text
 splode/
 ├── .github/workflows/          # CI/CD workflow definitions
-├── docs/                       # Product and technical specifications
+├── docs/                       # Product and technical specifications (PUSH_NOTIFICATIONS.md, etc.)
 ├── backend/                    # Authoritative Go HTTP + WebSocket server
 │   ├── api/                    # OpenAPI 3.1 specification (openapi.yaml)
 │   ├── cmd/
 │   │   ├── server/             # Server entrypoint
 │   │   └── loadtest/           # Manual WebSocket load test CLI
 │   ├── docs/                   # Backend architecture documentation
-│   ├── migrations/             # Supabase SQL migrations (001_multiplayer.sql)
+│   ├── migrations/             # Supabase SQL migrations (001–014)
 │   ├── .air.toml               # Live reload configuration for local dev
 │   └── internal/
 │       ├── config/             # Environment config loader
 │       ├── game/               # Authoritative Go engine + parity & bench tests
 │       ├── matchmaker/         # Expanding-window BP matcher + concurrency & bench tests
+│       ├── push/               # Stdlib FCM HTTP v1 sender (RS256 OAuth2 JWT)
 │       ├── rating/             # 1v1 Elo Blast Points (BP) calculator
 │       ├── room/               # Active match rooms, clocks, grace, concurrency tests
-│       ├── server/             # REST handlers, WS gateway, middleware, WS concurrency tests
-│       ├── store/              # Supabase persistence adapter
+│       ├── server/             # REST handlers, WS gateway, push webhook, middleware
+│       ├── store/              # Supabase persistence adapter (matches + device tokens)
 │       └── supabase/           # Supabase Auth & PostgREST client
 ├── testdata/
 │   └── parity_scenarios.json   # Shared golden fixture for Dart & Go engine parity tests
@@ -156,6 +163,8 @@ splode/
     │   │   ├── theme/          # Design system tokens and styling rules
     │   │   └── widgets/        # Shared presentation components
     │   │
+    │   ├── data/               # Data services (push notifications, WS, social, archive)
+    │   │
     │   ├── domain/             # Framework-agnostic business logic
     │   │   ├── engine/         # Deterministic GameEngine and chain reaction solver
     │   │   └── models/         # GameState, Cell, FastBoard, MoveRecord, AIDifficulty
@@ -163,8 +172,10 @@ splode/
     │   └── presentation/       # User interface layer
     │       ├── auth/           # Authentication screens and providers
     │       ├── core/           # Audio, connectivity, responsive utilities, shared widgets
-    │       ├── game/           # Game board, local setup, AI selection, and tutorials
-    │       └── online/         # Matchmaking, WS service, match models, live match UI
+    │       ├── game/           # Game board, local setup, AI selection, profile, tutorials
+    │       ├── online/         # Matchmaking, WS service, match models, live match UI
+    │       ├── settings/       # App & notification preferences
+    │       └── social/         # Friends, presence, duel invites, realtime host
     │
     └── test/                   # Automated unit, domain, and widget test suites
 ```
@@ -184,6 +195,7 @@ The Go backend (`backend/`) uses the standard library `net/http` server alongsid
 - **WebSocket Gateway (`GET /ws`):** Authenticates via Supabase JWT (`Authorization: Bearer <token>` or `?token=`), enforces single active sessions, runs `10s` keepalive pings, and exchanges typed JSON envelopes (`queue.join`, `queue.cancel`, `match.move`, `match.resign`, `match.found`, `match.state`, `match.move_applied`, `match.opponent_disconnected`, `match.opponent_reconnected`, `match.over`).
 - **Authoritative Clocks & Recovery:** Snapshots include both `turn_deadline_ms` and `server_now_ms` so clients compensate for device clock skew. Disconnected players get a `45s` grace window (`abandon`) while the active turn clock (`timeout`) continues ticking; reconnecting resyncs the room immediately via `match.state`.
 - **REST & Docs:** Exposes `GET /healthz`, `GET /readyz`, `GET /me`, `/v1/queue/*`, and `/v1/matches/*` (including `GET /v1/matches/active` for relaunch rejoin). When `ENABLE_DOCS=true`, interactive OpenAPI/Scalar docs are served at `/docs` and `/openapi.yaml`.
+- **Push Notifications (Android FCM HTTP v1):** Delivers friend request/accepted alerts via the Supabase webhook endpoint (`POST /internal/push/social`) and offline friendly duel invites with `60s` replay on reconnect. See [docs/PUSH_NOTIFICATIONS.md](docs/PUSH_NOTIFICATIONS.md).
 
 See [backend/docs/ARCHITECTURE.md](backend/docs/ARCHITECTURE.md) for the full backend design.
 
@@ -222,10 +234,13 @@ PORT=8080
 SUPABASE_URL=your_supabase_url
 SUPABASE_SECRET_KEY=your_supabase_secret_key
 ENABLE_DOCS=true
+# Optional: Android push notifications (see docs/PUSH_NOTIFICATIONS.md)
+# FCM_SERVICE_ACCOUNT_JSON=base64_or_raw_service_account_json
+# PUSH_WEBHOOK_SECRET=your_random_webhook_secret
 EOF
 ```
 
-> Apply `backend/migrations/001_multiplayer.sql` in your Supabase SQL editor to create the multiplayer tables. Never commit `.env` files or secret keys.
+> Apply the SQL migrations in `backend/migrations/` in your Supabase SQL editor. Never commit `.env` files, `google-services.json`, or secret keys.
 
 ### Installation and Run
 
@@ -274,6 +289,7 @@ cd backend && go run ./cmd/loadtest -matches 250 -moves 6 -move-interval 150ms
 ```
 
 **Verification Layers:**
+
 - **Cross-Engine Parity:** `testdata/parity_scenarios.json` is executed by both `backend/internal/game/parity_test.go` and `client/test/domain/engine/parity_test.dart` to guarantee identical rules, cascades, and post-win caps across Go and Dart.
 - **Concurrency (`-race`):** Stress tests verify single-winner same-turn moves, single-finalization resign/move/expiry races, safe concurrent matchmaking, and non-blocking WebSocket session replacement.
 - **Load Testing (Apple M5, stubbed Supabase):** `250` concurrent matches (`500` WS connections) sustain `1,604.7 moves/sec` at `209µs` `p50` / `3.10ms` `p95` move RTT with `27 MB` heap and `0` errors.
@@ -284,14 +300,16 @@ See [docs/TESTING.md](docs/TESTING.md) for the full testing guide (parity scenar
 
 ## Continuous Integration and Deployment
 
-The repository uses two GitHub Actions workflows:
+The repository uses three GitHub Actions workflows:
 
 - **Backend CI (`.github/workflows/backend-ci.yml`):**
-  - Triggers on pushes and pull requests to `main` touching `backend/**` or `testdata/**`, or manually via `workflow_dispatch`.
-  - Runs `gofmt`, `go vet ./...`, and `go test -race -cover ./...` (including parity and concurrency tests).
+  - Triggers on pushes to `main` touching `backend/**` or `testdata/**`, all pull requests to `main`, or manually via `workflow_dispatch`.
+  - Runs `gofmt`, `go vet ./...`, and `go test -race -cover ./...` (skipping Go steps on PRs without backend changes), and deploys to **Fly.io** on `main`.
+- **Client PR Checks (`.github/workflows/client-ci.yml`):**
+  - Runs `dart analyze` and `flutter test` on pull requests to `main` (no APK build).
 - **Client Build & Release (`.github/workflows/nightly.yml`):**
   - Triggers on pushes to `main` touching `client/**` or `testdata/**`, or manually via `workflow_dispatch`.
-  - Runs `dart analyze`, `flutter test` (including parity tests), caches Flutter/Dart/Gradle dependencies, and publishes the signed release APK to the [nightly release tag](https://github.com/Jagadeeswaran27/splode.io/releases/tag/nightly).
+  - Runs `dart analyze`, `flutter test`, decodes `GOOGLE_SERVICES_JSON_BASE64` for Android FCM push support, caches Flutter/Dart/Gradle dependencies, and publishes the signed release APK to GitHub Releases.
 - Load testing (`backend/cmd/loadtest`) is intentionally kept manual to avoid flaky latency thresholds on shared CI runners.
 
 ---

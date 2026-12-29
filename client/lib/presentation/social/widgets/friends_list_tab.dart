@@ -180,16 +180,30 @@ class FriendsListTab extends ConsumerWidget {
                           : Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                if (status == FriendPresenceStatus.online)
+                                if (status != FriendPresenceStatus.inMatch)
                                   IconButton(
-                                    tooltip: 'Challenge to casual duel',
+                                    tooltip:
+                                        status == FriendPresenceStatus.online
+                                        ? 'Challenge to casual duel'
+                                        : 'Invite to casual duel',
                                     style: IconButton.styleFrom(
                                       backgroundColor: SplodeColors.teal
-                                          .withValues(alpha: 0.14),
+                                          .withValues(
+                                            alpha:
+                                                status ==
+                                                    FriendPresenceStatus.online
+                                                ? 0.14
+                                                : 0.08,
+                                          ),
                                     ),
-                                    icon: const Icon(
+                                    icon: Icon(
                                       Icons.bolt_rounded,
-                                      color: SplodeColors.teal,
+                                      color: status ==
+                                              FriendPresenceStatus.online
+                                          ? SplodeColors.teal
+                                          : SplodeColors.teal.withValues(
+                                              alpha: 0.75,
+                                            ),
                                       size: 18,
                                     ),
                                     onPressed: () => showChallengeFriendSheet(

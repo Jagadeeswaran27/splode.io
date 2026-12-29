@@ -219,10 +219,7 @@ func (s *Server) handleWSChallengeSend(ctx context.Context, client *wsConn, user
 		return
 	}
 
-	s.wsMu.Lock()
-	_, targetOnline := s.wsClients[req.TargetUserID]
-	s.wsMu.Unlock()
-	if !targetOnline {
+	if !s.isWSOnline(req.TargetUserID) && s.pushSender == nil {
 		_ = client.send(ctx, "error", map[string]string{
 			"code":    "target_offline",
 			"message": "your friend is offline",

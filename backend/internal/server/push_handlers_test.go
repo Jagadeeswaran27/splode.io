@@ -14,8 +14,11 @@ import (
 )
 
 type fakePushSender struct {
-	mu      sync.Mutex
-	sent    []struct{ token string; msg push.Message }
+	mu   sync.Mutex
+	sent []struct {
+		token string
+		msg   push.Message
+	}
 	deadTok string
 }
 
@@ -25,15 +28,18 @@ func (f *fakePushSender) SendToToken(_ context.Context, token string, msg push.M
 	if token == f.deadTok {
 		return true, context.DeadlineExceeded
 	}
-	f.sent = append(f.sent, struct{ token string; msg push.Message }{token: token, msg: msg})
+	f.sent = append(f.sent, struct {
+		token string
+		msg   push.Message
+	}{token: token, msg: msg})
 	return false, nil
 }
 
 type fakePushStore struct {
-	mu       sync.Mutex
-	targets  map[string]store.PushTargets
-	names    map[string]string
-	deleted  []string
+	mu      sync.Mutex
+	targets map[string]store.PushTargets
+	names   map[string]string
+	deleted []string
 }
 
 func (f *fakePushStore) GetPushTargets(_ context.Context, userID string) (store.PushTargets, error) {

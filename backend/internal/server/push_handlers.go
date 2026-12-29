@@ -20,9 +20,9 @@ type PushStore interface {
 }
 
 type supabaseWebhookPayload struct {
-	Type      string `json:"type"`
-	Table     string `json:"table"`
-	Record    struct {
+	Type   string `json:"type"`
+	Table  string `json:"table"`
+	Record struct {
 		RequesterID string `json:"requester_id"`
 		AddresseeID string `json:"addressee_id"`
 		Status      string `json:"status"`
