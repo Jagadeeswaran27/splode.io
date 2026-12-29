@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/domain/models/match_emote.dart';
+import 'package:client/presentation/core/providers/audio_provider.dart';
 import 'package:client/presentation/core/utils/splode_snackbar.dart';
 import 'package:client/presentation/core/widgets/constellation_background.dart';
 import 'package:client/presentation/core/widgets/match_replay_bar.dart';
@@ -22,8 +23,31 @@ import 'package:client/presentation/online/widgets/online_spectator_banner.dart'
 import 'package:client/presentation/online/widgets/online_turn_header.dart';
 
 /// Live real-time multiplayer match screen driven by the Go WebSocket server.
-class OnlineMatchScreen extends ConsumerWidget {
+class OnlineMatchScreen extends ConsumerStatefulWidget {
   const OnlineMatchScreen({super.key});
+
+  @override
+  ConsumerState<OnlineMatchScreen> createState() => _OnlineMatchScreenState();
+}
+
+class _OnlineMatchScreenState extends ConsumerState<OnlineMatchScreen> {
+  late final AudioController _audioController;
+
+  @override
+  void initState() {
+    super.initState();
+    _audioController = ref.read(audioProvider);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _audioController.stopMusic();
+    });
+  }
+
+  @override
+  void dispose() {
+    _audioController.playMenuMusic();
+    super.dispose();
+  }
 
   Future<bool> _confirmResign(BuildContext context) {
     return showSplodeConfirmDialog(
@@ -35,13 +59,14 @@ class OnlineMatchScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final matchState = ref.watch(onlineMatchProvider);
     final snapshot = matchState.snapshot;
     final boardState = matchState.effectiveBoardState;
 
     ref.listen<OnlineMatchState>(onlineMatchProvider, (prev, next) {
-      if (next.errorMessage != null && next.errorMessage != prev?.errorMessage) {
+      if (next.errorMessage != null &&
+          next.errorMessage != prev?.errorMessage) {
         SplodeSnackbar.show(
           context: context,
           message: next.errorMessage!,
@@ -184,7 +209,8 @@ class OnlineMatchScreen extends ConsumerWidget {
                         GameBoardWidget(
                           gameState: boardState,
                           matchConfig: snapshot.toMatchConfig(),
-                          interactivePlayerId: (!matchState.isViewingHistory &&
+                          interactivePlayerId:
+                              (!matchState.isViewingHistory &&
                                   matchState.isMyTurn &&
                                   !matchState.isAnimating)
                               ? matchState.myUserId
@@ -225,8 +251,8 @@ class OnlineMatchScreen extends ConsumerWidget {
                         fontSize: 11.5,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 2.4,
-                        color: (matchState.isMyTurn ||
-                                matchState.isViewingHistory)
+                        color:
+                            (matchState.isMyTurn || matchState.isViewingHistory)
                             ? SplodeColors.gold
                             : (isSpectating
                                   ? SplodeColors.teal
