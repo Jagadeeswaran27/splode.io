@@ -133,6 +133,7 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 			"status":     status,
 			"queue_size": s.matchmaker.QueueSize(),
 		})
+		s.replayPendingChallenge(ctx, client)
 	}
 
 	for {

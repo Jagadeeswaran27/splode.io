@@ -1,14 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/data/services/push_notification_service.dart';
+import 'package:client/presentation/auth/providers/auth_provider.dart';
 import 'package:client/presentation/core/utils/splode_snackbar.dart';
 import 'package:client/presentation/social/providers/presence_challenge_provider.dart';
 import 'package:client/presentation/social/widgets/incoming_challenge_overlay.dart';
 
 /// App-level shell connecting foreground lifecycle to the shared Go WebSocket,
-/// rendering incoming/outgoing friend duel invites, and opening `/online/match`
-/// when a friend duel is accepted from any screen.
+/// syncing Android FCM device tokens, routing notification taps, and rendering
+/// incoming/outgoing friend duel invites.
 class SocialRealtimeHost extends ConsumerStatefulWidget {
   final GoRouter router;
   final Widget child;
@@ -25,6 +29,7 @@ class SocialRealtimeHost extends ConsumerStatefulWidget {
 
 class _SocialRealtimeHostState extends ConsumerState<SocialRealtimeHost> {
   late final AppLifecycleListener _lifecycle;
+  StreamSubscription<PushTapEvent>? _pushTapSub;
 
   @override
   void initState() {
@@ -35,10 +40,33 @@ class _SocialRealtimeHostState extends ConsumerState<SocialRealtimeHost> {
       onPause: () =>
           ref.read(presenceChallengeProvider.notifier).setForeground(false),
     );
+
+    Future.microtask(() {
+      if (!mounted) return;
+      final push = ref.read(pushNotificationServiceProvider);
+      _pushTapSub = push.onTap.listen(_handlePushTap);
+      final user = ref.read(currentUserProvider);
+      if (user != null) {
+        unawaited(push.syncTokenForUser(user.id, requestOsPermission: true));
+      }
+    });
+  }
+
+  void _handlePushTap(PushTapEvent event) {
+    if (!mounted) return;
+    switch (event.type) {
+      case 'friend_request':
+        widget.router.push('/profile/friends?tab=requests');
+      case 'friend_accept':
+        widget.router.push('/profile/friends?tab=friends');
+      case 'challenge_invite':
+        ref.read(presenceChallengeProvider.notifier).setForeground(true);
+    }
   }
 
   @override
   void dispose() {
+    _pushTapSub?.cancel();
     _lifecycle.dispose();
     super.dispose();
   }
@@ -47,6 +75,16 @@ class _SocialRealtimeHostState extends ConsumerState<SocialRealtimeHost> {
   Widget build(BuildContext context) {
     // Keep presence & challenge listener active whenever the app runs.
     ref.watch(presenceChallengeProvider.select((s) => s.matchStartSignal));
+
+    ref.listen(currentUserProvider, (prev, next) {
+      if (next != null && next.id != prev?.id) {
+        unawaited(
+          ref
+              .read(pushNotificationServiceProvider)
+              .syncTokenForUser(next.id, requestOsPermission: true),
+        );
+      }
+    });
 
     ref.listen<PresenceChallengeState>(presenceChallengeProvider, (prev, next) {
       if (next.noticeMessage != null &&

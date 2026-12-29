@@ -12,6 +12,7 @@ import (
 	"github.com/Jagadeeswaran27/splode.io/backend/api"
 	"github.com/Jagadeeswaran27/splode.io/backend/internal/lobby"
 	"github.com/Jagadeeswaran27/splode.io/backend/internal/matchmaker"
+	"github.com/Jagadeeswaran27/splode.io/backend/internal/push"
 	"github.com/Jagadeeswaran27/splode.io/backend/internal/room"
 	"github.com/Jagadeeswaran27/splode.io/backend/internal/supabase"
 )
@@ -24,26 +25,32 @@ type SupabaseClient interface {
 
 // Options configures optional server behavior.
 type Options struct {
-	Logger     *slog.Logger
-	EnableDocs bool
-	Matchmaker *matchmaker.Matchmaker
-	Rooms      *room.Manager
-	Lobbies    *lobby.Manager
-	Store      MatchStore
-	Friends    FriendStore
+	Logger            *slog.Logger
+	EnableDocs        bool
+	Matchmaker        *matchmaker.Matchmaker
+	Rooms             *room.Manager
+	Lobbies           *lobby.Manager
+	Store             MatchStore
+	Friends           FriendStore
+	PushSender        push.Sender
+	PushStore         PushStore
+	PushWebhookSecret string
 }
 
 // Server owns the HTTP handler and background matchmaker coordinator.
 type Server struct {
-	supabase       SupabaseClient
-	logger         *slog.Logger
-	matchmaker     *matchmaker.Matchmaker
-	rooms          *room.Manager
-	lobbies        *lobby.Manager
-	store          MatchStore
-	friends        FriendStore
-	handler        http.Handler
-	onMatchCreated func(*room.Room)
+	supabase          SupabaseClient
+	logger            *slog.Logger
+	matchmaker        *matchmaker.Matchmaker
+	rooms             *room.Manager
+	lobbies           *lobby.Manager
+	store             MatchStore
+	friends           FriendStore
+	pushSender        push.Sender
+	pushStore         PushStore
+	pushWebhookSecret string
+	handler           http.Handler
+	onMatchCreated    func(*room.Room)
 
 	wsMu      sync.Mutex
 	wsClients map[string]*wsConn
@@ -126,16 +133,19 @@ func NewServer(sb SupabaseClient, opts Options) *Server {
 	}
 
 	s := &Server{
-		supabase:    sb,
-		logger:      logger,
-		matchmaker:  mm,
-		rooms:       rooms,
-		lobbies:     lobbies,
-		store:       opts.Store,
-		friends:     friends,
-		wsClients:   make(map[string]*wsConn),
-		challenges:  make(map[string]*pendingChallenge),
-		lastEmoteAt: make(map[string]time.Time),
+		supabase:          sb,
+		logger:            logger,
+		matchmaker:        mm,
+		rooms:             rooms,
+		lobbies:           lobbies,
+		store:             opts.Store,
+		friends:           friends,
+		pushSender:        opts.PushSender,
+		pushStore:         opts.PushStore,
+		pushWebhookSecret: opts.PushWebhookSecret,
+		wsClients:         make(map[string]*wsConn),
+		challenges:        make(map[string]*pendingChallenge),
+		lastEmoteAt:       make(map[string]time.Time),
 	}
 	s.onMatchCreated = s.broadcastMatchFound
 
@@ -154,6 +164,7 @@ func NewServer(sb SupabaseClient, opts Options) *Server {
 	mux.HandleFunc("GET /v1/matches/{id}", s.handleGetMatch)
 	mux.HandleFunc("POST /v1/matches/{id}/moves", s.handleSubmitMove)
 	mux.HandleFunc("POST /v1/matches/{id}/resign", s.handleResign)
+	mux.HandleFunc("POST /internal/push/social", s.handleSocialPushWebhook)
 
 	if opts.EnableDocs {
 		mux.HandleFunc("GET /openapi.yaml", s.handleOpenAPISpec)

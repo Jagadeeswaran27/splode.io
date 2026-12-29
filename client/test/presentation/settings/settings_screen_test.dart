@@ -9,10 +9,26 @@ import 'package:client/domain/models/app_settings.dart';
 import 'package:client/presentation/auth/providers/auth_provider.dart';
 import 'package:client/presentation/auth/providers/profile_provider.dart';
 import 'package:client/presentation/core/utils/splode_haptics.dart';
+import 'package:client/presentation/settings/providers/notification_prefs_provider.dart';
 import 'package:client/presentation/settings/providers/settings_provider.dart';
 import 'package:client/presentation/settings/screens/settings_screen.dart';
 import 'package:client/presentation/settings/widgets/chain_speed_preview.dart';
 import 'package:client/presentation/settings/widgets/splode_orb_toggle.dart';
+
+class _StubNotificationPrefsNotifier extends NotificationPrefsNotifier {
+  @override
+  NotificationPrefs build() => const NotificationPrefs();
+
+  @override
+  Future<void> setFriendRequests(bool enabled) async {
+    state = state.copyWith(friendRequests: enabled);
+  }
+
+  @override
+  Future<void> setMatchInvites(bool enabled) async {
+    state = state.copyWith(matchInvites: enabled);
+  }
+}
 
 class _FakeAuthLogic implements AuthLogic {
   final Future<GoogleLinkOutcome> Function(String webClientId) onLink;
@@ -72,6 +88,7 @@ Widget _wrapWithScope({
   final overrides = [
     currentUserProvider.overrideWithValue(user),
     userProfileProvider.overrideWith((_) async => profile),
+    notificationPrefsProvider.overrideWith(_StubNotificationPrefsNotifier.new),
     if (authLogic != null) authLogicProvider.overrideWithValue(authLogic),
   ];
   final body = MediaQuery(
@@ -115,7 +132,7 @@ void main() {
     expect(find.text('ACCOUNT TRANSFER'), findsOneWidget);
     expect(find.text('GUEST ONLY'), findsNothing);
     expect(find.text('CONNECTED SOCIAL'), findsNothing);
-    expect(find.text('COMING SOON'), findsOneWidget);
+    expect(find.text('COMING SOON'), findsNothing);
 
     await tester.tap(find.text('TRANSFER WITH GOOGLE'));
     await tester.pump();
@@ -232,6 +249,9 @@ void main() {
         currentUserProvider.overrideWithValue(_fakeUser(isAnonymous: false)),
         userProfileProvider.overrideWith(
           (_) async => _fakeProfile(isGuest: false),
+        ),
+        notificationPrefsProvider.overrideWith(
+          _StubNotificationPrefsNotifier.new,
         ),
       ],
     );

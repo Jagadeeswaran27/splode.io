@@ -107,7 +107,14 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'friends',
             name: 'friends',
-            builder: (context, state) => const FriendsScreen(),
+            builder: (context, state) {
+              final rawTab = state.uri.queryParameters['tab'];
+              final initialTab = FriendsTab.values.firstWhere(
+                (t) => t.name == rawTab,
+                orElse: () => FriendsTab.friends,
+              );
+              return FriendsScreen(initialTab: initialTab);
+            },
           ),
           GoRoute(
             path: 'settings',

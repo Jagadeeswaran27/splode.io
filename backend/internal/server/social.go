@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	challengeTTL          = 45 * time.Second
+	challengeTTL          = 60 * time.Second
 	challengeStartDelay   = 2 * time.Second
 	presenceStatusOffline = "offline"
 	presenceStatusOnline  = "online"
@@ -291,6 +291,47 @@ func (s *Server) handleWSChallengeSend(ctx context.Context, client *wsConn, user
 		"turn_seconds":  ch.TurnSeconds,
 		"expires_at_ms": ch.ExpiresAt.UnixMilli(),
 	})
+
+	if !s.isWSOnline(ch.TargetUserID) {
+		s.dispatchChallengePushAsync(ch)
+	}
+}
+
+func (s *Server) isWSOnline(userID string) bool {
+	s.wsMu.Lock()
+	_, online := s.wsClients[userID]
+	s.wsMu.Unlock()
+	return online
+}
+
+func (s *Server) replayPendingChallenge(ctx context.Context, client *wsConn) {
+	now := time.Now()
+	var match *pendingChallenge
+
+	s.challengeMu.Lock()
+	for id, existing := range s.challenges {
+		if now.After(existing.ExpiresAt) {
+			delete(s.challenges, id)
+			continue
+		}
+		if existing.TargetUserID == client.userID {
+			match = existing
+		}
+	}
+	s.challengeMu.Unlock()
+
+	if match != nil {
+		_ = client.send(ctx, "challenge.incoming", map[string]any{
+			"challenge_id":  match.ID,
+			"from_user_id":  match.FromUserID,
+			"from_username": match.FromUsername,
+			"from_rating":   match.FromRating,
+			"rows":          match.Rows,
+			"cols":          match.Cols,
+			"turn_seconds":  match.TurnSeconds,
+			"expires_at_ms": match.ExpiresAt.UnixMilli(),
+		})
+	}
 }
 
 func (s *Server) handleWSChallengeRespond(ctx context.Context, client *wsConn, userID string, raw json.RawMessage) {
