@@ -6,6 +6,7 @@ import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/presentation/auth/providers/profile_provider.dart';
 import 'package:client/presentation/core/providers/audio_provider.dart';
+import 'package:client/presentation/core/widgets/splode_avatar.dart';
 
 /// Top HUD bar on the main hub displaying the player's profile, BP ranking,
 /// and quick actions (audio mute toggle).
@@ -35,16 +36,12 @@ class HubProfileHeader extends ConsumerWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      CircleAvatar(
+                      SplodeAvatar(
+                        avatarUrl: profile.avatarUrl,
                         radius: 18,
-                        backgroundColor: amberGold.withValues(alpha: 0.15),
-                        child: Icon(
-                          profile.isGuest
-                              ? Icons.person_outline_rounded
-                              : Icons.person_rounded,
-                          color: amberGold,
-                          size: 18,
-                        ),
+                        isGuest: profile.isGuest,
+                        accentColor: amberGold,
+                        borderWidth: 1.2,
                       ),
                       const SizedBox(width: 12),
                       Flexible(

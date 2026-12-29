@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/core/theme/splode_text_styles.dart';
+import 'package:client/presentation/core/widgets/archive_list_skeleton.dart';
 import 'package:client/presentation/core/widgets/load_more_button.dart';
 import 'package:client/presentation/online/providers/online_history_provider.dart';
 import 'package:client/presentation/online/widgets/online_history_card.dart';
@@ -24,9 +25,7 @@ class OnlineHistoryList extends ConsumerWidget {
     final state = ref.watch(onlineHistoryProvider);
 
     if (state.isLoading && state.matches.isEmpty) {
-      return const Center(
-        child: CircularProgressIndicator(color: SplodeColors.gold),
-      );
+      return ArchiveListSkeleton(padding: padding);
     }
 
     if (state.error != null && state.matches.isEmpty) {

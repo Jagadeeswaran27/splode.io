@@ -4,6 +4,7 @@ import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/domain/models/online_history_models.dart';
 import 'package:client/presentation/core/utils/online_history_player_color.dart';
+import 'package:client/presentation/core/widgets/splode_avatar.dart';
 
 /// Compact summary header shown above the board in [OnlineMatchReplayScreen].
 class OnlineReplaySummaryHeader extends StatelessWidget {
@@ -169,14 +170,23 @@ class _CompactPlayerChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(
-              color: player.color,
-              shape: BoxShape.circle,
+          if (player.avatarUrl?.trim().isNotEmpty ?? false)
+            SplodeAvatar(
+              avatarUrl: player.avatarUrl,
+              radius: 9,
+              accentColor: player.color,
+              borderColor: player.color,
+              borderWidth: 1.0,
+            )
+          else
+            Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(
+                color: player.color,
+                shape: BoxShape.circle,
+              ),
             ),
-          ),
           const SizedBox(width: 5),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 96),
@@ -239,22 +249,31 @@ class _PlayerPill extends StatelessWidget {
       ),
     );
 
-    final dotWidget = Container(
-      width: 9,
-      height: 9,
-      decoration: BoxDecoration(
-        color: player!.color,
-        shape: BoxShape.circle,
-        boxShadow: isWinner
-            ? [
-                BoxShadow(
-                  color: player!.color.withValues(alpha: 0.6),
-                  blurRadius: 8,
-                ),
-              ]
-            : null,
-      ),
-    );
+    final hasAvatar = player!.avatarUrl?.trim().isNotEmpty ?? false;
+    final badgeWidget = hasAvatar
+        ? SplodeAvatar(
+            avatarUrl: player!.avatarUrl,
+            radius: 13,
+            accentColor: player!.color,
+            borderColor: player!.color,
+            borderWidth: 1.3,
+          )
+        : Container(
+            width: 9,
+            height: 9,
+            decoration: BoxDecoration(
+              color: player!.color,
+              shape: BoxShape.circle,
+              boxShadow: isWinner
+                  ? [
+                      BoxShadow(
+                        color: player!.color.withValues(alpha: 0.6),
+                        blurRadius: 8,
+                      ),
+                    ]
+                  : null,
+            ),
+          );
 
     return Column(
       crossAxisAlignment:
@@ -265,8 +284,8 @@ class _PlayerPill extends StatelessWidget {
           mainAxisAlignment:
               alignEnd ? MainAxisAlignment.end : MainAxisAlignment.start,
           children: alignEnd
-              ? [nameWidget, const SizedBox(width: 6), dotWidget]
-              : [dotWidget, const SizedBox(width: 6), nameWidget],
+              ? [nameWidget, const SizedBox(width: 6), badgeWidget]
+              : [badgeWidget, const SizedBox(width: 6), nameWidget],
         ),
         const SizedBox(height: 2),
         Text(

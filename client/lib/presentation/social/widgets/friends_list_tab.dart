@@ -155,6 +155,7 @@ class FriendsListTab extends ConsumerWidget {
                       context,
                       friendUserId: friend.userId,
                       username: friend.username,
+                      avatarUrl: friend.avatarUrl,
                       blastPoints: friend.blastPoints,
                       totalWins: friend.totalWins,
                       totalLosses: friend.totalLosses,
@@ -162,6 +163,7 @@ class FriendsListTab extends ConsumerWidget {
                     ),
                     child: FriendPlayerRow(
                       username: friend.username,
+                      avatarUrl: friend.avatarUrl,
                       isGuest: friend.isGuest,
                       presenceStatus: status,
                       subtitle:
@@ -246,6 +248,7 @@ class FriendsListTab extends ConsumerWidget {
             for (final user in blocked) ...[
               FriendPlayerRow(
                 username: user.username,
+                avatarUrl: user.avatarUrl,
                 subtitle: 'Blocked',
                 isMuted: true,
                 trailing: TextButton(

@@ -9,6 +9,7 @@ import 'package:client/presentation/core/utils/responsive_layout.dart';
 import 'package:client/presentation/core/widgets/constellation_background.dart';
 import 'package:client/presentation/core/widgets/responsive_content_container.dart';
 import 'package:client/presentation/core/widgets/splode_app_bar.dart';
+import 'package:client/presentation/core/widgets/splode_avatar.dart';
 import 'package:client/presentation/core/widgets/splode_dialog.dart';
 import 'package:client/presentation/game/widgets/profile_menu_tile.dart';
 import 'package:client/presentation/social/providers/social_provider.dart';
@@ -140,16 +141,12 @@ class ProfileScreen extends ConsumerWidget {
           ),
           child: Column(
             children: [
-              CircleAvatar(
+              SplodeAvatar(
+                avatarUrl: profile.avatarUrl,
                 radius: 40,
-                backgroundColor: SplodeColors.gold.withValues(alpha: 0.15),
-                child: Icon(
-                  profile.isGuest
-                      ? Icons.person_outline_rounded
-                      : Icons.person_rounded,
-                  size: 40,
-                  color: SplodeColors.gold,
-                ),
+                isGuest: profile.isGuest,
+                accentColor: SplodeColors.gold,
+                borderWidth: 1.5,
               ),
               const SizedBox(height: 16),
               Text(

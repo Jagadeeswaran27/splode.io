@@ -12,8 +12,13 @@ import 'package:client/presentation/game/widgets/bot_archive_info_dialog.dart';
 import 'package:client/presentation/game/widgets/bot_history_list.dart';
 import 'package:client/presentation/online/widgets/online_history_list.dart';
 
-/// Dedicated screen displaying both Online multiplayer replays and VS Bot
+/// Dedicated screen displaying both Online multiplayer replays and Bot
 /// match history under a sleek royal segmented toggle.
+///
+/// Tabs stay mounted inside an [IndexedStack] (with Bot lazy-loaded on first
+/// visit) so switching tabs never re-fetches or loses scroll position, while
+/// leaving the screen disposes both autoDispose providers so reopening fetches
+/// fresh data.
 class BattleArchiveScreen extends ConsumerStatefulWidget {
   const BattleArchiveScreen({super.key});
 
@@ -24,6 +29,17 @@ class BattleArchiveScreen extends ConsumerStatefulWidget {
 
 class _BattleArchiveScreenState extends ConsumerState<BattleArchiveScreen> {
   BattleLogTab _selectedTab = BattleLogTab.online;
+  bool _botTabOpened = false;
+
+  void _selectTab(BattleLogTab tab) {
+    if (tab == _selectedTab) return;
+    setState(() {
+      _selectedTab = tab;
+      if (tab == BattleLogTab.bot) {
+        _botTabOpened = true;
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -60,24 +76,26 @@ class _BattleArchiveScreenState extends ConsumerState<BattleArchiveScreen> {
                     padding: const EdgeInsets.fromLTRB(24, 10, 24, 12),
                     child: BattleLogTabBar(
                       selected: _selectedTab,
-                      onChanged: (tab) => setState(() => _selectedTab = tab),
+                      onChanged: _selectTab,
                     ),
                   ),
                   Expanded(
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 220),
-                      switchInCurve: Curves.easeOutCubic,
-                      switchOutCurve: Curves.easeInCubic,
-                      child: _selectedTab == BattleLogTab.online
-                          ? OnlineHistoryList(
-                              key: const ValueKey('archive_online'),
-                              currentUserId: currentUserId,
-                              padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
-                            )
-                          : const BotHistoryList(
-                              key: ValueKey('archive_bot'),
-                              padding: EdgeInsets.fromLTRB(24, 4, 24, 24),
-                            ),
+                    child: IndexedStack(
+                      index: _selectedTab == BattleLogTab.online ? 0 : 1,
+                      children: [
+                        OnlineHistoryList(
+                          key: const ValueKey('archive_online'),
+                          currentUserId: currentUserId,
+                          padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
+                        ),
+                        if (_botTabOpened)
+                          const BotHistoryList(
+                            key: ValueKey('archive_bot'),
+                            padding: EdgeInsets.fromLTRB(24, 4, 24, 24),
+                          )
+                        else
+                          const SizedBox.shrink(),
+                      ],
                     ),
                   ),
                 ],

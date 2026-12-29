@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/core/theme/splode_text_styles.dart';
+import 'package:client/presentation/core/widgets/splode_avatar.dart';
 
 /// Soft ambient corner spotlight tinted in a player's assigned color.
 class ArenaSpotlightGlow extends StatelessWidget {
@@ -67,12 +68,14 @@ class ArenaOrbAvatar extends StatelessWidget {
   final Color color;
   final double pulse;
   final bool showPersonIcon;
+  final String? avatarUrl;
 
   const ArenaOrbAvatar({
     super.key,
     required this.color,
     required this.pulse,
     this.showPersonIcon = false,
+    this.avatarUrl,
   });
 
   @override
@@ -116,7 +119,14 @@ class ArenaOrbAvatar extends StatelessWidget {
             ),
             child: Center(
               child: showPersonIcon
-                  ? Icon(Icons.person_rounded, color: color, size: 26)
+                  ? ((avatarUrl?.trim().isNotEmpty ?? false)
+                        ? SplodeAvatar(
+                            avatarUrl: avatarUrl,
+                            radius: 27,
+                            accentColor: color,
+                            borderWidth: 0,
+                          )
+                        : Icon(Icons.person_rounded, color: color, size: 26))
                   : Container(
                       width: 24,
                       height: 24,

@@ -3,12 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/domain/models/social_models.dart';
+import 'package:client/presentation/core/widgets/splode_avatar.dart';
 
 /// Shared compact row card for accepted friends, requests, search results,
 /// and blocked users.
 class FriendPlayerRow extends StatelessWidget {
   final String username;
   final String subtitle;
+  final String? avatarUrl;
   final bool isGuest;
   final bool isMuted;
   final FriendPresenceStatus? presenceStatus;
@@ -18,6 +20,7 @@ class FriendPlayerRow extends StatelessWidget {
     super.key,
     required this.username,
     required this.subtitle,
+    this.avatarUrl,
     this.isGuest = false,
     this.isMuted = false,
     this.presenceStatus,
@@ -43,14 +46,12 @@ class FriendPlayerRow extends StatelessWidget {
           Stack(
             clipBehavior: Clip.none,
             children: [
-              CircleAvatar(
+              SplodeAvatar(
+                avatarUrl: avatarUrl,
                 radius: 20,
-                backgroundColor: accent.withValues(alpha: 0.14),
-                child: Icon(
-                  isGuest ? Icons.person_outline_rounded : Icons.person_rounded,
-                  color: isMuted ? Colors.white38 : SplodeColors.goldHighlight,
-                  size: 20,
-                ),
+                isGuest: isGuest,
+                accentColor: accent,
+                iconColor: isMuted ? Colors.white38 : SplodeColors.goldHighlight,
               ),
               if (presenceStatus != null)
                 Positioned(

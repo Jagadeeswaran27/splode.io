@@ -145,6 +145,7 @@ class _AddFriendTabState extends ConsumerState<AddFriendTab> {
           for (final player in state.searchResults) ...[
             FriendPlayerRow(
               username: player.username,
+              avatarUrl: player.avatarUrl,
               isGuest: player.isGuest,
               subtitle: '${player.blastPoints} BP',
               trailing: _buildAction(context, player, state.busyIds),

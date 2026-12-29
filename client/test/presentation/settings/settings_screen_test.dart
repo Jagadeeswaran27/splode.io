@@ -1,3 +1,4 @@
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,6 +13,26 @@ import 'package:client/presentation/settings/providers/settings_provider.dart';
 import 'package:client/presentation/settings/screens/settings_screen.dart';
 import 'package:client/presentation/settings/widgets/chain_speed_preview.dart';
 import 'package:client/presentation/settings/widgets/splode_orb_toggle.dart';
+
+class _FakeAuthLogic implements AuthLogic {
+  final Future<GoogleLinkOutcome> Function(String webClientId) onLink;
+
+  _FakeAuthLogic({required this.onLink});
+
+  @override
+  Future<GoogleLinkOutcome> linkGuestWithGoogle({required String webClientId}) {
+    return onLink(webClientId);
+  }
+
+  @override
+  Future<void> signInAnonymously() async {}
+
+  @override
+  Future<void> signInWithGoogle({required String webClientId}) async {}
+
+  @override
+  Future<void> signOut() async {}
+}
 
 User _fakeUser({
   required bool isAnonymous,
@@ -44,12 +65,14 @@ UserProfile _fakeProfile({required bool isGuest}) {
 Widget _wrapWithScope({
   required User? user,
   required UserProfile? profile,
+  AuthLogic? authLogic,
   Size surfaceSize = const Size(390, 844),
   ProviderContainer? container,
 }) {
   final overrides = [
     currentUserProvider.overrideWithValue(user),
     userProfileProvider.overrideWith((_) async => profile),
+    if (authLogic != null) authLogicProvider.overrideWithValue(authLogic),
   ];
   final body = MediaQuery(
     data: MediaQueryData(size: surfaceSize),
@@ -65,19 +88,25 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     SplodeHaptics.enabled = true;
+    dotenv.loadFromString(envString: 'GOOGLE_WEB_CLIENT_ID=test-client-id');
   });
 
-  testWidgets('guest sees account transfer card and preview dialog', (
+  testWidgets('guest sees transfer card and silent cancel shows no toast', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
+    final auth = _FakeAuthLogic(
+      onLink: (_) async => GoogleLinkOutcome.canceled,
+    );
+
     await tester.pumpWidget(
       _wrapWithScope(
         user: _fakeUser(isAnonymous: true),
         profile: _fakeProfile(isGuest: true),
+        authLogic: auth,
       ),
     );
     await tester.pump();
@@ -88,15 +117,70 @@ void main() {
     expect(find.text('CONNECTED SOCIAL'), findsNothing);
     expect(find.text('COMING SOON'), findsOneWidget);
 
-    await tester.tap(find.text('TRANSFER ACCOUNT'));
+    await tester.tap(find.text('TRANSFER WITH GOOGLE'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.text('Account Transfer'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.text('Account Already Linked'), findsNothing);
+  });
+
+  testWidgets('already-linked Google account shows Option A dialog', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final auth = _FakeAuthLogic(
+      onLink: (_) async => throw const GoogleAccountAlreadyLinkedException(),
+    );
+
+    await tester.pumpWidget(
+      _wrapWithScope(
+        user: _fakeUser(isAnonymous: true),
+        profile: _fakeProfile(isGuest: true),
+        authLogic: auth,
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.tap(find.text('TRANSFER WITH GOOGLE'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Account Already Linked'), findsOneWidget);
     expect(find.text('GOT IT'), findsOneWidget);
   });
 
-  testWidgets('linked Google user hides transfer card and shows LINKED status', (
+  testWidgets('successful Google link shows success snackbar', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final auth = _FakeAuthLogic(
+      onLink: (_) async => GoogleLinkOutcome.linked,
+    );
+
+    await tester.pumpWidget(
+      _wrapWithScope(
+        user: _fakeUser(isAnonymous: true),
+        profile: _fakeProfile(isGuest: true),
+        authLogic: auth,
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.tap(find.text('TRANSFER WITH GOOGLE'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Account linked to Google!'), findsOneWidget);
+  });
+
+  testWidgets('linked Google user hides transfer card and shows checkmark', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
