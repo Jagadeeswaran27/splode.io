@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/domain/models/social_models.dart';
+import 'package:client/presentation/core/utils/relative_time.dart';
 import 'package:client/presentation/core/utils/splode_snackbar.dart';
 import 'package:client/presentation/core/widgets/splode_dialog.dart';
 import 'package:client/presentation/social/providers/presence_challenge_provider.dart';
@@ -16,10 +19,32 @@ import 'package:client/presentation/social/widgets/friend_player_row.dart';
 enum _FriendMenuAction { remove, block }
 
 /// Displays the user's friend code, accepted friends list, and blocked players.
-class FriendsListTab extends ConsumerWidget {
+class FriendsListTab extends ConsumerStatefulWidget {
   final VoidCallback onAddTap;
 
   const FriendsListTab({super.key, required this.onAddTap});
+
+  @override
+  ConsumerState<FriendsListTab> createState() => _FriendsListTabState();
+}
+
+class _FriendsListTabState extends ConsumerState<FriendsListTab> {
+  Timer? _clockTicker;
+
+  @override
+  void initState() {
+    super.initState();
+    // Single shared ticker refreshes relative "Last seen" text without per-row timers.
+    _clockTicker = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _clockTicker?.cancel();
+    super.dispose();
+  }
 
   Future<void> _handleMenuAction(
     BuildContext context,
@@ -69,10 +94,13 @@ class FriendsListTab extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final state = ref.watch(socialProvider);
     final presence = ref.watch(
       presenceChallengeProvider.select((s) => s.statuses),
+    );
+    final lastSeenMap = ref.watch(
+      presenceChallengeProvider.select((s) => s.lastSeen),
     );
     final friends = state.snapshot.friends;
     final blocked = state.snapshot.blockedUsers;
@@ -121,7 +149,7 @@ class FriendsListTab extends ConsumerWidget {
               message:
                   'Share your friend code or search players to start building your circle.',
               action: TextButton.icon(
-                onPressed: onAddTap,
+                onPressed: widget.onAddTap,
                 style: TextButton.styleFrom(
                   foregroundColor: SplodeColors.goldHighlight,
                 ),
@@ -143,10 +171,14 @@ class FriendsListTab extends ConsumerWidget {
                 builder: (context) {
                   final status =
                       presence[friend.userId] ?? FriendPresenceStatus.offline;
+                  final effectiveLastSeen =
+                      lastSeenMap[friend.userId] ?? friend.lastSeenAt;
                   final statusSuffix = switch (status) {
                     FriendPresenceStatus.online => ' · Online',
                     FriendPresenceStatus.inMatch => ' · In match',
-                    FriendPresenceStatus.offline => '',
+                    FriendPresenceStatus.offline => effectiveLastSeen != null
+                        ? ' · ${formatLastSeen(effectiveLastSeen)}'
+                        : '',
                   };
 
                   return InkWell(
@@ -166,8 +198,7 @@ class FriendsListTab extends ConsumerWidget {
                       avatarUrl: friend.avatarUrl,
                       isGuest: friend.isGuest,
                       presenceStatus: status,
-                      subtitle:
-                          '${friend.blastPoints} BP · ${friend.totalWins}W ${friend.totalLosses}L$statusSuffix',
+                      subtitle: '${friend.blastPoints} BP$statusSuffix',
                       trailing: state.busyIds.contains(friend.userId)
                           ? const SizedBox(
                               width: 20,

@@ -97,10 +97,25 @@ void main() {
     expect(state.statusFor('u-3'), FriendPresenceStatus.inMatch);
     expect(state.statusFor('u-4'), FriendPresenceStatus.offline);
 
-    ws.emit('presence.update', {'user_id': 'u-2', 'status': 'offline'});
+    final offlineMs = DateTime.utc(2026, 12, 30, 8, 0).millisecondsSinceEpoch;
+    ws.emit('presence.update', {
+      'user_id': 'u-2',
+      'status': 'offline',
+      'last_seen_ms': offlineMs,
+    });
     await pumpEventQueue();
     state = container.read(presenceChallengeProvider);
     expect(state.statusFor('u-2'), FriendPresenceStatus.offline);
+    expect(
+      state.lastSeenFor('u-2')?.millisecondsSinceEpoch,
+      offlineMs,
+    );
+
+    ws.emit('presence.update', {'user_id': 'u-2', 'status': 'online'});
+    await pumpEventQueue();
+    state = container.read(presenceChallengeProvider);
+    expect(state.statusFor('u-2'), FriendPresenceStatus.online);
+    expect(state.lastSeenFor('u-2'), isNull);
   });
 
   test('handles incoming accept -> matchStartSignal and outgoing cancel',

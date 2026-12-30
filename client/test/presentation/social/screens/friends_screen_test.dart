@@ -108,6 +108,7 @@ void main() {
             totalLosses: 3,
             isGuest: false,
             since: DateTime.utc(2026, 12, 27),
+            lastSeenAt: DateTime.now().subtract(const Duration(minutes: 5)),
           ),
         ],
         incomingRequests: [
@@ -145,6 +146,7 @@ void main() {
 
       expect(find.text('SPL-K7M9P2'), findsOneWidget);
       expect(find.text('Maya'), findsOneWidget);
+      expect(find.textContaining('Last seen 5m ago'), findsOneWidget);
       expect(find.text('REQUESTS (1)'), findsOneWidget);
       expect(tester.takeException(), isNull);
 

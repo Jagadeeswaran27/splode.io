@@ -262,6 +262,34 @@ func (c *Client) RestPost(ctx context.Context, postReq RestPostRequest, dest any
 	return c.doJSON(req, dest, "rest post "+cleanTable)
 }
 
+// RestPatch updates matching rows on a PostgREST table endpoint.
+func (c *Client) RestPatch(ctx context.Context, table string, query url.Values, body any) error {
+	cleanTable, err := validateIdentifier("table", table)
+	if err != nil {
+		return err
+	}
+
+	payload, err := json.Marshal(body)
+	if err != nil {
+		return fmt.Errorf("supabase: marshal patch body: %w", err)
+	}
+
+	endpoint := c.baseURL + "/rest/v1/" + url.PathEscape(cleanTable)
+	if encoded := query.Encode(); encoded != "" {
+		endpoint += "?" + encoded
+	}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPatch, endpoint, bytes.NewReader(payload))
+	if err != nil {
+		return fmt.Errorf("supabase: build rest patch: %w", err)
+	}
+	req.Header.Set("apikey", c.secretKey)
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json")
+
+	return c.doJSON(req, nil, "rest patch "+cleanTable)
+}
+
 // RestDelete deletes matching rows from a PostgREST table endpoint.
 func (c *Client) RestDelete(ctx context.Context, table string, query url.Values) error {
 	cleanTable, err := validateIdentifier("table", table)
