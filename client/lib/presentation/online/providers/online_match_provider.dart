@@ -41,7 +41,12 @@ class OnlineMatchNotifier extends Notifier<OnlineMatchState> {
   int _reconnectAttempts = 0;
   static const int _maxReconnectAttempts = 12;
   static const Duration _emoteCooldown = Duration(milliseconds: 1500);
+  static const String _sessionReplacedMessage =
+      'Your account was connected from another device.';
+  static const String _matchmakingReplacedMessage =
+      'Search canceled — account active on another device.';
   DateTime? _lastEmoteSentAt;
+  bool _sessionReplaced = false;
   final Map<int, Timer> _emoteClearTimers = {};
   int _emoteSeq = 0;
 
@@ -113,7 +118,7 @@ class OnlineMatchNotifier extends Notifier<OnlineMatchState> {
       wsBaseUrl: EnvConfig.backendWsUrl,
       accessToken: token,
       onError: (err) {
-        if (!ref.mounted) return;
+        if (!ref.mounted || _sessionReplaced) return;
         if (state.phase == OnlineMatchPhase.connecting ||
             state.phase == OnlineMatchPhase.queued) {
           state = state.copyWith(errorMessage: () => 'Connection error: $err');
@@ -121,17 +126,45 @@ class OnlineMatchNotifier extends Notifier<OnlineMatchState> {
       },
       onDone: () {
         if (!ref.mounted) return;
+        if (_sessionReplaced || _ws.wasReplacedByAnotherSession) {
+          _handleSessionReplaced();
+          return;
+        }
         if (state.phase == OnlineMatchPhase.playing) {
           _scheduleReconnect();
         } else if (state.phase == OnlineMatchPhase.queued ||
             state.phase == OnlineMatchPhase.connecting) {
           state = state.copyWith(
             phase: OnlineMatchPhase.idle,
+            queueSize: 0,
             errorMessage: () => 'Disconnected from matchmaking server.',
           );
         }
       },
     );
+  }
+
+  void _handleSessionReplaced([String? message]) {
+    _sessionReplaced = true;
+    _cancelReconnect();
+    final text = message?.trim().isNotEmpty == true
+        ? message!.trim()
+        : _sessionReplacedMessage;
+
+    if (state.phase == OnlineMatchPhase.connecting ||
+        state.phase == OnlineMatchPhase.queued) {
+      state = state.copyWith(
+        phase: OnlineMatchPhase.idle,
+        queueSize: 0,
+        isReconnecting: false,
+        errorMessage: () => _matchmakingReplacedMessage,
+      );
+    } else if (state.phase == OnlineMatchPhase.playing) {
+      state = state.copyWith(
+        isReconnecting: false,
+        errorMessage: () => text,
+      );
+    }
   }
 
   void _cancelReconnect() {
@@ -202,6 +235,8 @@ class OnlineMatchNotifier extends Notifier<OnlineMatchState> {
       _pendingResult = null;
       _pendingFinalSnapshot = null;
 
+      _cancelReconnect();
+      _sessionReplaced = false;
       state = state.copyWith(
         phase: OnlineMatchPhase.playing,
         myUserId: userId,
@@ -245,6 +280,7 @@ class OnlineMatchNotifier extends Notifier<OnlineMatchState> {
     }
 
     _cancelReconnect();
+    _sessionReplaced = false;
     state = state.copyWith(
       phase: OnlineMatchPhase.connecting,
       myUserId: userId,
@@ -622,6 +658,10 @@ class OnlineMatchNotifier extends Notifier<OnlineMatchState> {
             }
           },
         );
+        break;
+
+      case 'session.replaced':
+        _handleSessionReplaced(payload['message'] as String?);
         break;
 
       case 'error':

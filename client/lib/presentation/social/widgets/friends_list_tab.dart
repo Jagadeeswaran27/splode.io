@@ -173,12 +173,17 @@ class _FriendsListTabState extends ConsumerState<FriendsListTab> {
                       presence[friend.userId] ?? FriendPresenceStatus.offline;
                   final effectiveLastSeen =
                       lastSeenMap[friend.userId] ?? friend.lastSeenAt;
-                  final statusSuffix = switch (status) {
-                    FriendPresenceStatus.online => ' · Online',
-                    FriendPresenceStatus.inMatch => ' · In match',
+                  final String? statusText = switch (status) {
+                    FriendPresenceStatus.online => 'Online',
+                    FriendPresenceStatus.inMatch => 'In match',
                     FriendPresenceStatus.offline => effectiveLastSeen != null
-                        ? ' · ${formatLastSeen(effectiveLastSeen)}'
-                        : '',
+                        ? formatLastSeen(effectiveLastSeen)
+                        : null,
+                  };
+                  final Color? statusColor = switch (status) {
+                    FriendPresenceStatus.online => const Color(0xFF22C55E),
+                    FriendPresenceStatus.inMatch => SplodeColors.gold,
+                    FriendPresenceStatus.offline => null,
                   };
 
                   return InkWell(
@@ -198,7 +203,9 @@ class _FriendsListTabState extends ConsumerState<FriendsListTab> {
                       avatarUrl: friend.avatarUrl,
                       isGuest: friend.isGuest,
                       presenceStatus: status,
-                      subtitle: '${friend.blastPoints} BP$statusSuffix',
+                      subtitle: '${friend.blastPoints} BP',
+                      statusText: statusText,
+                      statusColor: statusColor,
                       trailing: state.busyIds.contains(friend.userId)
                           ? const SizedBox(
                               width: 20,
@@ -217,6 +224,12 @@ class _FriendsListTabState extends ConsumerState<FriendsListTab> {
                                         status == FriendPresenceStatus.online
                                         ? 'Challenge to casual duel'
                                         : 'Invite to casual duel',
+                                    padding: EdgeInsets.zero,
+                                    constraints:
+                                        const BoxConstraints.tightFor(
+                                          width: 38,
+                                          height: 38,
+                                        ),
                                     style: IconButton.styleFrom(
                                       backgroundColor: SplodeColors.teal
                                           .withValues(
@@ -226,6 +239,8 @@ class _FriendsListTabState extends ConsumerState<FriendsListTab> {
                                                 ? 0.14
                                                 : 0.08,
                                           ),
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
                                     ),
                                     icon: Icon(
                                       Icons.bolt_rounded,
@@ -245,11 +260,7 @@ class _FriendsListTabState extends ConsumerState<FriendsListTab> {
                                   ),
                                 PopupMenuButton<_FriendMenuAction>(
                                   color: SplodeColors.dialogBackground,
-                                  icon: const Icon(
-                                    Icons.more_vert_rounded,
-                                    color: Colors.white54,
-                                    size: 20,
-                                  ),
+                                  tooltip: 'More options',
                                   onSelected: (action) => _handleMenuAction(
                                     context,
                                     ref,
@@ -276,6 +287,17 @@ class _FriendsListTabState extends ConsumerState<FriendsListTab> {
                                       ),
                                     ),
                                   ],
+                                  child: const SizedBox(
+                                    width: 34,
+                                    height: 38,
+                                    child: Center(
+                                      child: Icon(
+                                        Icons.more_vert_rounded,
+                                        color: Colors.white54,
+                                        size: 20,
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),

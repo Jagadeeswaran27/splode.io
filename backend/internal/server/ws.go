@@ -18,9 +18,10 @@ import (
 )
 
 const (
-	wsReadLimitBytes = 64 << 10
-	wsWriteTimeout   = 5 * time.Second
-	wsPingInterval   = 10 * time.Second
+	wsReadLimitBytes       = 64 << 10
+	wsWriteTimeout         = 5 * time.Second
+	wsPingInterval         = 10 * time.Second
+	wsCloseSessionReplaced = websocket.StatusCode(4001)
 )
 
 // wsEnvelope is the JSON wire format shared by both directions of the WebSocket protocol.
@@ -421,10 +422,20 @@ func (s *Server) registerWSClient(client *wsConn) {
 	s.wsMu.Unlock()
 
 	if exists {
-		// Close asynchronously so a half-open stale socket can never stall the
-		// replacement connection's initial match.state resync.
+		// Drop any stale matchmaking queue from the replaced device so the new
+		// session isn't unexpectedly pulled into a match while idle on the menu.
+		s.matchmaker.Cancel(client.userID)
+
+		// Notify and close asynchronously so a half-open stale socket can never
+		// stall the replacement connection's initial match.state resync.
 		go func() {
-			_ = old.conn.Close(websocket.StatusNormalClosure, "replaced by new session")
+			ctx, cancel := context.WithTimeout(context.Background(), wsWriteTimeout)
+			defer cancel()
+			_ = old.send(ctx, "session.replaced", map[string]string{
+				"code":    "session_replaced",
+				"message": "Your account was connected from another device.",
+			})
+			_ = old.conn.Close(wsCloseSessionReplaced, "replaced by new session")
 		}()
 	} else {
 		go s.notifyFriendsPresence(context.Background(), client.userID, s.presenceStatusOf(client.userID))
