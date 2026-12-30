@@ -18,6 +18,7 @@ class OnlineHistoryPlayer {
   final int? ratingAfter;
   final int ratingDelta;
   final String result;
+  final bool isDeleted;
 
   const OnlineHistoryPlayer({
     required this.userId,
@@ -29,6 +30,7 @@ class OnlineHistoryPlayer {
     this.ratingAfter,
     required this.ratingDelta,
     required this.result,
+    this.isDeleted = false,
   });
 
   factory OnlineHistoryPlayer.fromJson(
@@ -36,19 +38,23 @@ class OnlineHistoryPlayer {
     String? username,
     String? avatarUrl,
   }) {
+    final rawUserId = json['user_id'] as String?;
+    final seatIndex = json['seat_index'] as int? ?? 0;
+    final isDeleted = rawUserId == null || rawUserId.isEmpty;
     final cleanName = username?.trim();
     return OnlineHistoryPlayer(
-      userId: json['user_id'] as String,
-      username: (cleanName == null || cleanName.isEmpty)
-          ? 'Opponent'
-          : cleanName,
-      avatarUrl: avatarUrl,
-      seatIndex: json['seat_index'] as int? ?? 0,
+      userId: isDeleted ? 'deleted-seat-$seatIndex' : rawUserId,
+      username: isDeleted
+          ? 'Deleted Player'
+          : ((cleanName == null || cleanName.isEmpty) ? 'Opponent' : cleanName),
+      avatarUrl: isDeleted ? null : avatarUrl,
+      seatIndex: seatIndex,
       colorValue: _parseHexColorValue(json['color'] as String?),
       ratingBefore: json['rating_before'] as int? ?? 1200,
       ratingAfter: json['rating_after'] as int?,
       ratingDelta: json['rating_delta'] as int? ?? 0,
       result: (json['result'] as String?) ?? 'draw',
+      isDeleted: isDeleted,
     );
   }
 }
@@ -123,11 +129,15 @@ class OnlineHistoryMatch {
 
     final parsedPlayers =
         rawPlayers.map((row) {
-          final userId = row['user_id'] as String;
-          final profile = profilesById[userId];
+          final rawUserId = row['user_id'] as String?;
+          if (rawUserId == null || rawUserId.isEmpty) {
+            return OnlineHistoryPlayer.fromJson(row);
+          }
+          final profile = profilesById[rawUserId];
           final embeddedUsername = (row['username'] as String?)?.trim();
           final embeddedAvatar = row['avatar_url'] as String?;
-          final fallbackName = userId == currentUserId ? 'You' : 'Opponent';
+          final fallbackName =
+              rawUserId == currentUserId ? 'You' : 'Opponent';
           return OnlineHistoryPlayer.fromJson(
             row,
             username: profile?.username ??

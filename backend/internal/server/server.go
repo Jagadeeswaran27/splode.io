@@ -168,6 +168,7 @@ func NewServer(sb SupabaseClient, opts Options) *Server {
 	mux.HandleFunc("GET /v1/matches/{id}", s.handleGetMatch)
 	mux.HandleFunc("POST /v1/matches/{id}/moves", s.handleSubmitMove)
 	mux.HandleFunc("POST /v1/matches/{id}/resign", s.handleResign)
+	mux.HandleFunc("DELETE /v1/account", s.handleDeleteAccount)
 	mux.HandleFunc("POST /internal/push/social", s.handleSocialPushWebhook)
 
 	if opts.EnableDocs {

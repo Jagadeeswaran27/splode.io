@@ -162,6 +162,25 @@ func (c *Client) GetUser(ctx context.Context, accessToken string) (*User, error)
 	return &user, nil
 }
 
+// DeleteUser permanently removes a user from Supabase Auth via the Admin API.
+// Cascades/anonymizes linked rows in Postgres per schema foreign keys.
+func (c *Client) DeleteUser(ctx context.Context, userID string) error {
+	id := strings.TrimSpace(userID)
+	if id == "" {
+		return errors.New("supabase: userID is required")
+	}
+
+	endpoint := c.baseURL + "/auth/v1/admin/users/" + url.PathEscape(id)
+	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, endpoint, nil)
+	if err != nil {
+		return fmt.Errorf("supabase: build delete user request: %w", err)
+	}
+	req.Header.Set("apikey", c.secretKey)
+	req.Header.Set("Accept", "application/json")
+
+	return c.doJSON(req, nil, "delete auth user")
+}
+
 // GetProfile fetches a player's authoritative profile row using the server secret key.
 func (c *Client) GetProfile(ctx context.Context, userID string) (*Profile, error) {
 	id := strings.TrimSpace(userID)

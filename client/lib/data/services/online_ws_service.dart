@@ -16,7 +16,9 @@ class OnlineWsEvent {
 /// Manages a single authenticated WebSocket connection to the Splode Go backend.
 class OnlineWsService {
   static const int closeCodeSessionReplaced = 4001;
+  static const int closeCodeAccountDeleted = 4002;
   static const String sessionReplacedReason = 'replaced by new session';
+  static const String accountDeletedReason = 'account deleted';
 
   WebSocketChannel? _channel;
   StreamSubscription<dynamic>? _subscription;
@@ -31,6 +33,9 @@ class OnlineWsService {
   bool get wasReplacedByAnotherSession =>
       _lastCloseCode == closeCodeSessionReplaced ||
       _lastCloseReason == sessionReplacedReason;
+  bool get wasAccountDeleted =>
+      _lastCloseCode == closeCodeAccountDeleted ||
+      _lastCloseReason == accountDeletedReason;
 
   Future<void> connect({
     required String wsBaseUrl,

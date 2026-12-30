@@ -116,6 +116,26 @@ class BackendApiClient {
     return _decodeObject(response);
   }
 
+  /// Permanently deletes the signed-in user's account via the Go backend.
+  Future<void> deleteAccount() async {
+    final token = accessTokenProvider();
+    if (token == null || token.isEmpty) {
+      throw const BackendApiException('Not signed in to Supabase');
+    }
+
+    final response = await _httpClient
+        .delete(
+          _uri('/v1/account'),
+          headers: {
+            'Accept': 'application/json',
+            'Authorization': 'Bearer $token',
+          },
+        )
+        .timeout(const Duration(seconds: 15));
+
+    _decodeObject(response);
+  }
+
   Map<String, dynamic> _decodeObject(http.Response response) {
     final Map<String, dynamic> body;
     try {

@@ -3,6 +3,7 @@ import 'package:google_sign_in/google_sign_in.dart' as gsi;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:client/core/providers/supabase_provider.dart';
+import 'package:client/core/services/backend_api_client.dart';
 import 'package:client/data/services/push_notification_service.dart';
 
 /// Outcome of attempting to link a guest account to Google.
@@ -26,21 +27,27 @@ final currentUserProvider = Provider<User?>((ref) {
       ref.read(supabaseClientProvider).auth.currentUser;
 });
 
-/// Provides access to authentication actions (signIn, signOut, etc.)
+/// Provides access to authentication actions (signIn, signOut, deleteAccount, etc.)
 final authLogicProvider = Provider<AuthLogic>((ref) {
   return AuthLogic(
     client: ref.watch(supabaseClientProvider),
     onBeforeSignOut: () =>
         ref.read(pushNotificationServiceProvider).clearCurrentToken(),
+    onDeleteAccount: () =>
+        ref.read(backendApiClientProvider).deleteAccount(),
   );
 });
 
 class AuthLogic {
   final SupabaseClient _supabase;
   final Future<void> Function()? _onBeforeSignOut;
+  final Future<void> Function()? _onDeleteAccount;
 
-  AuthLogic({required SupabaseClient client, this._onBeforeSignOut})
-    : _supabase = client;
+  AuthLogic({
+    required SupabaseClient client,
+    this._onBeforeSignOut,
+    this._onDeleteAccount,
+  }) : _supabase = client;
 
   /// Signs the user in using Google Auth via native sheet.
   Future<void> signInWithGoogle({required String webClientId}) async {
@@ -128,5 +135,15 @@ class AuthLogic {
   Future<void> signOut() async {
     await _onBeforeSignOut?.call();
     await _supabase.auth.signOut();
+  }
+
+  /// Permanently deletes the account server-side, then clears the local session.
+  Future<void> deleteAccount() async {
+    final deleter = _onDeleteAccount;
+    if (deleter == null) {
+      throw StateError('Account deletion is not configured.');
+    }
+    await deleter();
+    await _supabase.auth.signOut(scope: SignOutScope.local);
   }
 }

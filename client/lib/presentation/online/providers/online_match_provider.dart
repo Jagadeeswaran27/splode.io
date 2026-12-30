@@ -126,6 +126,10 @@ class OnlineMatchNotifier extends Notifier<OnlineMatchState> {
       },
       onDone: () {
         if (!ref.mounted) return;
+        if (_ws.wasAccountDeleted) {
+          _handleSessionReplaced('Your account has been deleted.');
+          return;
+        }
         if (_sessionReplaced || _ws.wasReplacedByAnotherSession) {
           _handleSessionReplaced();
           return;
@@ -662,6 +666,12 @@ class OnlineMatchNotifier extends Notifier<OnlineMatchState> {
 
       case 'session.replaced':
         _handleSessionReplaced(payload['message'] as String?);
+        break;
+
+      case 'account.deleted':
+        _handleSessionReplaced(
+          payload['message'] as String? ?? 'Your account has been deleted.',
+        );
         break;
 
       case 'error':
