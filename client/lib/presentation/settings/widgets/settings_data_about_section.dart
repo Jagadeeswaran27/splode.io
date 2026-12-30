@@ -1,25 +1,39 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:client/core/services/backend_api_client.dart';
 import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/data/services/game_persistence_service.dart';
 import 'package:client/presentation/auth/providers/auth_provider.dart';
 import 'package:client/presentation/auth/providers/profile_provider.dart';
+import 'package:client/presentation/core/providers/connectivity_provider.dart';
 import 'package:client/presentation/core/utils/splode_haptics.dart';
 import 'package:client/presentation/core/utils/splode_snackbar.dart';
 import 'package:client/presentation/core/widgets/splode_dialog.dart';
+import 'package:client/presentation/settings/widgets/delete_account_dialog.dart';
 import 'package:client/presentation/settings/widgets/settings_section_card.dart';
 
-/// Local storage management, sign-out action, and app build footer.
-class SettingsDataAboutSection extends ConsumerWidget {
+/// Local storage management, sign-out, account deletion, and app build footer.
+class SettingsDataAboutSection extends ConsumerStatefulWidget {
   static const String appVersionLabel = 'SPLODE.IO · v0.1.0 (3)';
 
   const SettingsDataAboutSection({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SettingsDataAboutSection> createState() =>
+      _SettingsDataAboutSectionState();
+}
+
+class _SettingsDataAboutSectionState
+    extends ConsumerState<SettingsDataAboutSection> {
+  bool _deleting = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final user = ref.watch(currentUserProvider);
     final isGuest = ref.watch(userProfileProvider).value?.isGuest ?? false;
+    final canDelete = user != null && !_deleting;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -32,12 +46,12 @@ class SettingsDataAboutSection extends ConsumerWidget {
                 icon: Icons.cleaning_services_rounded,
                 title: 'Clear Saved Game',
                 subtitle: 'Remove any unfinished local match from this device',
-                trailing: Icon(
+                trailing: const Icon(
                   Icons.chevron_right_rounded,
                   color: Colors.white38,
                   size: 20,
                 ),
-                onTap: () => _confirmClearSavedGame(context, ref),
+                onTap: () => _confirmClearSavedGame(context),
               ),
               const SettingsDivider(),
               SettingsRow(
@@ -53,15 +67,41 @@ class SettingsDataAboutSection extends ConsumerWidget {
                   color: SplodeColors.danger.withValues(alpha: 0.7),
                   size: 20,
                 ),
-                onTap: () => _confirmSignOut(context, ref, isGuest: isGuest),
+                onTap: () => _confirmSignOut(context, isGuest: isGuest),
               ),
+              if (user != null) ...[
+                const SettingsDivider(),
+                SettingsRow(
+                  icon: Icons.delete_forever_rounded,
+                  title: 'Delete Account',
+                  subtitle: 'Permanently remove your account and data',
+                  accentColor: SplodeColors.danger,
+                  titleColor: SplodeColors.danger,
+                  enabled: canDelete,
+                  trailing: _deleting
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: SplodeColors.danger,
+                          ),
+                        )
+                      : Icon(
+                          Icons.chevron_right_rounded,
+                          color: SplodeColors.danger.withValues(alpha: 0.7),
+                          size: 20,
+                        ),
+                  onTap: () => _confirmDeleteAccount(context, isGuest: isGuest),
+                ),
+              ],
             ],
           ),
         ),
         const SizedBox(height: 22),
         Center(
           child: Text(
-            appVersionLabel,
+            SettingsDataAboutSection.appVersionLabel,
             style: SplodeTextStyles.outfit(
               fontSize: 10.5,
               fontWeight: FontWeight.w700,
@@ -74,10 +114,7 @@ class SettingsDataAboutSection extends ConsumerWidget {
     );
   }
 
-  Future<void> _confirmClearSavedGame(
-    BuildContext context,
-    WidgetRef ref,
-  ) async {
+  Future<void> _confirmClearSavedGame(BuildContext context) async {
     SplodeHaptics.lightImpact();
     final confirmed = await showSplodeConfirmDialog(
       context: context,
@@ -103,8 +140,7 @@ class SettingsDataAboutSection extends ConsumerWidget {
   }
 
   Future<void> _confirmSignOut(
-    BuildContext context,
-    WidgetRef ref, {
+    BuildContext context, {
     required bool isGuest,
   }) async {
     SplodeHaptics.lightImpact();
@@ -123,5 +159,72 @@ class SettingsDataAboutSection extends ConsumerWidget {
     if (!confirmed) return;
 
     await ref.read(authLogicProvider).signOut();
+  }
+
+  Future<void> _confirmDeleteAccount(
+    BuildContext context, {
+    required bool isGuest,
+  }) async {
+    SplodeHaptics.lightImpact();
+    final isOnline = ref.read(connectivityProvider).value ?? true;
+    if (!isOnline) {
+      SplodeSnackbar.show(
+        context: context,
+        message: 'Connect to the internet to delete your account.',
+        type: SnackbarType.error,
+      );
+      return;
+    }
+
+    final confirmed = await showDeleteAccountDialog(
+      context,
+      isGuest: isGuest,
+    );
+    if (!confirmed || !context.mounted) return;
+
+    setState(() => _deleting = true);
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final overlayRoute = pushDeletingAccountOverlay(navigator);
+    try {
+      await ref.read(authLogicProvider).deleteAccount();
+      await ref.read(gamePersistenceServiceProvider).clearSavedGame();
+      if (overlayRoute.isActive) {
+        navigator.removeRoute(overlayRoute);
+      }
+      if (context.mounted) {
+        SplodeSnackbar.show(
+          context: context,
+          message: 'Your account has been deleted.',
+          type: SnackbarType.info,
+        );
+      }
+    } on BackendApiException catch (e) {
+      if (overlayRoute.isActive) {
+        navigator.removeRoute(overlayRoute);
+      }
+      if (context.mounted) {
+        SplodeSnackbar.show(
+          context: context,
+          message: e.message,
+          type: SnackbarType.error,
+        );
+      }
+    } catch (_) {
+      if (overlayRoute.isActive) {
+        navigator.removeRoute(overlayRoute);
+      }
+      if (context.mounted) {
+        SplodeSnackbar.show(
+          context: context,
+          message: 'Failed to delete account. Please try again.',
+          type: SnackbarType.error,
+        );
+      }
+    } finally {
+      if (overlayRoute.isActive) {
+        navigator.removeRoute(overlayRoute);
+      }
+      if (mounted) setState(() => _deleting = false);
+    }
   }
 }

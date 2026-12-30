@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -58,8 +60,9 @@ class _StubNotificationPrefsNotifier extends NotificationPrefsNotifier {
 
 class _FakeAuthLogic implements AuthLogic {
   final Future<GoogleLinkOutcome> Function(String webClientId) onLink;
+  final Future<void> Function()? onDelete;
 
-  _FakeAuthLogic({required this.onLink});
+  _FakeAuthLogic({required this.onLink, this.onDelete});
 
   @override
   Future<GoogleLinkOutcome> linkGuestWithGoogle({required String webClientId}) {
@@ -74,6 +77,11 @@ class _FakeAuthLogic implements AuthLogic {
 
   @override
   Future<void> signOut() async {}
+
+  @override
+  Future<void> deleteAccount() async {
+    await onDelete?.call();
+  }
 }
 
 User _fakeUser({
@@ -448,4 +456,98 @@ void main() {
       );
     },
   );
+
+  testWidgets('google user must type DELETE to enable account deletion', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    var deleted = false;
+    final auth = _FakeAuthLogic(
+      onLink: (_) async => GoogleLinkOutcome.canceled,
+      onDelete: () async => deleted = true,
+    );
+
+    await tester.pumpWidget(
+      _wrapWithScope(
+        user: _fakeUser(isAnonymous: false, email: 'player@splode.io'),
+        profile: _fakeProfile(isGuest: false),
+        authLogic: auth,
+        surfaceSize: const Size(390, 1400),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.tap(find.text('Delete Account'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+
+    expect(find.text('Delete Account?'), findsOneWidget);
+    expect(find.text('Type DELETE to confirm'), findsOneWidget);
+
+    await tester.tap(find.text('DELETE ACCOUNT'));
+    await tester.pump();
+    expect(deleted, isFalse);
+
+    await tester.enterText(find.byType(TextField), 'DELETE');
+    await tester.pump();
+    await tester.tap(find.text('DELETE ACCOUNT'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+
+    expect(deleted, isTrue);
+  });
+
+  testWidgets('guest account deletes with single confirm step', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    var deleted = false;
+    final deleteCompleter = Completer<void>();
+    final auth = _FakeAuthLogic(
+      onLink: (_) async => GoogleLinkOutcome.canceled,
+      onDelete: () async {
+        await deleteCompleter.future;
+        deleted = true;
+      },
+    );
+
+    await tester.pumpWidget(
+      _wrapWithScope(
+        user: _fakeUser(isAnonymous: true),
+        profile: _fakeProfile(isGuest: true),
+        authLogic: auth,
+        surfaceSize: const Size(390, 1400),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.tap(find.text('Delete Account'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+
+    expect(find.text('Delete Guest Account?'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+
+    await tester.tap(find.text('DELETE ACCOUNT'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('Deleting Account…'), findsOneWidget);
+    expect(deleted, isFalse);
+
+    deleteCompleter.complete();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+
+    expect(find.text('Deleting Account…'), findsNothing);
+    expect(deleted, isTrue);
+  });
 }

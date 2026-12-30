@@ -165,20 +165,23 @@ class PresenceChallengeNotifier extends Notifier<PresenceChallengeState> {
         },
         onDone: () {
           if (!ref.mounted) return;
+          final replacedOrDeleted =
+              _ws.wasReplacedByAnotherSession || _ws.wasAccountDeleted;
           final shouldNotify =
               !_sessionReplaced &&
-              _ws.wasReplacedByAnotherSession &&
+              replacedOrDeleted &&
               ref.read(onlineMatchProvider).phase == OnlineMatchPhase.idle;
-          if (_ws.wasReplacedByAnotherSession) {
+          if (replacedOrDeleted) {
             _sessionReplaced = true;
           }
+          final msg = _ws.wasAccountDeleted
+              ? 'Your account has been deleted.'
+              : 'Your account was connected from another device.';
           state = state.copyWith(
             statuses: const {},
             incomingChallenge: () => null,
             outgoingChallenge: () => null,
-            noticeMessage: shouldNotify
-                ? () => 'Your account was connected from another device.'
-                : null,
+            noticeMessage: shouldNotify ? () => msg : null,
           );
         },
       );
@@ -344,10 +347,14 @@ class PresenceChallengeNotifier extends Notifier<PresenceChallengeState> {
         break;
 
       case 'session.replaced':
+      case 'account.deleted':
         final shouldNotify =
             !_sessionReplaced &&
             ref.read(onlineMatchProvider).phase == OnlineMatchPhase.idle;
         _sessionReplaced = true;
+        final fallback = event.type == 'account.deleted'
+            ? 'Your account has been deleted.'
+            : 'Your account was connected from another device.';
         final msg = payload['message'] as String?;
         state = state.copyWith(
           statuses: const {},
@@ -356,7 +363,7 @@ class PresenceChallengeNotifier extends Notifier<PresenceChallengeState> {
           noticeMessage: shouldNotify
               ? () => (msg != null && msg.trim().isNotEmpty)
                     ? msg.trim()
-                    : 'Your account was connected from another device.'
+                    : fallback
               : null,
         );
         break;
