@@ -246,4 +246,44 @@ void main() {
     expect(ws.disconnectCalls, 1);
     expect(container.read(presenceChallengeProvider).statuses, isEmpty);
   });
+
+  test('clears presence and notifies when session.replaced arrives while idle',
+      () async {
+    final ws = _FakeWsService();
+    final container = ProviderContainer(
+      overrides: [
+        currentUserProvider.overrideWithValue(_makeUser('u-1')),
+        onlineWsServiceProvider.overrideWith((ref) {
+          ref.onDispose(ws.dispose);
+          return ws;
+        }),
+        socialServiceProvider.overrideWithValue(_NoopSocialService()),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    container.read(presenceChallengeProvider);
+    await pumpEventQueue();
+    ws.emit('presence.snapshot', {
+      'statuses': {'u-2': 'online'},
+    });
+    await pumpEventQueue();
+    expect(
+      container.read(presenceChallengeProvider).statusFor('u-2'),
+      FriendPresenceStatus.online,
+    );
+
+    ws.emit('session.replaced', {
+      'code': 'session_replaced',
+      'message': 'Your account was connected from another device.',
+    });
+    await pumpEventQueue();
+
+    final state = container.read(presenceChallengeProvider);
+    expect(state.statuses, isEmpty);
+    expect(
+      state.noticeMessage,
+      'Your account was connected from another device.',
+    );
+  });
 }

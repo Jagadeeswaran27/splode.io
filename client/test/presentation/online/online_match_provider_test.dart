@@ -474,5 +474,42 @@ void main() {
       expect(afterDrop.queueSize, 0);
       expect(afterDrop.errorMessage, 'Internet disconnected. Search canceled.');
     });
+
+    test('handles session.replaced cleanly while queued', () async {
+      final ws = _FakeWsService();
+      late _TestableMatchNotifier notifier;
+
+      final container = ProviderContainer(
+        overrides: [
+          onlineWsServiceProvider.overrideWith((ref) {
+            ref.onDispose(ws.dispose);
+            return ws;
+          }),
+          onlineMatchProvider.overrideWith(() {
+            notifier = _TestableMatchNotifier();
+            return notifier;
+          }),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      container.listen(onlineMatchProvider, (_, _) {});
+      notifier.enterQueued();
+
+      ws.emit('session.replaced', {
+        'code': 'session_replaced',
+        'message': 'Your account was connected from another device.',
+      });
+      await pumpEventQueue();
+
+      final after = container.read(onlineMatchProvider);
+      expect(after.phase, OnlineMatchPhase.idle);
+      expect(after.queueSize, 0);
+      expect(after.isReconnecting, isFalse);
+      expect(
+        after.errorMessage,
+        'Search canceled — account active on another device.',
+      );
+    });
   });
 }

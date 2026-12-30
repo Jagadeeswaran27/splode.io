@@ -15,12 +15,22 @@ class OnlineWsEvent {
 
 /// Manages a single authenticated WebSocket connection to the Splode Go backend.
 class OnlineWsService {
+  static const int closeCodeSessionReplaced = 4001;
+  static const String sessionReplacedReason = 'replaced by new session';
+
   WebSocketChannel? _channel;
   StreamSubscription<dynamic>? _subscription;
   final _eventsController = StreamController<OnlineWsEvent>.broadcast();
+  int? _lastCloseCode;
+  String? _lastCloseReason;
 
   Stream<OnlineWsEvent> get events => _eventsController.stream;
   bool get isConnected => _channel != null;
+  int? get lastCloseCode => _lastCloseCode;
+  String? get lastCloseReason => _lastCloseReason;
+  bool get wasReplacedByAnotherSession =>
+      _lastCloseCode == closeCodeSessionReplaced ||
+      _lastCloseReason == sessionReplacedReason;
 
   Future<void> connect({
     required String wsBaseUrl,
@@ -29,6 +39,8 @@ class OnlineWsService {
     void Function()? onDone,
   }) async {
     await disconnect();
+    _lastCloseCode = null;
+    _lastCloseReason = null;
 
     final baseUri = Uri.parse(wsBaseUrl);
     final uri = baseUri.replace(
@@ -65,6 +77,8 @@ class OnlineWsService {
         onError?.call(err);
       },
       onDone: () {
+        _lastCloseCode = channel.closeCode;
+        _lastCloseReason = channel.closeReason;
         _channel = null;
         _subscription = null;
         onDone?.call();

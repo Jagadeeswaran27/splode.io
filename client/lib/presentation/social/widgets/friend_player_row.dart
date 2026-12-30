@@ -10,6 +10,8 @@ import 'package:client/presentation/core/widgets/splode_avatar.dart';
 class FriendPlayerRow extends StatelessWidget {
   final String username;
   final String subtitle;
+  final String? statusText;
+  final Color? statusColor;
   final String? avatarUrl;
   final bool isGuest;
   final bool isMuted;
@@ -20,6 +22,8 @@ class FriendPlayerRow extends StatelessWidget {
     super.key,
     required this.username,
     required this.subtitle,
+    this.statusText,
+    this.statusColor,
     this.avatarUrl,
     this.isGuest = false,
     this.isMuted = false,
@@ -134,10 +138,23 @@ class FriendPlayerRow extends StatelessWidget {
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
+                if (statusText != null && statusText!.isNotEmpty) ...[
+                  const SizedBox(height: 1.5),
+                  Text(
+                    statusText!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: SplodeTextStyles.inter(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w500,
+                      color: statusColor ?? Colors.white.withValues(alpha: 0.42),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 4),
           trailing,
         ],
       ),
