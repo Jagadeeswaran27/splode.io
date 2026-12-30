@@ -448,6 +448,7 @@ func (s *Server) unregisterWSClient(client *wsConn) {
 	s.lobbies.MarkDisconnected(client.userID)
 	s.cancelUserChallenges(context.Background(), client.userID)
 	s.clearEmoteRateLimit(client.userID)
+	s.recordLastSeenAsync(client.userID, time.Now())
 
 	if active, exists := s.rooms.GetByUser(client.userID); exists {
 		if active.IsEliminated(client.userID) {

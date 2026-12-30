@@ -414,3 +414,100 @@ func TestAcceptingDuelLeavesRoomLobby(t *testing.T) {
 	_ = readUntilType(t, func() wsEnvelope { return readWS(t, connB) }, "room.left")
 	_ = readUntilType(t, func() wsEnvelope { return readWS(t, connB) }, "match.found")
 }
+
+type lastSeenRecordingStore struct {
+	fakeStore
+	mu      sync.Mutex
+	updates []struct {
+		userID string
+		at     time.Time
+	}
+}
+
+func (l *lastSeenRecordingStore) UpdateLastSeen(_ context.Context, userID string, at time.Time) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.updates = append(l.updates, struct {
+		userID string
+		at     time.Time
+	}{userID: userID, at: at})
+	return nil
+}
+
+func TestDisconnectRecordsLastSeenAndBroadcastsMS(t *testing.T) {
+	t.Parallel()
+
+	auth := &tokenAuthSupabase{
+		users: map[string]*supabase.User{
+			"tok-a": {ID: "u1", Role: "authenticated"},
+			"tok-b": {ID: "u2", Role: "authenticated"},
+		},
+	}
+	lsStore := &lastSeenRecordingStore{
+		fakeStore: fakeStore{ratings: map[string]int{"u1": 1200, "u2": 1200}},
+	}
+	friends := &fakeFriends{
+		edges: map[string][]string{
+			"u1": {"u2"},
+			"u2": {"u1"},
+		},
+	}
+
+	srv := server.NewServer(auth, server.Options{
+		Logger:     slog.Default(),
+		Matchmaker: matchmaker.New(),
+		Rooms:      room.NewManager(nil),
+		Store:      lsStore,
+		Friends:    friends,
+	})
+	ts := httptest.NewServer(srv.Handler())
+	defer ts.Close()
+
+	connA := dialWS(t, ts.URL, "tok-a")
+	_ = readWS(t, connA)
+	connB := dialWS(t, ts.URL, "tok-b")
+	_ = readWS(t, connB)
+
+	sendWS(t, connA, "presence.subscribe", nil)
+	_ = readUntilType(t, func() wsEnvelope { return readWS(t, connA) }, "presence.snapshot")
+
+	// Closing B broadcasts offline with last_seen_ms and persists last_seen_at.
+	_ = connB.CloseNow()
+	upd := readUntilType(t, func() wsEnvelope { return readWS(t, connA) }, "presence.update")
+	var updPayload struct {
+		UserID     string `json:"user_id"`
+		Status     string `json:"status"`
+		LastSeenMS int64  `json:"last_seen_ms"`
+	}
+	if err := json.Unmarshal(upd.Payload, &updPayload); err != nil {
+		t.Fatalf("decode presence.update: %v", err)
+	}
+	if updPayload.UserID != "u2" || updPayload.Status != "offline" || updPayload.LastSeenMS <= 0 {
+		t.Fatalf("unexpected offline update payload: %+v", updPayload)
+	}
+
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		lsStore.mu.Lock()
+		n := len(lsStore.updates)
+		lsStore.mu.Unlock()
+		if n == 1 {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	lsStore.mu.Lock()
+	defer lsStore.mu.Unlock()
+	if len(lsStore.updates) != 1 || lsStore.updates[0].userID != "u2" {
+		t.Fatalf("expected 1 last_seen update for u2, got %+v", lsStore.updates)
+	}
+
+	// Rapid reconnect + disconnect within the 30s throttle does not double-write.
+	connB2 := dialWS(t, ts.URL, "tok-b")
+	_ = readWS(t, connB2)
+	_ = connB2.CloseNow()
+	time.Sleep(50 * time.Millisecond)
+	if len(lsStore.updates) != 1 {
+		t.Fatalf("expected throttle to suppress duplicate write, got %d updates", len(lsStore.updates))
+	}
+}

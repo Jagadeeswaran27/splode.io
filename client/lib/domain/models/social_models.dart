@@ -33,6 +33,7 @@ class FriendEntry {
   final int totalLosses;
   final bool isGuest;
   final DateTime since;
+  final DateTime? lastSeenAt;
 
   const FriendEntry({
     required this.friendshipId,
@@ -44,9 +45,11 @@ class FriendEntry {
     required this.totalLosses,
     required this.isGuest,
     required this.since,
+    this.lastSeenAt,
   });
 
   factory FriendEntry.fromJson(Map<String, dynamic> json) {
+    final rawLastSeen = json['last_seen_at'] as String?;
     return FriendEntry(
       friendshipId: json['friendship_id'] as String,
       userId: json['user_id'] as String,
@@ -61,6 +64,9 @@ class FriendEntry {
       since: json['since'] != null
           ? DateTime.parse(json['since'] as String)
           : DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+      lastSeenAt: rawLastSeen != null && rawLastSeen.isNotEmpty
+          ? DateTime.tryParse(rawLastSeen)
+          : null,
     );
   }
 }

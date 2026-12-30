@@ -13,6 +13,7 @@ import 'package:client/presentation/social/providers/social_provider.dart';
 
 class PresenceChallengeState {
   final Map<String, FriendPresenceStatus> statuses;
+  final Map<String, DateTime> lastSeen;
   final ChallengeInvite? incomingChallenge;
   final OutgoingChallenge? outgoingChallenge;
   final String? noticeMessage;
@@ -20,6 +21,7 @@ class PresenceChallengeState {
 
   const PresenceChallengeState({
     this.statuses = const {},
+    this.lastSeen = const {},
     this.incomingChallenge,
     this.outgoingChallenge,
     this.noticeMessage,
@@ -29,8 +31,11 @@ class PresenceChallengeState {
   FriendPresenceStatus statusFor(String userId) =>
       statuses[userId] ?? FriendPresenceStatus.offline;
 
+  DateTime? lastSeenFor(String userId) => lastSeen[userId];
+
   PresenceChallengeState copyWith({
     Map<String, FriendPresenceStatus>? statuses,
+    Map<String, DateTime>? lastSeen,
     ChallengeInvite? Function()? incomingChallenge,
     OutgoingChallenge? Function()? outgoingChallenge,
     String? Function()? noticeMessage,
@@ -38,6 +43,7 @@ class PresenceChallengeState {
   }) {
     return PresenceChallengeState(
       statuses: statuses ?? this.statuses,
+      lastSeen: lastSeen ?? this.lastSeen,
       incomingChallenge: incomingChallenge != null
           ? incomingChallenge()
           : this.incomingChallenge,
@@ -256,12 +262,21 @@ class PresenceChallengeNotifier extends Notifier<PresenceChallengeState> {
           payload['status'] as String?,
         );
         final next = Map<String, FriendPresenceStatus>.from(state.statuses);
+        final nextLastSeen = Map<String, DateTime>.from(state.lastSeen);
         if (status == FriendPresenceStatus.offline) {
           next.remove(userId);
+          final rawMs = payload['last_seen_ms'];
+          if (rawMs is num && rawMs > 0) {
+            nextLastSeen[userId] = DateTime.fromMillisecondsSinceEpoch(
+              rawMs.toInt(),
+              isUtc: true,
+            );
+          }
         } else {
           next[userId] = status;
+          nextLastSeen.remove(userId);
         }
-        state = state.copyWith(statuses: next);
+        state = state.copyWith(statuses: next, lastSeen: nextLastSeen);
         break;
 
       case 'challenge.incoming':

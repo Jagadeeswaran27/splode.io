@@ -11,10 +11,15 @@ import (
 const (
 	challengeTTL          = 60 * time.Second
 	challengeStartDelay   = 2 * time.Second
+	lastSeenWriteThrottle = 30 * time.Second
 	presenceStatusOffline = "offline"
 	presenceStatusOnline  = "online"
 	presenceStatusInMatch = "in_match"
 )
+
+type lastSeenWriter interface {
+	UpdateLastSeen(ctx context.Context, userID string, at time.Time) error
+}
 
 // FriendStore provides accepted friendship lookups for presence and direct challenges.
 type FriendStore interface {
@@ -104,10 +109,37 @@ func (s *Server) notifyFriendsPresence(ctx context.Context, userID, status strin
 	if len(friendIDs) == 0 {
 		return
 	}
-	s.broadcast(ctx, friendIDs, "presence.update", map[string]any{
+	payload := map[string]any{
 		"user_id": userID,
 		"status":  status,
-	})
+	}
+	if status == presenceStatusOffline {
+		payload["last_seen_ms"] = time.Now().UnixMilli()
+	}
+	s.broadcast(ctx, friendIDs, "presence.update", payload)
+}
+
+func (s *Server) recordLastSeenAsync(userID string, at time.Time) {
+	writer, ok := s.store.(lastSeenWriter)
+	if !ok || userID == "" {
+		return
+	}
+
+	s.lastSeenMu.Lock()
+	if prev, exists := s.lastSeenSavedAt[userID]; exists && at.Sub(prev) < lastSeenWriteThrottle {
+		s.lastSeenMu.Unlock()
+		return
+	}
+	s.lastSeenSavedAt[userID] = at
+	s.lastSeenMu.Unlock()
+
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := writer.UpdateLastSeen(ctx, userID, at); err != nil {
+			s.logger.Warn("failed to persist last_seen_at", "user_id", userID, "err", err)
+		}
+	}()
 }
 
 func (s *Server) notifyPlayersPresence(playerIDs []string, statusOverride string) {

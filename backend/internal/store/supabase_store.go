@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/url"
+	"time"
 
 	"github.com/Jagadeeswaran27/splode.io/backend/internal/room"
 	"github.com/Jagadeeswaran27/splode.io/backend/internal/supabase"
@@ -178,4 +179,14 @@ func (s *SupabaseStore) AreFriends(ctx context.Context, userA, userB string) (bo
 		}
 	}
 	return false, nil
+}
+
+// UpdateLastSeen records when userID was last connected over WebSocket.
+func (s *SupabaseStore) UpdateLastSeen(ctx context.Context, userID string, at time.Time) error {
+	return s.client.RestPatch(
+		ctx,
+		"profiles",
+		url.Values{"id": {"eq." + userID}},
+		map[string]any{"last_seen_at": at.UTC().Format(time.RFC3339Nano)},
+	)
 }
