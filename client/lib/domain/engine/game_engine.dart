@@ -105,10 +105,12 @@ class GameEngine {
     emitState();
 
     // Continue exploding remaining unstable cells after a player dominates
-    // the board (up to a safe cap) so final blasts play out completely.
-    const maxPostWinCascades = 12;
+    // the board so final blasts finish completely, while cycle detection and a
+    // high safety cap prevent infinite loops on saturated boards.
+    const maxPostWinCascades = 40;
     bool won = false;
     int postWinWaves = 0;
+    final seenPostWinBoards = <String>{};
 
     while (unstableCells.isNotEmpty) {
       // Phase 1: Explode (remove orbs from unstable cells)
@@ -168,10 +170,18 @@ class GameEngine {
       if (!won) {
         if (_checkWinCondition(currentState)) {
           won = true;
+          seenPostWinBoards.add(
+            _boardSignature(buffer, currentState.rows, currentState.cols),
+          );
         }
       } else {
         postWinWaves++;
-        if (postWinWaves >= maxPostWinCascades) {
+        final sig = _boardSignature(
+          buffer,
+          currentState.rows,
+          currentState.cols,
+        );
+        if (!seenPostWinBoards.add(sig) || postWinWaves >= maxPostWinCascades) {
           break;
         }
       }
@@ -287,6 +297,21 @@ class GameEngine {
     }
 
     return activePlayers.length == 1 && state.turnCount > state.players.length;
+  }
+
+  static String _boardSignature(List<List<Cell>> board, int rows, int cols) {
+    final buf = StringBuffer();
+    for (int r = 0; r < rows; r++) {
+      for (int c = 0; c < cols; c++) {
+        final cell = board[r][c];
+        buf
+          ..write(cell.ownerId ?? '')
+          ..write(':')
+          ..write(cell.orbCount)
+          ..write(';');
+      }
+    }
+    return buf.toString();
   }
 
   static GameState _applyWinCondition(GameState state) {

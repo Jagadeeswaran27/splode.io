@@ -6,10 +6,14 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:client/domain/models/cell.dart';
 import 'package:client/domain/models/game_state.dart';
+import 'package:client/domain/models/social_models.dart';
+import 'package:client/presentation/auth/providers/auth_provider.dart';
 import 'package:client/presentation/core/providers/audio_provider.dart';
 import 'package:client/presentation/online/models/online_match_models.dart';
 import 'package:client/presentation/online/providers/online_match_provider.dart';
 import 'package:client/presentation/online/screens/online_match_screen.dart';
+import 'package:client/presentation/online/widgets/online_match_over_overlay.dart';
+import 'package:client/presentation/social/providers/social_provider.dart';
 
 class _FakeAudioController extends Fake implements AudioController {
   int stopMusicCalls = 0;
@@ -33,6 +37,11 @@ class _FakeOnlineMatchNotifier extends OnlineMatchNotifier {
 
   @override
   OnlineMatchState build() => _initialState;
+}
+
+class _StubSocialNotifier extends SocialNotifier {
+  @override
+  SocialState build() => const SocialState(snapshot: SocialSnapshot());
 }
 
 OnlineMatchState _buildActiveMatchState({String? roomCode}) {
@@ -209,5 +218,66 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+  });
+
+  testWidgets('OnlineMatchOverOverlay covers full screen including AppBar', (
+    tester,
+  ) async {
+    final fakeAudio = _FakeAudioController();
+    final base = _buildActiveMatchState(roomCode: '48291');
+    final finished = base.copyWith(
+      phase: OnlineMatchPhase.finished,
+      result: () => const OnlineMatchResult(
+        matchId: 'room-m1',
+        mode: 'casual',
+        winnerId: 'u-1',
+        endReason: 'elimination',
+        turnCount: 10,
+        players: [
+          OnlinePlayerResult(
+            userId: 'u-1',
+            result: 'win',
+            ratingBefore: 1200,
+            ratingAfter: 1200,
+            ratingDelta: 0,
+          ),
+          OnlinePlayerResult(
+            userId: 'u-2',
+            result: 'loss',
+            ratingBefore: 1200,
+            ratingAfter: 1200,
+            ratingDelta: 0,
+          ),
+          OnlinePlayerResult(
+            userId: 'u-3',
+            result: 'loss',
+            ratingBefore: 1200,
+            ratingAfter: 1200,
+            ratingDelta: 0,
+          ),
+        ],
+      ),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          audioProvider.overrideWithValue(fakeAudio),
+          currentUserProvider.overrideWithValue(null),
+          socialProvider.overrideWith(_StubSocialNotifier.new),
+          onlineMatchProvider.overrideWith(
+            () => _FakeOnlineMatchNotifier(finished),
+          ),
+        ],
+        child: MaterialApp(home: const OnlineMatchScreen()),
+      ),
+    );
+    await tester.pump();
+
+    final screenRect = tester.getRect(find.byType(OnlineMatchScreen));
+    final overlayRect = tester.getRect(find.byType(OnlineMatchOverOverlay));
+    expect(overlayRect, screenRect);
+    expect(overlayRect.top, 0);
+    expect(tester.takeException(), isNull);
   });
 }

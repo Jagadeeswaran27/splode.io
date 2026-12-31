@@ -38,8 +38,12 @@ class FlyingOrbOverlay extends StatefulWidget {
 
 class _FlyingOrbOverlayState extends State<FlyingOrbOverlay>
     with TickerProviderStateMixin {
-  final List<_OrbFlight> _orbFlights = [];
-  final List<_ExplosionBurst> _bursts = [];
+  static const int _waveDurationMs = 330;
+  static const double _burstEndFraction = 0.9;
+  static const double _orbFlightFraction = 0.91;
+  static const double _dirStaggerFraction = 0.03;
+
+  final List<_WaveAnimation> _waves = [];
 
   // ───────────────────── state diffing ─────────────────────────
 
@@ -52,94 +56,84 @@ class _FlyingOrbOverlayState extends State<FlyingOrbOverlay>
   }
 
   void _detectExplosions(GameState prev, GameState next) {
-    // Ignore board resets.
-    if (prev.turnCount > next.turnCount || next.turnCount == 0) return;
+    // Ignore resets, backward steps, and multi-turn jumps (resume/reconnect).
+    if (prev.turnCount > next.turnCount ||
+        next.turnCount == 0 ||
+        next.turnCount - prev.turnCount > 1) {
+      return;
+    }
 
-    int staggerIndex = 0;
+    final newlyEliminated = <String>{
+      for (final id in next.eliminatedPlayers)
+        if (!prev.isEliminated(id)) id,
+    };
+
+    final bursts = <_ExplosionBurst>[];
+    final flights = <_OrbFlight>[];
 
     for (int r = 0; r < prev.rows; r++) {
       for (int c = 0; c < prev.cols; c++) {
         final oldCell = prev.board[r][c];
         final newCell = next.board[r][c];
-        if (oldCell.orbCount <= newCell.orbCount) continue;
-        if (oldCell.ownerId == null) continue;
+        final ownerId = oldCell.ownerId;
+        if (ownerId == null || newlyEliminated.contains(ownerId)) continue;
+        // Every real explosion subtracts criticalMass (>= 2).
+        if (oldCell.orbCount - newCell.orbCount < 2) continue;
 
         final playerConfig = widget.matchConfig.players.firstWhere(
-          (p) => p.id == oldCell.ownerId,
+          (p) => p.id == ownerId,
           orElse: () => widget.matchConfig.players.first,
         );
         final color = playerConfig.color;
 
-        // ── Burst at source ──
-        _spawnBurst(r, c, color);
+        bursts.add(_ExplosionBurst(row: r, col: c, color: color));
 
-        // ── Flying orbs to each neighbor ──
         final neighbors = [
           if (r > 0) [r - 1, c],
           if (r < prev.rows - 1) [r + 1, c],
           if (c > 0) [r, c - 1],
           if (c < prev.cols - 1) [r, c + 1],
         ];
-        for (final n in neighbors) {
-          _spawnOrb(r, c, n[0], n[1], color, staggerIndex);
-          staggerIndex++;
+        for (int i = 0; i < neighbors.length; i++) {
+          final n = neighbors[i];
+          flights.add(
+            _OrbFlight(
+              sr: r,
+              sc: c,
+              er: n[0],
+              ec: n[1],
+              color: color,
+              startFraction: i * _dirStaggerFraction,
+            ),
+          );
         }
       }
     }
 
-    if (staggerIndex > 0) setState(() {});
-  }
+    if (bursts.isEmpty && flights.isEmpty) return;
 
-  // ───────────────────── spawn helpers ─────────────────────────
-
-  Duration _scaledMs(int baseMs) {
-    final ms = (baseMs * widget.speedMultiplier).round();
-    return Duration(milliseconds: ms < 1 ? 1 : ms);
-  }
-
-  void _spawnBurst(int row, int col, Color color) {
+    // One controller per wave keeps every orb inside the 350ms Phase 1 window
+    // and avoids piling up staggered timers or dozens of tickers on big waves.
     final ctrl = AnimationController(
       vsync: this,
-      duration: _scaledMs(300),
+      duration: _scaledMs(_waveDurationMs),
     );
-    final burst = _ExplosionBurst(
-      row: row,
-      col: col,
-      color: color,
+    final wave = _WaveAnimation(
+      bursts: bursts,
+      flights: flights,
       controller: ctrl,
     );
-    _bursts.add(burst);
+    setState(() => _waves.add(wave));
     ctrl.forward().then((_) {
       if (!mounted) return;
-      setState(() => _bursts.remove(burst));
+      setState(() => _waves.remove(wave));
       ctrl.dispose();
     });
   }
 
-  void _spawnOrb(int sr, int sc, int er, int ec, Color color, int stagger) {
-    final ctrl = AnimationController(
-      vsync: this,
-      duration: _scaledMs(350),
-    );
-    final flight = _OrbFlight(
-      sr: sr,
-      sc: sc,
-      er: er,
-      ec: ec,
-      color: color,
-      controller: ctrl,
-    );
-    _orbFlights.add(flight);
-
-    // Slight per-orb stagger for organic feel.
-    Future.delayed(_scaledMs(stagger * 25), () {
-      if (!mounted) return;
-      ctrl.forward().then((_) {
-        if (!mounted) return;
-        setState(() => _orbFlights.remove(flight));
-        ctrl.dispose();
-      });
-    });
+  Duration _scaledMs(int baseMs) {
+    final ms = (baseMs * widget.speedMultiplier).round();
+    return Duration(milliseconds: ms < 1 ? 1 : ms);
   }
 
   // ──────────────────────── build ──────────────────────────────
@@ -152,25 +146,27 @@ class _FlyingOrbOverlayState extends State<FlyingOrbOverlay>
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          ..._bursts.map(_buildBurst),
-          ..._orbFlights.map(_buildFlyingOrb),
+          for (final wave in _waves) ...[
+            for (final burst in wave.bursts) _buildBurst(wave.controller, burst),
+            for (final flight in wave.flights)
+              _buildFlyingOrb(wave.controller, flight),
+          ],
         ],
       ),
     );
   }
 
-  // ── Burst ring ──
-
-  Widget _buildBurst(_ExplosionBurst burst) {
+  Widget _buildBurst(AnimationController controller, _ExplosionBurst burst) {
     return AnimatedBuilder(
-      animation: burst.controller,
+      animation: controller,
       builder: (context, _) {
-        final p = burst.controller.value;
+        final raw = controller.value / _burstEndFraction;
+        if (raw >= 1.0) return const SizedBox.shrink();
+        final p = raw.clamp(0.0, 1.0);
         final cx = burst.col * widget.cellSize + widget.cellSize / 2;
         final cy = burst.row * widget.cellSize + widget.cellSize / 2;
         final radius = widget.cellSize * 0.6 * p;
         final opacity = (1.0 - p) * 0.55;
-        final color = burst.color;
 
         return Positioned(
           left: cx - radius,
@@ -180,7 +176,7 @@ class _FlyingOrbOverlayState extends State<FlyingOrbOverlay>
           child: RepaintBoundary(
             child: IgnorePointer(
               child: CustomPaint(
-                painter: _BurstPainter(color: color, opacity: opacity),
+                painter: _BurstPainter(color: burst.color, opacity: opacity),
               ),
             ),
           ),
@@ -189,13 +185,14 @@ class _FlyingOrbOverlayState extends State<FlyingOrbOverlay>
     );
   }
 
-  // ── Flying orb on a bezier arc ──
-
-  Widget _buildFlyingOrb(_OrbFlight flight) {
+  Widget _buildFlyingOrb(AnimationController controller, _OrbFlight flight) {
     return AnimatedBuilder(
-      animation: flight.controller,
+      animation: controller,
       builder: (context, _) {
-        final t = Curves.easeInOutCubic.transform(flight.controller.value);
+        final progress =
+            (controller.value - flight.startFraction) / _orbFlightFraction;
+        if (progress <= 0.0 || progress >= 1.0) return const SizedBox.shrink();
+        final t = Curves.easeInOutCubic.transform(progress.clamp(0.0, 1.0));
         final cs = widget.cellSize;
         final half = cs / 2;
 
@@ -244,15 +241,10 @@ class _FlyingOrbOverlayState extends State<FlyingOrbOverlay>
     return u * u * a + 2 * u * t * b + t * t * c;
   }
 
-  // ──────────────────────── dispose ────────────────────────────
-
   @override
   void dispose() {
-    for (final f in _orbFlights) {
-      f.controller.dispose();
-    }
-    for (final b in _bursts) {
-      b.controller.dispose();
+    for (final wave in _waves) {
+      wave.controller.dispose();
     }
     super.dispose();
   }
@@ -274,7 +266,8 @@ class _FlyingOrbPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_FlyingOrbPainter old) => true;
+  bool shouldRepaint(_FlyingOrbPainter old) =>
+      old.color != color || old.radius != radius;
 }
 
 /// Paints a fading, expanding ring for the explosion flash.
@@ -289,7 +282,6 @@ class _BurstPainter extends CustomPainter {
     final center = Offset(size.width / 2, size.height / 2);
     final radius = size.width / 2;
 
-    // Filled glow
     canvas.drawCircle(
       center,
       radius,
@@ -298,7 +290,6 @@ class _BurstPainter extends CustomPainter {
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
     );
 
-    // Ring stroke
     canvas.drawCircle(
       center,
       radius,
@@ -310,33 +301,46 @@ class _BurstPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_BurstPainter old) => true;
+  bool shouldRepaint(_BurstPainter old) =>
+      old.color != color || old.opacity != opacity;
 }
 
 // ═══════════════════════ data classes ═══════════════════════════
 
+class _WaveAnimation {
+  final List<_ExplosionBurst> bursts;
+  final List<_OrbFlight> flights;
+  final AnimationController controller;
+
+  _WaveAnimation({
+    required this.bursts,
+    required this.flights,
+    required this.controller,
+  });
+}
+
 class _OrbFlight {
   final int sr, sc, er, ec;
   final Color color;
-  final AnimationController controller;
+  final double startFraction;
+
   _OrbFlight({
     required this.sr,
     required this.sc,
     required this.er,
     required this.ec,
     required this.color,
-    required this.controller,
+    required this.startFraction,
   });
 }
 
 class _ExplosionBurst {
   final int row, col;
   final Color color;
-  final AnimationController controller;
+
   _ExplosionBurst({
     required this.row,
     required this.col,
     required this.color,
-    required this.controller,
   });
 }

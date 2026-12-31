@@ -325,9 +325,21 @@ class GameStateNotifier extends Notifier<GameState> {
     _clearRankedTurnDeadline();
     final appSettings = ref.read(settingsProvider);
     final steps = GameEngine.processMove(state, row, col, state.currentPlayer);
+    if (steps.isEmpty) {
+      _isProcessing = false;
+      return false;
+    }
+    final finalStep = steps.last;
+    final endsGame = finalStep.isGameOver;
+
     for (int i = 0; i < steps.length; i++) {
       if (!ref.mounted || session != _sessionToken) return false;
-      state = steps[i];
+      // Hold back isGameOver until the final wave settles so the result modal
+      // never slams over orbs that are still in flight.
+      final isDeferredFinal = endsGame && i == steps.length - 1;
+      state = isDeferredFinal
+          ? steps[i].copyWith(isGameOver: false, winner: () => null)
+          : steps[i];
 
       final baseDelay = i == 0
           ? const Duration(milliseconds: 100)
@@ -336,8 +348,20 @@ class GameStateNotifier extends Notifier<GameState> {
                 : const Duration(milliseconds: 100));
       await Future.delayed(appSettings.scaleDuration(baseDelay));
       if (!ref.mounted || session != _sessionToken) return false;
+      if (!isDeferredFinal) {
+        _saveState(session);
+      }
+    }
+
+    if (endsGame) {
+      await Future.delayed(
+        appSettings.scaleDuration(const Duration(milliseconds: 550)),
+      );
+      if (!ref.mounted || session != _sessionToken) return false;
+      state = finalStep;
       _saveState(session);
     }
+
     _isProcessing = false;
 
     final currentHistory = ref.read(gameHistoryProvider);

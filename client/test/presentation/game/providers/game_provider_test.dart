@@ -4,7 +4,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:client/data/services/bot_history_service.dart';
 import 'package:client/data/services/game_persistence_service.dart';
+import 'package:client/domain/engine/game_engine.dart';
 import 'package:client/domain/models/ai_difficulty.dart';
+import 'package:client/domain/models/cell.dart';
+import 'package:client/domain/models/game_state.dart';
 import 'package:client/domain/models/match_config.dart';
 import 'package:client/presentation/game/providers/bot_history_provider.dart';
 import 'package:client/presentation/game/providers/game_provider.dart';
@@ -205,4 +208,65 @@ void main() {
 
     expect(container.read(rankedTurnDeadlineProvider), isNull);
   });
+
+  test(
+    'winning move holds back isGameOver until after post-wave settle delay',
+    () async {
+      final container = ProviderContainer(
+        overrides: [
+          gamePersistenceServiceProvider.overrideWithValue(
+            GamePersistenceService(),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      const config = MatchConfig(
+        rows: 3,
+        cols: 3,
+        players: [
+          PlayerConfig(id: 'p1', name: 'Player 1', colorValue: 0xFFD4A44C),
+          PlayerConfig(id: 'p2', name: 'Player 2', colorValue: 0xFFF5F0E8),
+        ],
+      );
+
+      var state = GameEngine.createInitialState(3, 3, ['p1', 'p2']).copyWith(
+        turnCount: 4,
+        currentPlayerIndex: 0,
+      );
+      final board = state.cloneBoard();
+      board[0][0] = const Cell(ownerId: 'p1', orbCount: 1);
+      board[0][1] = const Cell(ownerId: 'p2', orbCount: 1);
+      state = state.copyWith(board: board);
+
+      container.read(matchConfigProvider.notifier).set(config);
+      final notifier = container.read(gameStateProvider.notifier);
+      notifier.state = state;
+
+      final emissions = <(int elapsedMs, bool isGameOver, int p2Orbs)>[];
+      final sw = Stopwatch()..start();
+      container.listen<GameState>(gameStateProvider, (_, next) {
+        int p2Orbs = 0;
+        for (final row in next.board) {
+          for (final cell in row) {
+            if (cell.ownerId == 'p2') p2Orbs += cell.orbCount;
+          }
+        }
+        emissions.add((sw.elapsedMilliseconds, next.isGameOver, p2Orbs));
+      });
+
+      final moved = await notifier.processMove(0, 0);
+      expect(moved, isTrue);
+
+      final firstSettledWin = emissions.firstWhere((e) => e.$3 == 0);
+      expect(firstSettledWin.$2, isFalse);
+
+      final gameOverEmission = emissions.firstWhere((e) => e.$2);
+      expect(
+        gameOverEmission.$1 - firstSettledWin.$1,
+        greaterThanOrEqualTo(550),
+      );
+      expect(container.read(gameStateProvider).winner, 'p1');
+    },
+  );
 }
