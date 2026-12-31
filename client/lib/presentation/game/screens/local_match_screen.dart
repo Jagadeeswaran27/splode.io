@@ -8,6 +8,7 @@ import 'package:client/domain/models/game_state.dart';
 import 'package:client/domain/models/match_config.dart';
 import 'package:client/presentation/core/providers/audio_provider.dart';
 import 'package:client/presentation/core/utils/player_config_color.dart';
+import 'package:client/presentation/core/utils/replay_playback_controller.dart';
 import 'package:client/presentation/core/utils/responsive_layout.dart';
 import 'package:client/presentation/core/widgets/match_replay_bar.dart';
 import 'package:client/presentation/core/widgets/splode_app_bar.dart';
@@ -32,11 +33,14 @@ class _LocalMatchScreenState extends ConsumerState<LocalMatchScreen>
   late final AnimationController _pulseController;
   late final AudioController _audioController;
   late final AppLifecycleListener _lifecycleListener;
+  late final ReplayPlaybackController _replayController;
 
   @override
   void initState() {
     super.initState();
     _audioController = ref.read(audioProvider);
+    _replayController = ReplayPlaybackController()
+      ..addListener(_onReplayChanged);
     _pulseController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 4),
@@ -54,8 +58,14 @@ class _LocalMatchScreenState extends ConsumerState<LocalMatchScreen>
     });
   }
 
+  void _onReplayChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    _replayController.removeListener(_onReplayChanged);
+    _replayController.dispose();
     _lifecycleListener.dispose();
     _audioController.playMenuMusic();
     _pulseController.dispose();
@@ -109,8 +119,11 @@ class _LocalMatchScreenState extends ConsumerState<LocalMatchScreen>
           context.pop(result);
         }
       },
-      child: Scaffold(
-        backgroundColor: SplodeColors.background,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Scaffold(
+            backgroundColor: SplodeColors.background,
         appBar: SplodeAppBar(
           onBack: () async {
             if (canExitWithoutPrompt) {
@@ -193,17 +206,35 @@ class _LocalMatchScreenState extends ConsumerState<LocalMatchScreen>
                       rankedTurnDeadline,
                     ),
             ),
-            if (liveState.isGameOver && viewedState.isGameOver)
-              LocalMatchGameOverOverlay(
-                winnerConfig: getPlayerConfig(liveState.winner!),
-                bpChange: bpChange,
-                onPlayAgain: () =>
-                    ref.read(gameStateProvider.notifier).initialize(matchConfig),
-                onReviewMatch: () =>
-                    ref.read(gameStateProvider.notifier).jumpToStart(),
-              ),
           ],
         ),
+      ),
+          if (liveState.isGameOver && viewedState.isGameOver)
+            Positioned.fill(
+              child: Material(
+                type: MaterialType.transparency,
+                child: LocalMatchGameOverOverlay(
+                  winnerConfig: getPlayerConfig(liveState.winner!),
+                  bpChange: bpChange,
+                  onPlayAgain: () {
+                    _replayController.cancel(notify: false);
+                    ref.read(gameStateProvider.notifier).initialize(matchConfig);
+                  },
+                  onReviewMatch: () {
+                    _replayController.cancel(notify: false);
+                    ref.read(gameStateProvider.notifier).jumpToStart();
+                  },
+                  onBack: () {
+                    if (context.canPop()) {
+                      context.pop();
+                    } else {
+                      context.go('/menu');
+                    }
+                  },
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -226,7 +257,7 @@ class _LocalMatchScreenState extends ConsumerState<LocalMatchScreen>
           ),
         ),
         Expanded(child: _buildGameBoard(liveState, viewedState, matchConfig)),
-        const _PlaybackControls(),
+        _PlaybackControls(replayController: _replayController),
       ],
     );
   }
@@ -259,7 +290,7 @@ class _LocalMatchScreenState extends ConsumerState<LocalMatchScreen>
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const _PlaybackControls(),
+                  _PlaybackControls(replayController: _replayController),
                 ],
               ),
             ),
@@ -276,7 +307,9 @@ class _LocalMatchScreenState extends ConsumerState<LocalMatchScreen>
     GameState viewedState,
     MatchConfig matchConfig,
   ) {
-    final isInteractive = liveState.turnCount == viewedState.turnCount &&
+    final boardState = _replayController.displayState ?? viewedState;
+    final isInteractive = !_replayController.isAnimating &&
+        liveState.turnCount == viewedState.turnCount &&
         !liveState.isGameOver &&
         !matchConfig.players[liveState.currentPlayerIndex].isAi;
 
@@ -284,12 +317,13 @@ class _LocalMatchScreenState extends ConsumerState<LocalMatchScreen>
       settingsProvider.select((s) => s.chainSpeed.multiplier),
     );
     return GameBoardWidget(
-      gameState: viewedState,
+      gameState: boardState,
       matchConfig: matchConfig,
       interactivePlayerId: isInteractive ? liveState.currentPlayer : null,
       animationSpeedMultiplier: speedMultiplier,
       onCellTapped: (row, col) {
-        if (liveState.turnCount != viewedState.turnCount ||
+        if (_replayController.isAnimating ||
+            liveState.turnCount != viewedState.turnCount ||
             liveState.isGameOver) {
           return;
         }
@@ -346,10 +380,13 @@ class _GameBoardBackgroundPainter extends CustomPainter {
 }
 
 class _PlaybackControls extends ConsumerWidget {
-  const _PlaybackControls();
+  final ReplayPlaybackController replayController;
+
+  const _PlaybackControls({required this.replayController});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final liveState = ref.watch(gameStateProvider);
     final history = ref.watch(gameHistoryProvider);
     final currentIndex = ref.watch(viewIndexProvider);
     final viewedState = ref.watch(viewedGameStateProvider);
@@ -364,11 +401,41 @@ class _PlaybackControls extends ConsumerWidget {
       viewIndex: currentIndex,
       totalEntries: history.length,
       isAtLatest: isLatest,
+      isAutoPlaying: replayController.isAutoPlaying,
+      onToggleAutoPlay: (liveState.isGameOver && history.length > 1)
+          ? () => replayController.toggleAutoPlay(
+              history: history,
+              currentIndex: currentIndex,
+              onIndexChanged: (idx) =>
+                  ref.read(viewIndexProvider.notifier).set(idx),
+              scaleDuration: ref.read(settingsProvider).scaleDuration,
+              deferFinalGameOver: true,
+            )
+          : null,
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-      onStart: notifier.jumpToStart,
-      onBack: notifier.stepBackward,
-      onForward: notifier.stepForward,
-      onLatest: notifier.jumpToLatest,
+      onStart: () {
+        replayController.cancel();
+        notifier.jumpToStart();
+      },
+      onBack: () {
+        replayController.cancel();
+        notifier.stepBackward();
+      },
+      onForward: () {
+        if (isLatest) return;
+        replayController.stepForward(
+          history: history,
+          currentIndex: currentIndex,
+          onIndexChanged: (idx) =>
+              ref.read(viewIndexProvider.notifier).set(idx),
+          scaleDuration: ref.read(settingsProvider).scaleDuration,
+          deferFinalGameOver: true,
+        );
+      },
+      onLatest: () {
+        replayController.cancel();
+        notifier.jumpToLatest();
+      },
     );
   }
 }

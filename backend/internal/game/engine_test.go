@@ -174,6 +174,39 @@ func TestProcessMove(t *testing.T) {
 			t.Fatalf("expected full post-win cascade frames (>=5), got %d", len(steps))
 		}
 	})
+
+	t.Run("finishes long post-win cascades beyond 12 waves", func(t *testing.T) {
+		t.Parallel()
+		state, _ := game.NewState(2, 16, []string{"p1", "p2"})
+		state.Board[0][0] = game.Cell{OwnerID: "p1", OrbCount: 1}
+		for c := 1; c < 15; c++ {
+			state.Board[0][c] = game.Cell{OwnerID: "p2", OrbCount: 2}
+		}
+		state.Board[0][15] = game.Cell{OwnerID: "p2", OrbCount: 1}
+		state.TurnCount = 4
+		state.CurrentPlayerIndex = 1
+
+		steps, err := game.ProcessMove(state, 0, 1, "p2")
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		final := steps[len(steps)-1]
+		if !final.IsGameOver || final.Winner != "p2" {
+			t.Fatalf("expected p2 win, got over=%v winner=%q", final.IsGameOver, final.Winner)
+		}
+		// 15 waves => 1 initial + 15*2 = 31 frames (previously cut off at 27).
+		if len(steps) <= 27 {
+			t.Fatalf("expected cascade to run past old 12-wave cap (>27 frames), got %d", len(steps))
+		}
+		for r := range final.Rows {
+			for c := range final.Cols {
+				mass := game.CriticalMass(r, c, final.Rows, final.Cols)
+				if final.Board[r][c].OrbCount >= mass {
+					t.Fatalf("cell (%d,%d) still unstable in final frame: %+v (mass %d)", r, c, final.Board[r][c], mass)
+				}
+			}
+		}
+	})
 }
 
 func mustMove(t *testing.T, state game.State, row, col int, playerID string) game.State {

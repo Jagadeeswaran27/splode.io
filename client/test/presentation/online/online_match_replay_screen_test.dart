@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:client/domain/models/game_state.dart';
 import 'package:client/presentation/auth/providers/auth_provider.dart';
@@ -257,6 +258,70 @@ void main() {
     expect(find.text('Beta'), findsOneWidget);
     expect(find.text('Gamma'), findsOneWidget);
     expect(find.text('Player out'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('hides Add Friend button for deleted opponent', (tester) async {
+    final match = OnlineHistoryMatch(
+      id: 'replay-deleted',
+      mode: 'casual',
+      rows: 6,
+      cols: 4,
+      turnSeconds: 30,
+      status: 'finished',
+      winnerId: 'deleted-seat-0',
+      endReason: 'elimination',
+      turnCount: 0,
+      startedAt: DateTime.utc(2026, 12, 25, 10, 0),
+      endedAt: DateTime.utc(2026, 12, 25, 10, 3),
+      players: const [
+        OnlineHistoryPlayer(
+          userId: 'deleted-seat-0',
+          username: 'Deleted Player',
+          seatIndex: 0,
+          colorValue: 0xFFD4A44C,
+          ratingBefore: 1200,
+          ratingAfter: 1200,
+          ratingDelta: 0,
+          result: 'win',
+          isDeleted: true,
+        ),
+        OnlineHistoryPlayer(
+          userId: 'u2',
+          username: 'Hero',
+          seatIndex: 1,
+          colorValue: 0xFFF5F0E8,
+          ratingBefore: 1200,
+          ratingAfter: 1200,
+          ratingDelta: 0,
+          result: 'loss',
+        ),
+      ],
+    );
+    final history = OnlineHistoryService.reconstructHistory(match, const []);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          currentUserProvider.overrideWithValue(
+            const User(
+              id: 'u2',
+              appMetadata: {},
+              userMetadata: {},
+              aud: 'authenticated',
+              createdAt: '2026-12-01T00:00:00.000Z',
+            ),
+          ),
+          onlineMatchReplayProvider(match).overrideWith((_) async => history),
+        ],
+        child: MaterialApp(home: OnlineMatchReplayScreen(match: match)),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('Deleted Player'), findsOneWidget);
+    expect(find.text('Add Friend'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

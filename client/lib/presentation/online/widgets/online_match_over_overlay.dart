@@ -58,9 +58,11 @@ class OnlineMatchOverOverlay extends StatelessWidget {
     final deltaText = delta >= 0 ? '+$delta BP' : '$delta BP';
 
     return Positioned.fill(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-        child: Container(
+      child: Material(
+        type: MaterialType.transparency,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+          child: Container(
           color: Colors.black.withValues(alpha: 0.45),
           child: Center(
             child: SingleChildScrollView(
@@ -199,6 +201,7 @@ class OnlineMatchOverOverlay extends StatelessWidget {
             ),
             ),
           ),
+        ),
         ),
       ),
     );

@@ -1,5 +1,7 @@
-import 'package:client/domain/engine/game_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:client/domain/engine/game_engine.dart';
+import 'package:client/domain/models/cell.dart';
 
 void main() {
   group('GameEngine', () {
@@ -80,6 +82,37 @@ void main() {
       final finalState = steps.last;
       expect(finalState.isGameOver, true);
       expect(finalState.winner, 'p2');
+    });
+
+    test('finishes long post-win cascades beyond 12 waves', () {
+      var state = GameEngine.createInitialState(2, 16, ['p1', 'p2']).copyWith(
+        turnCount: 4,
+        currentPlayerIndex: 1,
+      );
+      final board = state.cloneBoard();
+      board[0][0] = const Cell(ownerId: 'p1', orbCount: 1);
+      for (int c = 1; c < 15; c++) {
+        board[0][c] = const Cell(ownerId: 'p2', orbCount: 2);
+      }
+      board[0][15] = const Cell(ownerId: 'p2', orbCount: 1);
+      state = state.copyWith(board: board);
+
+      final steps = GameEngine.processMove(state, 0, 1, 'p2');
+      final finalState = steps.last;
+      expect(finalState.isGameOver, isTrue);
+      expect(finalState.winner, 'p2');
+      expect(steps.length, greaterThan(27));
+      for (int r = 0; r < finalState.rows; r++) {
+        for (int c = 0; c < finalState.cols; c++) {
+          final mass = GameEngine.getCriticalMass(
+            r,
+            c,
+            finalState.rows,
+            finalState.cols,
+          );
+          expect(finalState.board[r][c].orbCount, lessThan(mass));
+        }
+      }
     });
   });
 }

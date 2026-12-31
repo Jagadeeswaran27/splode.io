@@ -5,12 +5,14 @@ import 'package:client/core/theme/splode_colors.dart';
 import 'package:client/core/theme/splode_text_styles.dart';
 import 'package:client/data/services/bot_history_service.dart';
 import 'package:client/domain/models/game_state.dart';
+import 'package:client/presentation/core/utils/replay_playback_controller.dart';
 import 'package:client/presentation/core/widgets/constellation_background.dart';
 import 'package:client/presentation/core/widgets/match_replay_bar.dart';
 import 'package:client/presentation/core/widgets/match_replay_sheet.dart';
 import 'package:client/presentation/core/widgets/splode_app_bar.dart';
 import 'package:client/presentation/game/providers/bot_history_provider.dart';
 import 'package:client/presentation/game/widgets/game_board_widget.dart';
+import 'package:client/presentation/settings/providers/settings_provider.dart';
 
 /// Read-only replay viewer for a completed VS Bot match. Lazy-loads `moves`
 /// from Supabase only when this screen opens (matching online replays).
@@ -26,9 +28,33 @@ class BotMatchReplayScreen extends ConsumerStatefulWidget {
 
 class _BotMatchReplayScreenState extends ConsumerState<BotMatchReplayScreen> {
   int? _viewIndex;
+  late final ReplayPlaybackController _playback;
+
+  @override
+  void initState() {
+    super.initState();
+    _playback = ReplayPlaybackController()..addListener(_onPlaybackChanged);
+  }
+
+  void _onPlaybackChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _playback.removeListener(_onPlaybackChanged);
+    _playback.dispose();
+    super.dispose();
+  }
 
   void _selectIndex(int index, int length) {
     if (length <= 0) return;
+    _playback.cancel(notify: false);
+    setState(() => _viewIndex = index.clamp(0, length - 1));
+  }
+
+  void _setPlaybackIndex(int index, int length) {
+    if (!mounted || length <= 0) return;
     setState(() => _viewIndex = index.clamp(0, length - 1));
   }
 
@@ -159,27 +185,36 @@ class _BotMatchReplayScreenState extends ConsumerState<BotMatchReplayScreen> {
       history.length - 1,
     );
     final viewedState = history[safeIndex];
+    final boardState = _playback.displayState ?? viewedState;
     final isAtEnd = safeIndex == history.length - 1;
+    final speedMultiplier = ref.watch(
+      settingsProvider.select((s) => s.chainSpeed.multiplier),
+    );
 
     return Column(
       children: [
         _BotReplaySummaryHeader(record: record),
         Expanded(
           child: GameBoardWidget(
-            gameState: viewedState,
+            gameState: boardState,
             matchConfig: matchConfig,
+            animationSpeedMultiplier: speedMultiplier,
             onCellTapped: (_, _) {},
           ),
         ),
         Padding(
           padding: const EdgeInsets.only(top: 4),
           child: Text(
-            isAtEnd ? 'FINAL POSITION' : 'VIEWING REPLAY',
+            _playback.isAutoPlaying
+                ? 'AUTO PLAYING'
+                : (isAtEnd ? 'FINAL POSITION' : 'VIEWING REPLAY'),
             style: SplodeTextStyles.outfit(
               fontSize: 11.5,
               fontWeight: FontWeight.w800,
               letterSpacing: 2.4,
-              color: isAtEnd ? Colors.white38 : SplodeColors.gold,
+              color: (isAtEnd && !_playback.isAutoPlaying)
+                  ? Colors.white38
+                  : SplodeColors.gold,
             ),
           ),
         ),
@@ -188,9 +223,21 @@ class _BotMatchReplayScreenState extends ConsumerState<BotMatchReplayScreen> {
           viewIndex: safeIndex,
           totalEntries: history.length,
           isAtLatest: isAtEnd,
+          isAutoPlaying: _playback.isAutoPlaying,
+          onToggleAutoPlay: () => _playback.toggleAutoPlay(
+            history: history,
+            currentIndex: safeIndex,
+            onIndexChanged: (idx) => _setPlaybackIndex(idx, history.length),
+            scaleDuration: ref.read(settingsProvider).scaleDuration,
+          ),
           onStart: () => _selectIndex(0, history.length),
           onBack: () => _selectIndex(safeIndex - 1, history.length),
-          onForward: () => _selectIndex(safeIndex + 1, history.length),
+          onForward: () => _playback.stepForward(
+            history: history,
+            currentIndex: safeIndex,
+            onIndexChanged: (idx) => _setPlaybackIndex(idx, history.length),
+            scaleDuration: ref.read(settingsProvider).scaleDuration,
+          ),
           onLatest: () => _selectIndex(history.length - 1, history.length),
         ),
       ],

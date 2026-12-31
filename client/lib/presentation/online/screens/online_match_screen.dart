@@ -117,8 +117,11 @@ class _OnlineMatchScreenState extends ConsumerState<OnlineMatchScreen> {
           ref.read(onlineMatchProvider.notifier).resign();
         }
       },
-      child: Scaffold(
-        backgroundColor: SplodeColors.background,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Scaffold(
+            backgroundColor: SplodeColors.background,
         appBar: SplodeAppBar(
           title: snapshot.isCustomRoom
               ? 'ROOM • ${snapshot.roomCode}'
@@ -284,29 +287,31 @@ class _OnlineMatchScreenState extends ConsumerState<OnlineMatchScreen> {
                 ],
               ),
             ),
-            if (isFinished && matchState.result != null)
-              OnlineMatchOverOverlay(
-                result: matchState.result!,
-                myUserId: matchState.myUserId,
-                opponentUserId: snapshot.isCustomRoom
-                    ? null
-                    : snapshot.players
-                          .where((p) => p.userId != matchState.myUserId)
-                          .firstOrNull
-                          ?.userId,
-                opponentName: snapshot.players
-                    .where((p) => p.userId != matchState.myUserId)
-                    .firstOrNull
-                    ?.username,
-                players: snapshot.players,
-                eliminatedPlayers: snapshot.state.eliminatedPlayers,
-                onDone: () {
-                  ref.read(onlineMatchProvider.notifier).leaveMatch();
-                  context.pop();
-                },
-              ),
           ],
         ),
+      ),
+          if (isFinished && matchState.result != null)
+            OnlineMatchOverOverlay(
+              result: matchState.result!,
+              myUserId: matchState.myUserId,
+              opponentUserId: snapshot.isCustomRoom
+                  ? null
+                  : snapshot.players
+                        .where((p) => p.userId != matchState.myUserId)
+                        .firstOrNull
+                        ?.userId,
+              opponentName: snapshot.players
+                  .where((p) => p.userId != matchState.myUserId)
+                  .firstOrNull
+                  ?.username,
+              players: snapshot.players,
+              eliminatedPlayers: snapshot.state.eliminatedPlayers,
+              onDone: () {
+                ref.read(onlineMatchProvider.notifier).leaveMatch();
+                context.pop();
+              },
+            ),
+        ],
       ),
     );
   }

@@ -29,7 +29,10 @@ class AddFriendActionButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final myId = ref.watch(currentUserProvider)?.id;
     final targetId = targetUserId;
-    if (targetId == null || targetId.isEmpty || targetId == myId) {
+    if (targetId == null ||
+        targetId.isEmpty ||
+        targetId == myId ||
+        targetId.startsWith('deleted-seat-')) {
       return const SizedBox.shrink();
     }
 

@@ -15,6 +15,8 @@ class MatchReplayBar extends StatelessWidget {
   final VoidCallback onBack;
   final VoidCallback onForward;
   final VoidCallback onLatest;
+  final bool isAutoPlaying;
+  final VoidCallback? onToggleAutoPlay;
   final EdgeInsetsGeometry padding;
 
   const MatchReplayBar({
@@ -27,6 +29,8 @@ class MatchReplayBar extends StatelessWidget {
     required this.onBack,
     required this.onForward,
     required this.onLatest,
+    this.isAutoPlaying = false,
+    this.onToggleAutoPlay,
     this.padding = const EdgeInsets.fromLTRB(20, 4, 20, 12),
   });
 
@@ -59,6 +63,7 @@ class MatchReplayBar extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               IconButton(
+                tooltip: 'Start',
                 icon: Icon(
                   Icons.skip_previous_rounded,
                   color: canGoBack ? Colors.white70 : Colors.white24,
@@ -66,12 +71,26 @@ class MatchReplayBar extends StatelessWidget {
                 onPressed: canGoBack ? onStart : null,
               ),
               IconButton(
+                tooltip: 'Previous move',
                 icon: Icon(
                   Icons.navigate_before_rounded,
                   color: canGoBack ? Colors.white : Colors.white24,
                 ),
                 onPressed: canGoBack ? onBack : null,
               ),
+              if (onToggleAutoPlay != null)
+                IconButton(
+                  tooltip: isAutoPlaying ? 'Pause' : 'Play',
+                  icon: Icon(
+                    isAutoPlaying
+                        ? Icons.pause_rounded
+                        : Icons.play_arrow_rounded,
+                    color: isAutoPlaying
+                        ? SplodeColors.goldHighlight
+                        : (totalEntries > 1 ? Colors.white : Colors.white24),
+                  ),
+                  onPressed: totalEntries > 1 ? onToggleAutoPlay : null,
+                ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 child: Row(
@@ -101,6 +120,7 @@ class MatchReplayBar extends StatelessWidget {
                 ),
               ),
               IconButton(
+                tooltip: 'Next move',
                 icon: Icon(
                   Icons.navigate_next_rounded,
                   color: canGoForward ? Colors.white : Colors.white24,
@@ -108,6 +128,7 @@ class MatchReplayBar extends StatelessWidget {
                 onPressed: canGoForward ? onForward : null,
               ),
               IconButton(
+                tooltip: 'Latest',
                 icon: Icon(
                   Icons.skip_next_rounded,
                   color: canJumpLatest ? Colors.white70 : Colors.white24,

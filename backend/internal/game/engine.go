@@ -3,6 +3,8 @@ package game
 import (
 	"errors"
 	"slices"
+	"strconv"
+	"strings"
 )
 
 // Sentinel errors returned when a move violates game rules.
@@ -182,12 +184,14 @@ func ProcessMove(initial State, row, col int, playerID string) ([]State, error) 
 	emit()
 
 	// Chain reaction propagation. After one player dominates the board, continue
-	// exploding remaining unstable cells up to a safe cap so final blasts play
-	// out completely without risking an infinite loop on saturated boards.
-	const maxPostWinCascades = 12
+	// exploding remaining unstable cells so final blasts finish completely,
+	// using board-state cycle detection and a high safety cap to stop infinite
+	// oscillations on saturated boards.
+	const maxPostWinCascades = 40
 	var winner string
 	won := false
 	postWinWaves := 0
+	seenPostWinBoards := make(map[string]struct{})
 
 	for len(unstable) > 0 {
 		// Phase 1: explode (remove critical mass from unstable cells)
@@ -231,12 +235,15 @@ func ProcessMove(initial State, row, col int, playerID string) ([]State, error) 
 			if w, over := checkWinner(current); over {
 				won = true
 				winner = w
+				seenPostWinBoards[boardSignature(current.Board, current.Rows, current.Cols)] = struct{}{}
 			}
 		} else {
 			postWinWaves++
-			if postWinWaves >= maxPostWinCascades {
+			sig := boardSignature(current.Board, current.Rows, current.Cols)
+			if _, seen := seenPostWinBoards[sig]; seen || postWinWaves >= maxPostWinCascades {
 				break
 			}
+			seenPostWinBoards[sig] = struct{}{}
 		}
 
 		unstable = unstableCells(current.Board, current.Rows, current.Cols)
@@ -346,6 +353,20 @@ func unstableCells(board [][]Cell, rows, cols int) [][2]int {
 		}
 	}
 	return unstable
+}
+
+func boardSignature(board [][]Cell, rows, cols int) string {
+	var b strings.Builder
+	for r := range rows {
+		for c := range cols {
+			cell := board[r][c]
+			b.WriteString(cell.OwnerID)
+			b.WriteByte(':')
+			b.WriteString(strconv.Itoa(cell.OrbCount))
+			b.WriteByte(';')
+		}
+	}
+	return b.String()
 }
 
 func checkWinner(state State) (string, bool) {
